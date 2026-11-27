@@ -207,6 +207,7 @@ export default function Invoices() {
     }
   }
   async function cancelInvoice() {
+    if (!await confirmAction({ question: "Cancel this invoice?", detail: editing.invoice_number })) return;
     try {
       const { data } = await api.patch(`/quotations/invoices/${editing.id}/`, { status: "CANCELLED" });
       setEditing(data);
@@ -257,7 +258,7 @@ export default function Invoices() {
   const previewTotals = calculateInvoicePreview(editing);
   return (
     <div className="space-y-6 finance-page contractor-invoices-page">
-      <PageHeader eyebrow="Customer billing" title="Invoices"  actions={<Button onClick={() => { setCreateDraft(newLumpSumInvoice()); setCreating(true); setError(""); }}><Plus className="h-4 w-4" />New lump-sum invoice</Button>} />
+      <PageHeader eyebrow="Customer billing" title="Invoices"  actions={<Button onClick={() => { setCreateDraft(newLumpSumInvoice()); setCreating(true); setError(""); }}><Plus className="h-4 w-4" />New Direct Invoice</Button>} />
       {['overdue', 'outstanding'].includes(collections) && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"><p>{collections === 'overdue' ? 'Overdue collections: unpaid balances due before today.' : 'Outstanding collections: all unpaid invoice balances.'}</p><Button variant="secondary" onClick={() => { const next = new URLSearchParams(params); next.delete('collections'); setParams(next); }}>Show all invoices</Button></div>}
       {error && (
         loadFailed ? <ErrorState message={error} onRetry={load} className="finance-inline-error" /> : <p className="finance-alert finance-alert-error" role="alert">{error}</p>
@@ -289,7 +290,7 @@ export default function Invoices() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-bold text-slate-950 bp-ui-section-heading">
-                      <button type="button" onClick={() => openInvoice(invoice)} aria-label={`View invoice ${invoice.invoice_number}`} className="min-h-11 max-w-full rounded-md text-left font-bold text-blue-700 break-words hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 bp-ui-action">{invoice.invoice_number}</button>
+                      <button type="button" onClick={() => openInvoice(invoice)} aria-label={`View invoice ${invoice.invoice_number}`} className="min-h-11 max-w-full rounded-md text-left font-bold text-[#EA580C] break-words hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C] bp-ui-action">{invoice.invoice_number}</button>
                     </h2>
                    <p className="mt-1 truncate text-sm text-slate-500">
                       {invoice.quotation_number ? `From ${invoice.quotation_number} · ` : "Direct invoice · "}{formatInvoiceDate(invoice.invoice_date)}
@@ -357,7 +358,7 @@ export default function Invoices() {
               {visible.map((x) => (
                 <tr key={x.id}>
                   <td className="p-4">
-                    <button type="button" onClick={() => openInvoice(x)} aria-label={`View invoice ${x.invoice_number}`} className="min-h-11 max-w-full rounded-md text-left font-bold text-blue-700 break-words hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 bp-ui-action">{x.invoice_number}</button>
+                    <button type="button" onClick={() => openInvoice(x)} aria-label={`View invoice ${x.invoice_number}`} className="min-h-11 max-w-full rounded-md text-left font-bold text-[#EA580C] break-words hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C] bp-ui-action">{x.invoice_number}</button>
                     <small className="block text-slate-500">
                       {x.quotation_number ? `From ${x.quotation_number}` : "Direct invoice"}
                     </small>
@@ -392,7 +393,7 @@ export default function Invoices() {
       {creating && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 p-3 sm:p-6">
           <form onSubmit={createInvoice} className="mx-auto flex max-h-[94vh] max-w-5xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-start justify-between border-b p-5"><div><p className="text-sm font-bold text-amber-600">Direct billing</p><h2 className="text-2xl font-extrabold bp-ui-section-heading">New lump-sum invoice</h2><p className="mt-1 text-sm text-slate-500">No quotation is required.</p></div><button type="button" onClick={() => setCreating(false)} className="rounded-xl p-2 hover:bg-slate-100 bp-ui-icon-action"><X /></button></div>
+            <div className="flex items-start justify-between border-b p-5"><div><p className="text-sm font-bold text-amber-600">Direct billing</p><h2 className="text-2xl font-extrabold bp-ui-section-heading">New Direct Invoice</h2><p className="mt-1 text-sm text-slate-500">Create an invoice without a quotation.</p></div><button type="button" onClick={() => setCreating(false)} className="rounded-xl p-2 hover:bg-slate-100 bp-ui-icon-action"><X /></button></div>
             <div className="flex-1 space-y-6 overflow-y-auto p-5">
               <section className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-100 p-2">{[['NON_GST','Without GST'],['GST','With GST']].map(([value, label]) => <button key={value} type="button" onClick={() => setCreateDraft((current) => ({ ...current, tax_mode: value, gst_percentage: value === 'GST' ? (current.gst_percentage || 18) : 0 }))} className={(`rounded-xl px-4 py-3 text-sm font-bold ${createDraft.tax_mode === value ? 'bg-slate-950 text-white shadow' : 'text-slate-600'}`) + " bp-ui-action"}>{label}</button>)}</section>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -401,11 +402,11 @@ export default function Invoices() {
                 <Field label="Invoice date"><input className="bp-ui-control" required type="date" value={createDraft.invoice_date} onChange={(e) => setCreateDraft({ ...createDraft, invoice_date: e.target.value })} /></Field><Field label="Due date"><input className="bp-ui-control" type="date" value={createDraft.due_date} onChange={(e) => setCreateDraft({ ...createDraft, due_date: e.target.value })} /></Field>
               </div>
               <section className="overflow-hidden rounded-2xl border"><div className="flex items-center justify-between gap-3 border-b bg-slate-50 p-4"><h3 className="font-bold">Invoice services</h3><button type="button" onClick={() => openCreateLine()} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white bp-ui-action"><Plus className="h-4 w-4" />Add service</button></div>
-                <div className="space-y-3 p-4">{createDraft.items.map((row, index) => <div key={index} className="rounded-2xl border bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-amber-600">Service {index + 1}{row.category ? ` / ${row.category}` : ''}</p><h4 className="mt-1 truncate font-bold text-slate-950">{row.service}</h4><p className="mt-1 text-sm text-slate-500">{[row.room, row.product_type, row.brand].filter(Boolean).join(' / ') || row.description}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => openCreateLine(index)} className="rounded-xl border p-2.5 text-slate-700 bp-ui-icon-action"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => setCreateDraft((current) => ({ ...current, items: current.items.filter((_, position) => position !== index) }))} className="rounded-xl border border-red-200 p-2.5 text-red-600 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button></div></div><div className="mt-3 grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 text-sm"><span><small className="block text-slate-500">HSN/SAC</small><b>{row.hsn_sac || "-"}</b></span><span><small className="block text-slate-500">MOU</small><b>{row.unit}</b></span><span><small className="block text-slate-500">Quantity</small><b>{row.quantity}</b></span><span className="text-right"><small className="block text-slate-500">Amount</small><b>{money(Number(row.quantity || 0) * Number(row.rate || 0))}</b></span></div></div>)}{!createDraft.items.length && <button type="button" onClick={() => openCreateLine()} className="w-full rounded-2xl border-2 border-dashed border-slate-200 px-4 py-8 text-sm font-semibold text-slate-500 hover:border-slate-400 hover:text-slate-800 bp-ui-action">+ Add the first invoice service</button>}</div>
+                <div className="space-y-3 p-4">{createDraft.items.map((row, index) => <div key={index} className="rounded-2xl border bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-amber-600">Service {index + 1}{row.category ? ` / ${row.category}` : ''}</p><h4 className="mt-1 truncate font-bold text-slate-950">{row.service}</h4><p className="mt-1 text-sm text-slate-500">{[row.room, row.product_type, row.brand].filter(Boolean).join(' / ') || row.description}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => openCreateLine(index)} className="rounded-xl border p-2.5 text-slate-700 bp-ui-icon-action"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => setCreateDraft((current) => ({ ...current, items: current.items.filter((_, position) => position !== index) }))} className="rounded-xl border border-red-200 p-2.5 text-red-600 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button></div></div><div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-4"><span><small className="block text-slate-500">Tax Code</small><b>{row.hsn_sac || "-"}</b></span><span><small className="block text-slate-500">Unit</small><b>{row.unit || "Job"}</b></span><span><small className="block text-slate-500">Quantity</small><b>{row.quantity}</b></span><span className="sm:text-right"><small className="block text-slate-500">Amount</small><b>{money(Number(row.quantity || 0) * Number(row.rate || 0))}</b></span></div></div>)}{!createDraft.items.length && <button type="button" onClick={() => openCreateLine()} className="w-full rounded-2xl border-2 border-dashed border-slate-200 px-4 py-8 text-sm font-semibold text-slate-500 hover:border-slate-400 hover:text-slate-800 bp-ui-action">+ Add the first invoice service</button>}</div>
               </section>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Field label="Discount"><input className="bp-ui-control" type="number" min="0" step="0.01" value={createDraft.discount} onChange={(e) => setCreateDraft({ ...createDraft, discount: e.target.value })} /></Field>{createDraft.tax_mode === 'GST' && <Field label="GST %"><input className="bp-ui-control" required type="number" min="0" step="0.01" value={createDraft.gst_percentage} onChange={(e) => setCreateDraft({ ...createDraft, gst_percentage: e.target.value })} /></Field>}<Field label="Notes"><textarea className="bp-ui-control" rows="2" value={createDraft.notes} onChange={(e) => setCreateDraft({ ...createDraft, notes: e.target.value })} /></Field><Field label="Terms"><textarea className="bp-ui-control" rows="2" value={createDraft.terms_conditions} onChange={(e) => setCreateDraft({ ...createDraft, terms_conditions: e.target.value })} /></Field></div>
             </div>
-            <div className="flex items-center justify-between gap-4 bg-slate-950 p-4 text-white"><div><p className="text-xs text-slate-300">Estimated total</p><b className="text-xl">{money(calculateCreateTotal(createDraft))}</b></div><button disabled={createSaving} className="rounded-xl bg-white px-5 py-3 font-bold text-slate-950 disabled:opacity-50 bp-ui-action">{createSaving ? 'Creating...' : `Create ${createDraft.tax_mode === 'GST' ? 'GST' : 'non-GST'} invoice`}</button></div>
+            <div className="flex items-center justify-between gap-4 bg-slate-950 p-4 text-white"><div><p className="text-xs text-slate-300">Estimated total</p><b className="text-xl">{money(calculateCreateTotal(createDraft))}</b></div><button disabled={createSaving} className="rounded-xl bg-white px-5 py-3 font-bold text-slate-950 disabled:opacity-50 bp-ui-action">{createSaving ? 'Creating...' : `Create ${createDraft.tax_mode === 'GST' ? 'GST' : 'Without GST'} invoice`}</button></div>
           </form>
           {createLineEditor && <InvoiceServiceDialog editor={createLineEditor} setEditor={setCreateLineEditor} masters={invoiceMasters} rooms={invoiceRooms} onSave={saveCreateLine} onClose={() => setCreateLineEditor(null)} />}
         </div>
@@ -484,9 +485,9 @@ export default function Invoices() {
                     setEditing({ ...editing, status: e.target.value })
                   }
                 >
-                  {["ISSUED", "PART_PAID", "PAID", "CANCELLED"].map(
-                    (x) => (
-                      <option key={x}>{x}</option>
+                  {[["ISSUED", "Issued"], ["PART_PAID", "Partially Paid"], ["PAID", "Paid"], ["CANCELLED", "Cancelled"]].map(
+                    ([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
                     ),
                   )}
                 </select>
@@ -571,8 +572,8 @@ export default function Invoices() {
                       SERVICE_MASTER_LABELS.productType,
                       SERVICE_MASTER_LABELS.description,
                       "Brand",
-                      "HSN/SAC",
-                      "MOU",
+                      "Tax Code (Optional)",
+                      "Unit",
                       "Qty",
                       "Rate",
                       "Amount",
@@ -764,17 +765,17 @@ function InvoiceServiceDialog({ editor, setEditor, masters, rooms, onSave, onClo
   const submit = () => { if (valid) onSave({ ...row, coats: paintingApplicable ? Number(row.coats || 1) : null, amount: Number(row.quantity) * Number(row.rate) }); };
   return <div className="fixed inset-0 z-[70] flex items-end bg-slate-950/60 sm:items-center sm:justify-center sm:p-6">
     <div className="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-3xl">
-      <div className="flex items-start justify-between border-b p-5"><div><p className="text-xs font-bold uppercase tracking-wide text-amber-600">Lump-sum invoice</p><h3 className="text-xl font-extrabold">{editor.index === null ? 'Add service' : 'Edit service'}</h3></div><button type="button" onClick={onClose} className="rounded-xl border p-2 bp-ui-icon-action"><X className="h-5 w-5" /></button></div>
+      <div className="flex items-start justify-between border-b p-5"><div><p className="text-xs font-bold uppercase tracking-wide text-amber-600">Direct invoice</p><h3 className="text-xl font-extrabold">{editor.index === null ? 'Add service' : 'Edit service'}</h3></div><button type="button" onClick={onClose} className="rounded-xl border p-2 bp-ui-icon-action"><X className="h-5 w-5" /></button></div>
       <div className="grid flex-1 gap-4 overflow-y-auto p-5 sm:grid-cols-2">
-        <InvoiceSuggest label={SERVICE_MASTER_LABELS.category} value={row.category} set={(value) => set('category', value)} options={masters.categories} placeholder="Search Service / Product Category" />
+        <InvoiceSuggest label={SERVICE_MASTER_LABELS.category} value={row.category} set={(value) => set('category', value)} options={masters.categories} placeholder="Search Work Category" />
         <InvoiceSuggest label="Room / Area" value={row.room} set={(value) => set('room', value)} options={rooms} placeholder="Search or enter room" />
         <Field label="Service type"><select className="bp-ui-control" value={row.line_type} onChange={(event) => set('line_type', event.target.value)}><option value="SERVICE_MATERIAL">Service + Material</option><option value="SERVICE">Service only</option><option value="MATERIAL">Material only</option><option value="REPAIR">Repair</option></select></Field>
         <InvoiceSuggest label="Service" value={row.service} set={(value) => set('service', value)} options={services} placeholder="Search or enter service" />
-        <InvoiceSuggest label={SERVICE_MASTER_LABELS.productType} value={row.product_type} set={(value) => set('product_type', value)} options={products} placeholder="Search or enter Service / Product Type" required={false} />
+        <InvoiceSuggest label={SERVICE_MASTER_LABELS.productType} value={row.product_type} set={(value) => set('product_type', value)} options={products} placeholder="Search or enter paint / product" required={false} />
         <InvoiceSuggest label={SERVICE_MASTER_LABELS.description} value={row.description} set={(value) => set('description', value)} options={descriptions} placeholder="Search or enter description" />
         <InvoiceSuggest label="Brand" value={row.brand} set={(value) => set('brand', value)} options={masters.brands} placeholder="Search or enter brand" required={false} />
-        <Field label="HSN/SAC"><input className="bp-ui-control" value={row.hsn_sac || ''} onChange={(event) => set('hsn_sac', event.target.value)} placeholder="Enter HSN or SAC code" /></Field>
-        <InvoiceSuggest label="MOU" value={row.unit} set={(value) => set('unit', value)} options={masters.units} placeholder="Sq ft, Job, Nos..." />
+        <Field label="Tax Code (HSN/SAC optional)"><input className="bp-ui-control" value={row.hsn_sac || ''} onChange={(event) => set('hsn_sac', event.target.value)} placeholder="Optional tax code" /></Field>
+        <InvoiceSuggest label="Unit" value={row.unit} set={(value) => set('unit', value)} options={masters.units} placeholder="Sq ft, Job, Nos..." />
         <Field label="No. of coats">{paintingApplicable ? <select className="bp-ui-control" value={row.coats || 1} onChange={(event) => set('coats', event.target.value)}>{[1, 2, 3, 4, 5, 6].map((coat) => <option key={coat} value={coat}>{coat}</option>)}</select> : <div className="bg-slate-100 text-slate-500">Not applicable</div>}</Field>
         <Field label="Quantity"><input className="bp-ui-control" required type="number" min="0.01" step="0.01" value={row.quantity} onChange={(event) => set('quantity', event.target.value)} /></Field>
         <Field label="Rate"><input className="bp-ui-control" required type="number" min="0" step="0.01" value={row.rate} onChange={(event) => set('rate', event.target.value)} /></Field>

@@ -118,6 +118,12 @@ class WorkSchedule(models.Model):
         PENDING_CONFIRMATION = "PENDING_CONFIRMATION", "Pending contractor confirmation"
         CONFIRMED = "CONFIRMED", "Payment confirmed"
 
+    class CustomerSignoffStatus(models.TextChoices):
+        NOT_READY = "NOT_READY", "Not ready"
+        PENDING = "PENDING", "Awaiting customer sign-off"
+        APPROVED = "APPROVED", "Approved by customer"
+        REWORK_REQUESTED = "REWORK_REQUESTED", "Rework requested"
+
     quotation = models.OneToOneField("quotations.Quotation", on_delete=models.CASCADE, related_name="work_schedule")
     customer_contact = models.ForeignKey(
         "quotations.PropertyContact",
@@ -142,6 +148,11 @@ class WorkSchedule(models.Model):
     cancellation_reason = models.TextField(blank=True)
     work_started_at = models.DateTimeField(null=True, blank=True)
     work_completed_at = models.DateTimeField(null=True, blank=True)
+    customer_signoff_status = models.CharField(
+        max_length=25, choices=CustomerSignoffStatus.choices, default=CustomerSignoffStatus.NOT_READY,
+    )
+    customer_signoff_note = models.TextField(blank=True)
+    customer_signoff_at = models.DateTimeField(null=True, blank=True)
     customer_seen_update_at = models.DateTimeField(null=True, blank=True)
     proposed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="work_schedule_proposals")
     customer_accepted = models.BooleanField(default=False)
@@ -693,4 +704,88 @@ class JobApplication(models.Model):
         )
 
     def __str__(self):
-        return f"{self.painter} → {self.job}"    
+        return f"{self.painter} → {self.job}"
+
+
+class NetworkPost(models.Model):
+    class PostType(models.TextChoices):
+        WORK_SHOWCASE = "WORK_SHOWCASE", "Work showcase"
+        AVAILABILITY = "AVAILABILITY", "Available for work"
+        CREW_NEEDED = "CREW_NEEDED", "Crew / day-wage needed"
+        TIP_UPDATE = "TIP_UPDATE", "Site update / tip"
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="network_posts",
+    )
+    post_type = models.CharField(
+        max_length=24,
+        choices=PostType.choices,
+        default=PostType.WORK_SHOWCASE,
+    )
+    title = models.CharField(max_length=160, blank=True)
+    body = models.TextField(max_length=4000)
+    city = models.CharField(max_length=120, blank=True)
+    pincode = models.CharField(max_length=12, blank=True)
+    trade = models.CharField(max_length=120, blank=True)
+    daily_wage = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    workers_needed = models.PositiveIntegerField(null=True, blank=True)
+    available_from = models.DateField(null=True, blank=True)
+    available_to = models.DateField(null=True, blank=True)
+    photo = models.ImageField(upload_to="network_posts/", null=True, blank=True)
+    before_photo = models.ImageField(upload_to="network_posts/", null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+
+
+class NetworkPostReaction(models.Model):
+    post = models.ForeignKey(NetworkPost, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="network_post_reactions")
+    reaction = models.CharField(max_length=20, default="LIKE")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("post", "user"), name="unique_network_post_reaction"),
+        ]
+
+
+class NetworkPostComment(models.Model):
+    post = models.ForeignKey(NetworkPost, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="network_post_comments")
+    body = models.TextField(max_length=1200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "id")
+
+
+class NetworkFollowConnection(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        ACCEPTED = "ACCEPTED", "Connected"
+        DECLINED = "DECLINED", "Declined"
+
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_network_connections",
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="received_network_connections",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("requester", "recipient"), name="unique_network_follow_pair"),
+        ]

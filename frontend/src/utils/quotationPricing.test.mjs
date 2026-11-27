@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quotationTotals } from './quotationPricing.js';
+import { costSplitBreakdown, quotationTotals } from './quotationPricing.js';
 
 const items=[{quantity:345,rate:10,discount_type:'PERCENTAGE',discount_value:10},{quantity:125,rate:10,discount_type:'FIXED',discount_value:50}];
 test('exclusive line discounts and GST extra match backend cents',()=>{
@@ -33,4 +33,25 @@ test('combined discounts apply overall discount after line reductions, then GST'
  assert.equal(quotationTotals(items,{...settings,gst_mode:'GST_INCLUDED'}).gst,591.03);
  assert.equal(quotationTotals(items,{...settings,gst_mode:'NO_GST'}).total,3874.5);
  assert.equal(quotationTotals(items,{...settings,discount_type:'FIXED',discount_value:100000}).total,0);
+});
+
+test('optional items, inspection fee credit, and owner/tenant split reconcile exactly', () => {
+ const quoteItems = [
+  { quantity: 1, rate: 4000, is_optional: false, paid_by: 'OWNER' },
+  { quantity: 1, rate: 2000, is_optional: false, paid_by: 'TENANT' },
+  { quantity: 1, rate: 1000, is_optional: true, customer_selected: false, paid_by: 'SHARED' },
+ ];
+ const form = { discount_mode: 'OVERALL', discount_type: 'FIXED', discount_value: 0, inspection_fee_credit: 500, gst_mode: 'GST_EXTRA', gst_percentage: 18 };
+ const totals = quotationTotals(quoteItems, form);
+ assert.equal(totals.subtotal, 6000);
+ assert.equal(totals.inspectionCredit, 500);
+ assert.equal(totals.gst, 990);
+ assert.equal(totals.total, 6490);
+
+ const split = costSplitBreakdown(quoteItems, form);
+ assert.equal(Number((split.ownerTotal + split.tenantTotal).toFixed(2)), 6490);
+ assert.equal(split.hasCostSplit, true);
+ assert.equal(split.hasOptionalItems, true);
+ assert.equal(split.optionalAvailableTotal, 1000);
+ assert.equal(split.optionalSelectedTotal, 0);
 });

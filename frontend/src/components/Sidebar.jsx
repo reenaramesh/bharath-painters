@@ -7,13 +7,21 @@ import useAuth from "../context/useAuth";
 import api from "../api/client";
 import { useLanguage } from "../i18n/LanguageContext";
 import { GROUPS, activeNavigation, visibleNavigation } from "../config/navigation";
-import { consolidateHiringNavigation, consolidateScheduleNavigation } from "../utils/hiringNavigation.js";
+import { consolidateHiringNavigation, consolidateScheduleNavigation, consolidateSidebarNavigation } from "../utils/hiringNavigation.js";
 import ShareAppButton from "./ShareAppButton";
 import "./sidebar.css";
 
+const DEFAULT_CLOSED_GROUPS = { Settings: true, "Business Setup": true };
+
 function readGroups(key) {
-  try { const value = JSON.parse(localStorage.getItem(key)); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
-  catch { return {}; }
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? { ...DEFAULT_CLOSED_GROUPS, ...value }
+      : { ...DEFAULT_CLOSED_GROUPS };
+  } catch {
+    return { ...DEFAULT_CLOSED_GROUPS };
+  }
 }
 
 export default function Sidebar({ collapsed = false, onToggle = () => {}, mobileOpen = false, closeMobile, backgroundRef, openerRef, employmentStatus = "loading" }) {
@@ -30,7 +38,8 @@ export default function Sidebar({ collapsed = false, onToggle = () => {}, mobile
   const [groupPreferences, setGroupPreferences] = useState(() => ({ key: preferenceKey, closed: readGroups(preferenceKey) }));
   const closed = groupPreferences.key === preferenceKey ? groupPreferences.closed : readGroups(preferenceKey);
   const enabledEntries = visibleNavigation(user?.role, employmentStatus).filter((entry) => menuEnabled(user?.role, menuVisibility, entry.id));
-  const entries = consolidateScheduleNavigation(consolidateHiringNavigation(enabledEntries, user?.role), user?.role);
+  const consolidatedEntries = consolidateScheduleNavigation(consolidateHiringNavigation(enabledEntries, user?.role), user?.role);
+  const entries = consolidateSidebarNavigation(consolidatedEntries, user?.role);
   const canReadBookings = enabledEntries.some((entry) => entry.id === "bookings");
   const active = activeNavigation(entries, `${location.pathname}${location.search}`);
   const searchWords = menuSearch.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -40,7 +49,10 @@ export default function Sidebar({ collapsed = false, onToggle = () => {}, mobile
     const text = `${entry.label} ${t(`navigation:${entry.id}`, { defaultValue: entry.label })} ${entry.group} ${t(entry.group)} ${entry.searchTerms || ""} ${sectionLabels}`.toLocaleLowerCase();
     return searchWords.every((word) => text.includes(word));
   });
-  const groups = GROUPS.filter((group) => matchingEntries.some((entry) => entry.group === group));
+  const flatSidebar = entries.some((entry) => entry.flatHub);
+  const showMenuSearch = !flatSidebar || entries.filter((entry) => entry.group !== "Account").length > 10;
+  const workspaceItems = matchingEntries.filter((entry) => entry.group !== "Account");
+  const groups = flatSidebar ? [] : GROUPS.filter((group) => matchingEntries.some((entry) => entry.group === group));
   const account = matchingEntries.filter((entry) => entry.group === "Account");
   const rail = collapsed && !mobileOpen;
 
@@ -138,13 +150,14 @@ export default function Sidebar({ collapsed = false, onToggle = () => {}, mobile
     try { localStorage.setItem(preferenceKey, JSON.stringify(next)); } catch { /* Navigation works without storage. */ }
   };
   const toggleRail = useCallback(() => { setFlyout(null); onToggle(); }, [onToggle]);
-  const renderLink = (entry, iconOnly = false) => {
+  const renderLink = (entry, iconOnly = false, compactFooter = false) => {
     const Icon = entry.icon;
-    const count = Math.max(0, Number(counts[entry.badge]) || 0);
+    const badgeKeys = entry.badges?.length ? entry.badges : entry.badge ? [entry.badge] : [];
+    const count = badgeKeys.reduce((total, key) => total + Math.max(0, Number(counts[key]) || 0), 0);
     const selected = active?.id === entry.id;
-    const translatedLabel = t(`navigation:${entry.id}`, { defaultValue: entry.label });
-    return <Link key={entry.id} to={entry.route} data-destination={entry.route} className={`ws-nav-link ${iconOnly ? "ws-nav-icon" : ""} ${selected ? "is-active" : ""}`} aria-current={selected ? "page" : undefined} aria-label={iconOnly ? translatedLabel : undefined}>
-      <Icon size={20} aria-hidden="true" /><span className={iconOnly ? "ws-nav-tooltip" : "ws-nav-label"}>{translatedLabel}</span>
+    const translatedLabel = entry.flatHub ? t(entry.label) : t(`navigation:${entry.id}`, { defaultValue: entry.label });
+    return <Link key={entry.id} to={entry.route} data-destination={entry.route} title={compactFooter ? translatedLabel : undefined} className={`ws-nav-link ${iconOnly || compactFooter ? "ws-nav-icon" : ""} ${selected ? "is-active" : ""}`} aria-current={selected ? "page" : undefined} aria-label={iconOnly || compactFooter ? translatedLabel : undefined}>
+      <Icon size={20} aria-hidden="true" /><span className={iconOnly ? "ws-nav-tooltip" : compactFooter ? "sr-only" : "ws-nav-label"}>{translatedLabel}</span>
       {count > 0 && <span className="ws-nav-badge" aria-label={`${count} ${t("pending updates")}`}>{count > 99 ? "99+" : count}</span>}
     </Link>;
   };
@@ -152,33 +165,51 @@ export default function Sidebar({ collapsed = false, onToggle = () => {}, mobile
   return <>
     {mobileOpen && <div className="ws-nav-backdrop" onClick={closeMobile} aria-hidden="true" />}
     <aside ref={drawerRef} id="workspace-navigation" data-popup-protection="readonly" className={`bp-navigation-surface bp-workspace-nav ${rail ? "is-rail" : ""} ${mobileOpen ? "is-mobile-open" : ""}`} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined} aria-label={t("Workspace navigation")}>
-      <header className="ws-nav-brand"><span className="ws-nav-logo"><Layers size={22} aria-hidden="true" /></span><div className="ws-nav-expanded"><strong>Bharath Apps</strong><span title={workspace}>{workspace}</span></div><button type="button" className="ws-nav-mobile-close bp-ui-icon-action" onClick={closeMobile} aria-label={t("Close navigation")}><X size={20} /></button></header>
-      <button type="button" className="ws-nav-collapse bp-ui-action" onClick={toggleRail} aria-label={t(collapsed ? "Expand sidebar" : "Collapse sidebar")} aria-expanded={!collapsed}><span>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}</span><span className="ws-nav-expanded">{t("Collapse sidebar")}</span></button>
-      {rail ? <button type="button" className="ws-nav-search-open ws-nav-collapse bp-ui-action" aria-label={t("Search menu")} onClick={() => { focusSearchRef.current = true; setFlyout(null); onToggle(); }}><Search size={19} /><span className="ws-nav-tooltip">{t("Search menu")}</span></button> : <div className="ws-nav-search">
+      <header className="ws-nav-brand">
+        <span className="ws-nav-logo"><Layers size={20} aria-hidden="true" /></span>
+        <div className="ws-nav-expanded"><strong>Bharath Apps</strong><span title={workspace}>{workspace}</span></div>
+        <button type="button" className="ws-nav-collapse-icon bp-ui-icon-action" onClick={toggleRail} aria-label={t(collapsed ? "Expand sidebar" : "Collapse sidebar")} title={t(collapsed ? "Expand sidebar" : "Collapse sidebar")} aria-expanded={!collapsed}>{collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</button>
+        <button type="button" className="ws-nav-mobile-close bp-ui-icon-action" onClick={closeMobile} aria-label={t("Close navigation")}><X size={20} /></button>
+      </header>
+      {showMenuSearch && (rail ? <button type="button" className="ws-nav-search-open ws-nav-collapse bp-ui-action" aria-label={t("Search menu")} onClick={() => { focusSearchRef.current = true; setFlyout(null); onToggle(); }}><Search size={19} /><span className="ws-nav-tooltip">{t("Search menu")}</span></button> : <div className="ws-nav-search">
         <Search size={17} aria-hidden="true" />
         <input className="bp-ui-control" ref={searchRef} type="search" value={menuSearch} onChange={(event) => { setMenuSearch(event.target.value); setFlyout(null); }} onKeyDown={(event) => { if (event.key === "Escape" && menuSearch) { event.stopPropagation(); setMenuSearch(""); } }} placeholder={t("Search menu")} aria-label={t("Search menu")} aria-controls="workspace-menu-results" autoComplete="off" />
         {menuSearch && <button className="bp-ui-icon-action" type="button" aria-label={t("Clear menu search")} onClick={() => { setMenuSearch(""); searchRef.current?.focus(); }}><X size={16} /></button>}
-      </div>}
+      </div>)}
       <nav ref={navigationRef} id="workspace-menu-results" className="ws-nav-scroll minimia-scroll" aria-label={t("Main navigation")}>
         {employmentStatus === "loading" && <p className="ws-nav-status" role="status">{rail ? <span className="ws-nav-loading" aria-label={t("Loading employment")} /> : t("Loading employment…")}</p>}
         {employmentStatus === "unavailable" && !rail && <p className="ws-nav-status" role="status">{t("Employment unavailable. Reconnect to refresh work options.")}</p>}
         {!entries.length && <p className="ws-nav-status" role="status">{rail ? "—" : t("No modules available.")}</p>}
         {searching && !matchingEntries.length && <p className="ws-nav-status" role="status">{t("No matching menu items.")}</p>}
-        {groups.map((group, index) => {
-          const children = matchingEntries.filter((entry) => entry.group === group);
-          const GroupIcon = children[0].icon;
-          const open = searching || active?.group === group || !closed[group];
-          const groupCount = children.reduce((total, entry) => total + Math.max(0, Number(counts[entry.badge]) || 0), 0);
-          return <section key={group} className="ws-nav-group"><button type="button" id={`sidebar-group-${index}`} data-nav-group className={(`ws-nav-group-trigger ${active?.group === group ? "has-active" : ""}`) + " bp-ui-action"} disabled={searching && !rail} aria-label={rail ? t(group) : undefined} aria-expanded={rail ? flyout === index : open} aria-controls={`sidebar-items-${index}`} onClick={() => rail ? setFlyout(flyout === index ? null : index) : toggleGroup(group)}>
-            {rail ? <><GroupIcon size={20} aria-hidden="true" /><span className="ws-nav-tooltip">{t(group)}</span>{groupCount > 0 && <span className="ws-nav-group-dot" aria-label={`${groupCount} ${t("pending updates")}`}>{groupCount > 99 ? "99+" : groupCount}</span>}</> : <><span>{t(group)}</span><ChevronDown size={16} className={open ? "is-open" : ""} aria-hidden="true" /></>}
-          </button>{!rail && <div id={`sidebar-items-${index}`} hidden={!open}>{children.map((entry) => renderLink(entry))}</div>}</section>;
-        })}
+        {flatSidebar ? (
+          <div className="ws-nav-flat-list">
+            {workspaceItems.map((entry) => (
+              <div key={entry.id}>
+                {entry.dividerBefore && !rail && <div className="ws-nav-divider" role="separator" />}
+                {renderLink(entry, rail)}
+              </div>
+            ))}
+            {account.length > 0 && !rail && <div className="ws-nav-divider" role="separator" />}
+            {account.map((entry) => renderLink(entry, rail))}
+            <ShareAppButton collapsed={rail} sidebar />
+            <button type="button" className={(`ws-nav-link ws-nav-logout ${rail ? "ws-nav-icon" : ""}`) + " bp-ui-action"} title={t("Logout")} aria-label={t("Logout")} onClick={logout}><LogOut size={19} aria-hidden="true" /><span className={rail ? "ws-nav-tooltip" : "ws-nav-label"}>{t("Logout")}</span></button>
+          </div>
+        ) : <>
+          {groups.map((group, index) => {
+            const children = matchingEntries.filter((entry) => entry.group === group);
+            const GroupIcon = children[0].icon;
+            const open = searching || active?.group === group || !closed[group];
+            const groupCount = children.reduce((total, entry) => total + Math.max(0, Number(counts[entry.badge]) || 0), 0);
+            return <section key={group} className="ws-nav-group"><button type="button" id={`sidebar-group-${index}`} data-nav-group className={(`ws-nav-group-trigger ${active?.group === group ? "has-active" : ""}`) + " bp-ui-action"} disabled={searching && !rail} aria-label={rail ? t(group) : undefined} aria-expanded={rail ? flyout === index : open} aria-controls={`sidebar-items-${index}`} onClick={() => rail ? setFlyout(flyout === index ? null : index) : toggleGroup(group)}>
+              {rail ? <><GroupIcon size={20} aria-hidden="true" /><span className="ws-nav-tooltip">{t(group)}</span>{groupCount > 0 && <span className="ws-nav-group-dot" aria-label={`${groupCount} ${t("pending updates")}`}>{groupCount > 99 ? "99+" : groupCount}</span>}</> : <><span>{t(group)}</span><ChevronDown size={16} className={open ? "is-open" : ""} aria-hidden="true" /></>}
+            </button>{!rail && <div id={`sidebar-items-${index}`} hidden={!open}>{children.map((entry) => renderLink(entry))}</div>}</section>;
+          })}
+          {account.length > 0 && !rail && <div className="ws-nav-divider" role="separator" />}
+          {account.map((entry) => renderLink(entry, rail))}
+          <ShareAppButton collapsed={rail} sidebar />
+          <button type="button" className={(`ws-nav-link ws-nav-logout ${rail ? "ws-nav-icon" : ""}`) + " bp-ui-action"} title={t("Logout")} aria-label={t("Logout")} onClick={logout}><LogOut size={19} aria-hidden="true" /><span className={rail ? "ws-nav-tooltip" : "ws-nav-label"}>{t("Logout")}</span></button>
+        </>}
       </nav>
-      <footer className="ws-nav-account">
-        {account.map((entry) => renderLink(entry, rail))}
-        <ShareAppButton collapsed={rail} sidebar />
-        <button type="button" className={(`ws-nav-link ws-nav-logout ${rail ? "ws-nav-icon" : ""}`) + " bp-ui-action"} aria-label={t("Logout")} onClick={logout}><LogOut size={19} aria-hidden="true" /><span className={rail ? "ws-nav-tooltip" : "ws-nav-label"}>{t("Logout")}</span></button>
-      </footer>
     </aside>
     {rail && flyout !== null && groups[flyout] && <section className="bp-navigation-surface ws-nav-flyout" ref={flyoutRef} aria-label={t(`${groups[flyout]} navigation`)} id={`sidebar-items-${flyout}`}><header><strong>{t(groups[flyout])}</strong><button className="bp-ui-icon-action" type="button" aria-label={t("Close group menu")} onClick={() => { document.getElementById(`sidebar-group-${flyout}`)?.focus(); setFlyout(null); }}><X size={18} /></button></header><nav>{matchingEntries.filter((entry) => entry.group === groups[flyout]).map((entry) => renderLink(entry))}</nav></section>}
   </>;

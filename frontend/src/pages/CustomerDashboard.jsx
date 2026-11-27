@@ -6,6 +6,8 @@ import {
   Building2,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   FileText,
   MessageCircle,
   RefreshCw,
@@ -15,8 +17,6 @@ import {
 import "./mobile-workspace.css";
 import api from "../api/client";
 import CustomerAds from "../components/CustomerAds";
-import MobileDashboardShortcuts from "../components/MobileDashboardShortcuts";
-import DashboardWelcomeBanner from '../components/DashboardWelcomeBanner';
 import useAuth from '../context/useAuth';
 import { menuRouteEnabled } from '../utils/menuVisibility';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -41,6 +41,7 @@ export default function CustomerDashboard() {
   const [supplementalNotice, setSupplementalNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -169,25 +170,34 @@ export default function CustomerDashboard() {
 
   return (
     <div className="customer-dashboard-page space-y-4">
-      <DashboardWelcomeBanner icon={Building2} label="Customer workspace"
-        eyebrow="Your home projects"
-        title={<>{t('Welcome back')}, {data.customer_name || t('there')}</>}
-        description={<>{customerContext}</>}
-        actions={
-          <div className="customer-dashboard-header-actions">{menuRouteEnabled(user?.role, menuVisibility, '/customer-quotations') && <Link to="/customer-quotations" className="bp-button bp-button-primary"><FileText size={17} aria-hidden="true" />View quotations</Link>}<Link to="/customer/profile" aria-label="Profile settings" className="bp-button bp-button-secondary customer-profile-action">
+      <header className="customer-clean-hero">
+        <div className="customer-clean-hero__copy">
+          <p className="customer-clean-hero__eyebrow">Home projects</p>
+          <h1>{t('Welcome back')}, {data.customer_name || t('there')}</h1>
+          <p className="customer-clean-hero__subtitle">{customerContext}</p>
+        </div>
+        <div className="customer-dashboard-header-actions">
+          {menuRouteEnabled(user?.role, menuVisibility, '/customer-quotations') && (
+            <Link to="/customer-quotations" className="bp-button bp-button-primary">
+              <FileText size={17} aria-hidden="true" />
+              <span>View quotations</span>
+            </Link>
+          )}
+          <Link to="/customer/profile" aria-label="Profile settings" className="bp-button bp-button-secondary customer-profile-action">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span className="customer-profile-action-label">Profile settings</span>
-          </Link><button type="button" onClick={load} disabled={loading} aria-busy={loading || undefined} aria-label="Refresh customer dashboard" className="bp-button bp-button-secondary customer-dashboard-refresh bp-ui-icon-action"><RefreshCw size={17} aria-hidden="true" /></button></div>
-        }
-      />
+            <span className="customer-profile-action-label">Profile</span>
+          </Link>
+          <button type="button" onClick={load} disabled={loading} aria-busy={loading || undefined} aria-label="Refresh customer dashboard" className="bp-button bp-button-secondary customer-dashboard-refresh bp-ui-icon-action">
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
       <section className="customer-overview-grid" aria-label="Account overview">
-        <StatCard icon={Building2} label="My properties" value={counts.properties || 0}  tone="brand" />
-        <StatCard icon={Users} label="My contractors" value={counts.contractors || 0}  tone="info" />
-        <StatCard icon={FileText} label="My quotations" value={counts.quotations || 0}  tone="success" />
+        <StatCard icon={Building2} label="My properties" value={counts.properties || 0} tone="brand" />
+        <StatCard icon={Users} label="My contractors" value={counts.contractors || 0} tone="info" />
+        <StatCard icon={FileText} label="My quotations" value={counts.quotations || 0} tone="success" />
       </section>
-
-      <MobileDashboardShortcuts mobileOnly={false} />
 
       {attention.length > 0 ? (
         <SectionCard
@@ -219,11 +229,6 @@ export default function CustomerDashboard() {
       ) : null}
 
       {supplementalNotice && <p className="customer-dashboard-notice" role="status">{supplementalNotice}</p>}
-
-
-
-
-      <CustomerAds />
 
       <div className="customer-project-grid">
       <SectionCard
@@ -287,7 +292,27 @@ export default function CustomerDashboard() {
 
       </div>
 
-      <div className="customer-dashboard-columns">
+      <div className="customer-more-drawer">
+        <button
+          type="button"
+          className="customer-more-toggle"
+          aria-expanded={showMore}
+          aria-controls="customer-more-sections"
+          onClick={() => setShowMore((current) => !current)}
+        >
+          <span>
+            <strong>Visits, requests, contractors & support</strong>
+            <small>
+              {counts.service_requests || 0} service requests · {data.upcoming_site_visits?.length || 0} upcoming visits · {counts.contractors || 0} contractors
+            </small>
+          </span>
+          {showMore ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+        </button>
+
+        {showMore && (
+          <div id="customer-more-sections" className="space-y-4">
+            <CustomerAds />
+            <div className="customer-dashboard-columns">
         <SectionCard
           title="Service requests"
           description={`${counts.service_requests || 0} request${Number(counts.service_requests) === 1 ? "" : "s"} on your account`}
@@ -309,6 +334,30 @@ export default function CustomerDashboard() {
             </div>
           ) : (
             <EmptyState title="No service requests yet"  className="customer-dashboard-empty" />
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Upcoming site visits"
+          description="Scheduled property inspections and measurement visits."
+          action={<PanelLink to="/customer-properties" label="View properties" />}
+          className="customer-list-card"
+          bodyClassName="p-0"
+        >
+          {data.upcoming_site_visits?.length ? (
+            <div className="customer-record-list">
+              {data.upcoming_site_visits.map((visit) => (
+                <SimpleRecord
+                  key={visit.id}
+                  title={`${visit.property_name || "Site visit"} · ${visit.scheduled_date}${visit.scheduled_time ? ` ${String(visit.scheduled_time).slice(0, 5)}` : ""}`}
+                  subtitle={`${visit.contractor_name} · ${visit.reference_no}`}
+                  status={visit.status}
+                  to={visit.property ? `/customer/properties/${visit.property}` : "/customer-properties"}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No upcoming site visits" className="customer-dashboard-empty" />
           )}
         </SectionCard>
 
@@ -379,9 +428,12 @@ export default function CustomerDashboard() {
               ))}
             </div>
           ) : (
-            <EmptyState title="No support requests"  className="customer-dashboard-empty" />
+            <EmptyState title="No support requests" className="customer-dashboard-empty" />
           )}
         </SectionCard>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -158,8 +158,8 @@ function AssignmentDialog({ editor, state, onSave, onClose, recovery, onRecovery
       <h3>3. Assign Product and Coats</h3>
       <SpecificationFields spec={draft.spec} showService={special} onChange={(spec) => setDraft((current) => ({ ...current, spec }))} />
       {special && <label>Quantity (saved measurement)<input className="bp-ui-control" type="number" readOnly value={total} /><small>Area comes from the selected measured walls and stays linked to this measurement version.</small></label>}
-      <label>Unit<select className="bp-ui-control" value={draft.unit || ""} onChange={event=>setDraft(current=>({...current,unit:Number(event.target.value)}))}><option value="">{draft.custom_unit || "Default square feet unit"}</option>{masters.units.map(unit=><option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label>
-      <label>Rate per sqft<input className="bp-ui-control" placeholder="Enter rate in ₹" aria-label="Assignment rate" type="number" inputMode="decimal" min="0" step="0.01" value={rate} onChange={(event) => setRate(event.target.value)} /></label>
+      <label>Unit<input className="bp-ui-control cursor-default bg-slate-50 font-semibold text-slate-700" aria-label="Unit" readOnly value="Sq.ft" /></label>
+      <label>Rate per sq.ft (₹)<input className="bp-ui-control" placeholder="Enter rate in ₹" aria-label="Assignment rate" type="number" inputMode="decimal" min="0" step="0.01" value={rate} onChange={(event) => setRate(event.target.value)} /></label>
       <div className="gq-selection-summary"><strong>Amount: {money(Number.isFinite(Number(rate)) && Number(rate) >= 0 ? total * Number(rate) : 0)}</strong></div>
     </>}
     <div className="gq-selection-summary" aria-live="polite" aria-atomic="true"><b>Selected: {selectionCount} {special ? "Walls" : "Rooms"}</b><strong>Total Area: {number(total)} sqft</strong></div>
@@ -167,8 +167,8 @@ function AssignmentDialog({ editor, state, onSave, onClose, recovery, onRecovery
 }
 
 function GeneralServiceDialog({ editor, state, onClose, onSave, recovery, onRecovery }) {
-  const { measurement, masters, defaultSpec } = useContext(AssignmentContext);
-  const [initialDraft] = useState(() => editor.value || { id: recovery?.draft?.id || nextId("service"), room_id: "", quantity: 1, unit: masters.units.find((entry) => /job|lump/i.test(entry.name))?.id || masters.units[0]?.id || "", spec: { service_category: defaultSpec.service_category, description: "", coats: 1 } });
+  const { measurement, masters, defaultSpec, squareFeetUnit } = useContext(AssignmentContext);
+  const [initialDraft] = useState(() => editor.value || { id: recovery?.draft?.id || nextId("service"), room_id: "", quantity: 1, unit: squareFeetUnit || masters.units[0]?.id || "", spec: { service_category: defaultSpec.service_category, description: "", coats: 1 } });
   const [draft, setDraft] = useState(() => recovery?.draft ?? initialDraft);
   const [error, setError] = useState("");
   const [initialRate] = useState(state.rates[editor.value?.id] ?? "");
@@ -191,11 +191,11 @@ function GeneralServiceDialog({ editor, state, onClose, onSave, recovery, onReco
     <div className="gq-general-service-fields">
     <label>{SERVICE_MASTER_LABELS.category}<select className="bp-ui-control" aria-label={SERVICE_MASTER_LABELS.category} value={draft.spec.service_category} onChange={(event) => update("spec", { ...draft.spec, service_category: Number(event.target.value), paint_type: "", service_type: "" })}>{masters.categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
     <label>Room / Area<select className="bp-ui-control" aria-label="Room / Area" value={draft.room_id || ""} onChange={(event) => update("room_id", event.target.value ? Number(event.target.value) : "")}><option value="">General / Whole property</option>{measurement.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
-    <label>Surface Category<select className="bp-ui-control" aria-label="General Service Surface Category" value={draft.surface || ""} onChange={event => update("surface", event.target.value)}><option value="">General / Not surface-specific</option>{[...new Set([...surfaceOptions(measurement), "OTHER"])].map(surface => <option key={surface} value={surface}>{surfaceLabel(surface)}</option>)}</select></label>
+    <label>Surface Type<select className="bp-ui-control" aria-label="General Service Surface Category" value={draft.surface || ""} onChange={event => update("surface", event.target.value)}><option value="">General / Whole site</option>{[...new Set([...surfaceOptions(measurement), "OTHER"])].map(surface => <option key={surface} value={surface}>{surfaceLabel(surface)}</option>)}</select></label>
     <label>Brand<select className="bp-ui-control" aria-label="Brand" value={draft.spec.paint_brand || ""} onChange={(event) => update("spec", { ...draft.spec, paint_brand: event.target.value ? Number(event.target.value) : "" })}><option value="">Select brand - optional</option>{masters.brands.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
     <div className="gq-general-service-three-fields">
     <label>Product<select className="bp-ui-control" aria-label="Product" value={draft.spec.paint_type || ""} onChange={(event) => update("spec", { ...draft.spec, paint_type: event.target.value ? Number(event.target.value) : "" })}><option value="">Select product - optional</option>{masters.paintTypes.filter((entry) => (!entry.service_category || String(entry.service_category) === String(draft.spec.service_category))).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-    <label>Unit / MOU<select className="bp-ui-control" aria-label="Unit / MOU" value={draft.unit} onChange={(event) => update("unit", Number(event.target.value))}>{masters.units.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
+    <label>Unit<input className="bp-ui-control cursor-default bg-slate-50 font-semibold text-slate-700" aria-label="Unit / MOU" readOnly value="Sq.ft" /></label>
     <label>No. of coats<select className="bp-ui-control" aria-label="No. of coats" value={draft.spec.coats || 1} onChange={event => update("spec", {...draft.spec,coats:Number(event.target.value)})}>{[1,2,3,4,5,6].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
     </div>
     <label className="gq-general-service-description">{SERVICE_MASTER_LABELS.description}<textarea className="bp-ui-control" aria-label="Description" aria-invalid={descriptionMissing || undefined} aria-describedby={descriptionMissing ? `${fieldPrefix}-description` : undefined} maxLength={255} value={draft.spec.description} rows={3} onChange={(event) => update("spec", { ...draft.spec, description: event.target.value })} placeholder="Describe the work to be done" />{descriptionMissing && <small className="gq-field-required" id={`${fieldPrefix}-description`}>Describe the work.</small>}</label>
@@ -240,6 +240,25 @@ function MeasurementTables({ measurement, onView }) {
   </section>)}{!tables.length && <p className="gq-measurement-none">No measurements saved yet.</p>}</div>;
 }
 
+function unassignedSurfaceStats(measurement, state, targetSurfaces) {
+  const workArea = measurement.surfaces.some((surface) => (surface.work_area || "INTERIOR") === "INTERIOR" && Number(surface.net_area) > 0) ? "INTERIOR" : "EXTERIOR";
+  const availableSurfaces = targetSurfaces.filter((surf) =>
+    measurement.surfaces.some((entry) => (entry.work_area || "INTERIOR") === workArea && entry.surface_type === surf && Number(entry.net_area) > 0),
+  );
+  if (!availableSurfaces.length) return { sqft: 0, rooms: 0, surfaces: [], workArea };
+  let sqft = 0;
+  let rooms = 0;
+  measurement.rooms.forEach((room) => {
+    const area = groupContribution(measurement, state.specials, room.id, availableSurfaces, workArea).quantity;
+    const already = assignedGroup(state.groups, room.id, availableSurfaces, null, workArea, measurement.id);
+    if (!already && area > 0) {
+      sqft += area;
+      rooms += 1;
+    }
+  });
+  return { sqft, rooms, surfaces: availableSurfaces, workArea };
+}
+
 export default function GroupedQuotationWorkspace({ measurement, masters, state, onChange, phase = "assignments", showPricing = true, showMeasurements = true, extraActions = null, displayMeasurement = null, requestedEditor = null, onEditorRequestHandled = null, editorRecovery = null, onEditorRecovery = null }) {
   const mobile = useMobileView();
   const [editor, setEditor] = useState(editorRecovery?.editor || null);
@@ -274,16 +293,41 @@ export default function GroupedQuotationWorkspace({ measurement, masters, state,
   const save = (next) => { onChange(next); closeEditor(); setNotice("Assignment saved. Areas and amounts recalculated."); };
   const roomCount = new Set([...state.groups.flatMap((group) => group.room_ids), ...state.specials.map((special) => special.room_id)]).size;
   const area = lines.filter((line) => line.kind !== "service").reduce((sum, line) => sum + line.quantity, 0);
+  const quickWalls = phase === "assignments" ? unassignedSurfaceStats(measurement, state, ["WALL"]) : { sqft: 0 };
+  const quickWallsCeiling = phase === "assignments" ? unassignedSurfaceStats(measurement, state, ["WALL", "CEILING"]) : { sqft: 0 };
   return <AssignmentContext.Provider value={{ measurement, masters, defaultSpec, squareFeetUnit, initialRoomIds }}><div className={`gq-workspace gq-workspace-${phase}`}>
     <p role="status" aria-live="polite" className="gq-notice">{notice}</p>
     {(phase === "measurements" || (phase === "assignments" && showMeasurements)) && <section className="gq-panel">
-      <h2 className="bp-ui-section-heading">Measurements</h2>
+      <h2 className="bp-ui-section-heading">Measured Room Totals</h2>
       <MeasurementTables measurement={displayMeasurement || measurement} onView={setRecordRoom} />
     </section>}
     {phase === "assignments" && <>
-      <section className="gq-panel"><div className="gq-heading"><h2 className="bp-ui-section-heading">Surface, Materials &amp; Specifications</h2><div className="gq-actions"><button type="button" className="primary bp-ui-action" onClick={() => setEditor({ kind: "group" })}><Plus size={18} />Add Painting Item</button>{hasMeasuredWalls && <button className="bp-ui-action" type="button" onClick={() => setEditor({ kind: "special" })}><Plus size={18} />Add Special Wall</button>}<button className="bp-ui-action" type="button" onClick={() => setEditor({ kind: "service" })}><Plus size={18} />Add Services</button>{extraActions}</div></div>
-        <dl className="gq-assignment-summary"><div><dt>Painting items</dt><dd>{state.groups.length}</dd></div>{state.specials.length > 0 && <div><dt>Saved special walls</dt><dd>{state.specials.length}</dd></div>}<div><dt>Assigned rooms</dt><dd>{roomCount} <small>of {measurement.rooms.length}</small></dd></div><div><dt>{state.specials.some(entry => !replacesStandard(entry)) ? "Area across services" : "Assigned area"}</dt><dd>{number(area)} <small>sqft</small></dd></div></dl>
-        {!lines.length && <div className="gq-empty"><p>Add a painting item to select measured surfaces, rooms and materials.</p></div>}
+      <section className="gq-panel"><div className="gq-heading"><h2 className="bp-ui-section-heading">Pick Paint &amp; Price for Measured Rooms</h2><div className="gq-actions"><button type="button" className="primary bp-ui-action" onClick={() => setEditor({ kind: "group" })}><Plus size={18} />Add Painting Item</button>{hasMeasuredWalls && <button className="bp-ui-action" type="button" onClick={() => setEditor({ kind: "special" })}><Plus size={18} />Highlight / Texture Wall</button>}<button className="bp-ui-action" type="button" onClick={() => setEditor({ kind: "service" })}><Plus size={18} />Extra Work</button>{extraActions}</div></div>
+        {(quickWalls.sqft > 0 || (quickWallsCeiling.surfaces?.length > 1 && quickWallsCeiling.sqft > 0)) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/80 p-3">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-orange-900">Quick Start:</span>
+            {quickWalls.sqft > 0 && (
+              <button
+                type="button"
+                className="min-h-[44px] rounded-xl bg-[#EA580C] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#C2410C] bp-ui-action"
+                onClick={() => setEditor({ kind: "group", presetSurfaces: ["WALL"], presetWorkArea: quickWalls.workArea })}
+              >
+                Paint All Unassigned Walls ({number(quickWalls.sqft)} sqft)
+              </button>
+            )}
+            {quickWallsCeiling.surfaces?.length > 1 && quickWallsCeiling.sqft > quickWalls.sqft && (
+              <button
+                type="button"
+                className="min-h-[44px] rounded-xl border border-orange-300 bg-white px-3.5 py-2 text-xs font-bold text-orange-900 hover:bg-orange-100 bp-ui-action"
+                onClick={() => setEditor({ kind: "group", presetSurfaces: ["WALL", "CEILING"], presetWorkArea: quickWallsCeiling.workArea })}
+              >
+                Paint Walls + Ceiling ({number(quickWallsCeiling.sqft)} sqft)
+              </button>
+            )}
+          </div>
+        )}
+        <dl className="gq-assignment-summary"><div><dt>Painting items</dt><dd>{state.groups.length}</dd></div>{state.specials.length > 0 && <div><dt>Highlight walls</dt><dd>{state.specials.length}</dd></div>}<div><dt>Rooms priced</dt><dd>{roomCount} <small>of {measurement.rooms.length}</small></dd></div><div><dt>{state.specials.some(entry => !replacesStandard(entry)) ? "Total billed area" : "Assigned area"}</dt><dd>{number(area)} <small>sqft</small></dd></div></dl>
+        {!lines.length && <div className="gq-empty"><p>Tap a Quick Start button above to price all measured walls in 1 step, or tap Add Painting Item to pick rooms one by one.</p></div>}
         {lines.length > 0 && (mobile ? <div className="gq-assignment-list gq-painting-items" role="region" aria-label="Measured services and products" tabIndex={0}>{lines.map((line,index) => <AssignmentCard key={line.id} itemNumber={index+1} line={{...line,rate:state.rates[line.id] ?? ""}} onView={() => setDetailId(line.id)} onEdit={() => edit(line)} onDelete={() => removeAssignment(line)} />)}</div> : <AssignmentLineItems lines={lines.map(line => ({...line,rate:state.rates[line.id] ?? ""}))} masters={masters} squareFeetUnit={squareFeetUnit} onView={line => setDetailId(line.id)} onEdit={edit} onDelete={removeAssignment} onContributions={line => setContributionId(line.id)} />)}
       </section>
     </>}

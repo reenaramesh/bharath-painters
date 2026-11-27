@@ -1,0 +1,370 @@
+{
+  "checks": [
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Messages"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Messages"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Messages"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "communication",
+      "role": "CONTRACTOR",
+      "path": "/messages?conversation=711",
+      "final_path": "/messages",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard#payment-values",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard#payment-values",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard#payment-values",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard#payment-values",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Contractors"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=contractors",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Contractors"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=contractors",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Employees"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=applicators",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Employees"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=applicators",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=customers",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard?section=customers",
+      "final_path": "/dashboard",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "interactions": [
+    "Populated message thread, multiline draft and focused composer at six widths; no send",
+    {
+      "custom_theme_event_computed_colors": {
+        "button": "rgb(36, 91, 117)",
+        "navigation": "rgb(36, 91, 117)"
+      }
+    },
+    {
+      "payment_values_single_line_width": 360,
+      "amounts": [
+        {
+          "text": "\u20b93,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b99,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b90",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 27,
+          "scroll_width": 27,
+          "nowrap": "nowrap"
+        }
+      ]
+    },
+    {
+      "payment_values_single_line_width": 390,
+      "amounts": [
+        {
+          "text": "\u20b93,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b99,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b90",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 27,
+          "scroll_width": 27,
+          "nowrap": "nowrap"
+        }
+      ]
+    },
+    {
+      "payment_values_single_line_width": 430,
+      "amounts": [
+        {
+          "text": "\u20b93,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b99,000",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 71,
+          "scroll_width": 71,
+          "nowrap": "nowrap"
+        },
+        {
+          "text": "\u20b90",
+          "height": 26.390625,
+          "line_height": 26.4,
+          "width": 27,
+          "scroll_width": 27,
+          "nowrap": "nowrap"
+        }
+      ]
+    },
+    {
+      "payment_values_single_line_width": 1440,
+      "amounts": [
+        {
+          "text": "\u20b93,000",
+          "height": 36,
+          "line_height": 36,
+          "width": 97,
+          "scroll_width": 97,
+          "nowrap": "normal"
+        },
+        {
+          "text": "\u20b99,000",
+          "height": 36,
+          "line_height": 36,
+          "width": 97,
+          "scroll_width": 97,
+          "nowrap": "normal"
+        },
+        {
+          "text": "\u20b90",
+          "height": 36,
+          "line_height": 36,
+          "width": 89,
+          "scroll_width": 89,
+          "nowrap": "normal"
+        }
+      ]
+    },
+    {
+      "admin_directory": "contractors",
+      "formatted_last_activity": "29 Oct 2026, 10:00:00 am IST",
+      "null_state": "No recorded activity"
+    },
+    {
+      "admin_directory": "applicators",
+      "formatted_last_activity": "29 Oct 2026, 10:00:00 am IST",
+      "null_state": "No recorded activity"
+    },
+    {
+      "admin_directory": "customers",
+      "formatted_last_activity": "29 Oct 2026, 10:00:00 am IST",
+      "null_state": "No recorded activity"
+    },
+    "Isolated SearchableSelect: ArrowDown, active descendant, Enter selection, Escape and Tab dismissal"
+  ],
+  "fixture_limitations": [
+    "/quotations/contractor-connections/"
+  ],
+  "backend_requests": 0,
+  "blocked_mutations": [],
+  "passed": true
+}

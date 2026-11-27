@@ -1,0 +1,1305 @@
+{
+  "date": "2026-10-29",
+  "scope": "Presentation coverage is not workflow verification. Browser records are synthetic fixtures.",
+  "rows": [
+    {
+      "route": "/preview/settings",
+      "page": null,
+      "batch": "development-previews",
+      "module": "preview",
+      "surface": "development-only",
+      "presentation": "development-only",
+      "browser": "excluded",
+      "tested_role": null,
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/preview/subcontract-work-orders",
+      "page": null,
+      "batch": "development-previews",
+      "module": "preview",
+      "surface": "development-only",
+      "presentation": "development-only",
+      "browser": "excluded",
+      "tested_role": null,
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/preview/sidebar",
+      "page": null,
+      "batch": "development-previews",
+      "module": "preview",
+      "surface": "development-only",
+      "presentation": "development-only",
+      "browser": "excluded",
+      "tested_role": null,
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/preview/bharath-apps",
+      "page": null,
+      "batch": "development-previews",
+      "module": "preview",
+      "surface": "development-only",
+      "presentation": "development-only",
+      "browser": "excluded",
+      "tested_role": null,
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/contractor-profile/:bharathId",
+      "page": "frontend/src/pages/PublicContractorProfile.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "public",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [
+        "/accounts/verify-page/BP-QA-UI/"
+      ],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/login",
+      "page": "frontend/src/pages/Login.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "authentication",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/share-contact",
+      "page": "frontend/src/pages/ShareContact.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "public",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/register",
+      "page": "frontend/src/pages/Register.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "authentication",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/customer-register",
+      "page": "frontend/src/pages/CustomerRegister.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "authentication",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/customer-link/:token",
+      "page": "frontend/src/pages/CustomerShareLink.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "public",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [
+        "/quotations/customer-link/QA-INVALID-TOKEN/"
+      ],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/employee-activation/:token",
+      "page": "frontend/src/pages/InHouseEmployeeActivation.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "public",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [
+        "/jobs/my-team/employee-activation/QA-INVALID-TOKEN/"
+      ],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/join/property/:token",
+      "page": "frontend/src/pages/JoinProperty.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "public",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [
+        "/quotations/property-invitations/token/QA-INVALID-TOKEN/"
+      ],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/forgot-password",
+      "page": "frontend/src/pages/ForgotPassword.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "authentication",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/verify-email",
+      "page": "frontend/src/pages/VerifyEmail.jsx",
+      "batch": "public-auth-and-entry",
+      "module": "authentication",
+      "surface": "public",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PUBLIC",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    },
+    {
+      "route": "/dashboard",
+      "page": "frontend/src/pages/Dashboard.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "overview",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/applicator",
+      "page": "frontend/src/pages/Dashboard.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "overview",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-dashboard",
+      "page": "frontend/src/pages/CustomerDashboard.jsx",
+      "batch": "customer-portal",
+      "module": "overview",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer/connections",
+      "page": "frontend/src/pages/CustomerConnections.jsx",
+      "batch": "customer-portal",
+      "module": "connections",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer/profile",
+      "page": "frontend/src/pages/CustomerProfile.jsx",
+      "batch": "customer-portal",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer/connection-requests",
+      "page": null,
+      "batch": "customer-portal",
+      "module": "connections",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/profile",
+      "page": "frontend/src/pages/ProfileCard.jsx",
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/profile-card/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-reviews",
+      "page": "frontend/src/pages/CustomerContractorReviews.jsx",
+      "batch": "customer-portal",
+      "module": "communication",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/completed-projects",
+      "page": "frontend/src/pages/ContractorCompletedProjects.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/profile-card/projects/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/account-security",
+      "page": "frontend/src/pages/RecoveryEmailSettings.jsx",
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/appearance",
+      "page": "frontend/src/pages/AppearanceSettings.jsx",
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/contractors",
+      "page": "frontend/src/pages/Contractors.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "ADMIN",
+      "fixture_limits": [
+        "/accounts/contractors/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painters",
+      "page": "frontend/src/pages/Painters.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "ADMIN",
+      "fixture_limits": [
+        "/accounts/painters/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painter-contacts",
+      "page": "frontend/src/pages/PainterContacts.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "network",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/painter-contacts/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painters/contacts/:id",
+      "page": "frontend/src/pages/PainterContactDetail.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/painter-contacts/711/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painters/contacts",
+      "page": null,
+      "batch": "workforce-and-work-management",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/painter-contacts/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customers",
+      "page": "frontend/src/pages/Customers.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/call-inbox",
+      "page": "frontend/src/pages/CallInbox.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/call-inbox/events/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customers/:id",
+      "page": "frontend/src/pages/CustomerDetail.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/call-inbox/customers/711/events/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customers/:id/project-account",
+      "page": "frontend/src/pages/CustomerProjectAccount.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/billing/customers/711/project-finance/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customers/:id/quotations",
+      "page": "frontend/src/pages/CustomerQuotationHistory.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/invoices",
+      "page": "frontend/src/pages/Invoices.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/tasks",
+      "page": "frontend/src/pages/Tasks.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/messages",
+      "page": "frontend/src/pages/Chat.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "communication",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/quotations/contractor-connections/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/colors-shades",
+      "page": "frontend/src/pages/ColorsShades.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "catalogue",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/quotations/colour-comparison/draft/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/service-requests",
+      "page": "frontend/src/pages/ServiceRequests.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "communication",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/support-tickets",
+      "page": "frontend/src/pages/SupportTickets.jsx",
+      "batch": "admin-support-analytics",
+      "module": "support",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/support-workspace",
+      "page": "frontend/src/pages/SupportWorkspace.jsx",
+      "batch": "admin-support-analytics",
+      "module": "support",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "SUPPORT",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/support-staff",
+      "page": "frontend/src/pages/SupportStaff.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "ADMIN",
+      "fixture_limits": [
+        "/quotations/support-workspace/audit/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/admin-integrations",
+      "page": "frontend/src/pages/AdminIntegrations.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/application-analytics",
+      "page": "frontend/src/pages/ApplicationAnalytics.jsx",
+      "batch": "admin-support-analytics",
+      "module": "analytics",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/application-analytics/modules/:moduleId",
+      "page": "frontend/src/pages/ApplicationAnalytics.jsx",
+      "batch": "admin-support-analytics",
+      "module": "analytics",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/measurement-access",
+      "page": "frontend/src/pages/MeasurementAccess.jsx",
+      "batch": "customer-portal",
+      "module": "measurements",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-quotations",
+      "page": "frontend/src/pages/CustomerQuotations.jsx",
+      "batch": "customer-portal",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-quotations/:id",
+      "page": "frontend/src/pages/CustomerQuotation.jsx",
+      "batch": "customer-portal",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-invoices",
+      "page": "frontend/src/pages/CustomerInvoices.jsx",
+      "batch": "customer-portal",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [
+        "/quotations/customer-portal/invoices/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-properties",
+      "page": "frontend/src/pages/CustomerProperties.jsx",
+      "batch": "customer-portal",
+      "module": "properties",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-properties/:id",
+      "page": "frontend/src/pages/CustomerPropertyDetail.jsx",
+      "batch": "customer-portal",
+      "module": "properties",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-properties/:id/access",
+      "page": "frontend/src/pages/PropertyAccess.jsx",
+      "batch": "customer-portal",
+      "module": "properties",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CUSTOMER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-schedules",
+      "page": "frontend/src/pages/WorkSchedules.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-schedules/:scheduleId",
+      "page": "frontend/src/pages/WorkSchedules.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-changes",
+      "page": "frontend/src/pages/WorkChanges.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-reschedules",
+      "page": "frontend/src/pages/WorkReschedules.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/completed-work",
+      "page": "frontend/src/pages/CompletedWork.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/leads",
+      "page": "frontend/src/pages/Leads.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/opportunities",
+      "page": "frontend/src/pages/Opportunities.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/opportunities/new",
+      "page": "frontend/src/pages/NewOpportunity.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/opportunities/:id",
+      "page": "frontend/src/pages/OpportunityDetail.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/site-visits",
+      "page": "frontend/src/pages/SiteVisits.jsx",
+      "batch": "crm-and-property",
+      "module": "crm",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painter-seeking",
+      "page": "frontend/src/pages/PainterSeeking.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/jobs/seeking/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/find-painter",
+      "page": null,
+      "batch": "shared-dashboards-communication",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/painter-assignments",
+      "page": "frontend/src/pages/PainterAssignments.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PAINTER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/jobs",
+      "page": "frontend/src/pages/Jobs.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/jobs/seeking/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/job-activity",
+      "page": "frontend/src/pages/JobActivity.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PAINTER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/applicator-team",
+      "page": "frontend/src/pages/ApplicatorTeam.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "network",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/in-house-applicators",
+      "page": "frontend/src/pages/InHouseApplicators.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "employment",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/in-house-applicators/new",
+      "page": "frontend/src/pages/InHouseEmployeeCreate.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "employment",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/in-house-applicators/:id",
+      "page": "frontend/src/pages/InHouseEmployeeDetail.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "employment",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/jobs/in-house-applicators/711/overtime-settings/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/in-house-earnings",
+      "page": "frontend/src/pages/InHouseEarnings.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PAINTER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-reviews",
+      "page": "frontend/src/pages/WorkReviews.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/billing",
+      "page": "frontend/src/pages/AdminBilling.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/packages",
+      "page": "frontend/src/pages/Billing.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/revenue",
+      "page": "frontend/src/pages/AdminRevenue.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/customer-connections",
+      "page": "frontend/src/pages/AdminCustomerConnections.jsx",
+      "batch": "admin-support-analytics",
+      "module": "administration",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "ADMIN",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/contractor-revenue",
+      "page": "frontend/src/pages/ContractorRevenue.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/my-packages",
+      "page": "frontend/src/pages/ContractorPackages.jsx",
+      "batch": "account-settings",
+      "module": "finance",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/billing/contractor-packages/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/activity-log",
+      "page": "frontend/src/pages/ActivityLog.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "reports",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/measurement-trial",
+      "page": "frontend/src/pages/MeasurementTrial.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "measurements",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/applicator-availability",
+      "page": "frontend/src/pages/ApplicatorAvailability.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PAINTER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/applicator-bookings",
+      "page": "frontend/src/pages/ApplicatorBookings.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "jobs",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "PAINTER",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/properties",
+      "page": "frontend/src/pages/Properties.jsx",
+      "batch": "crm-and-property",
+      "module": "properties",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/properties/:id",
+      "page": "frontend/src/pages/PropertyDetail.jsx",
+      "batch": "crm-and-property",
+      "module": "properties",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/properties/:id/measurements",
+      "page": "frontend/src/pages/MeasurementCalculator.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "measurements",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/master-services",
+      "page": "frontend/src/pages/MasterServices.jsx",
+      "batch": "catalogue-and-business-settings",
+      "module": "catalogue",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/quotations/master-data/apartments/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/contractor-network",
+      "page": "frontend/src/pages/ContractorNetwork.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "network",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/accounts/contractors/",
+        "/quotations/contractor-connections/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/subcontract-work-orders",
+      "page": "frontend/src/pages/SubcontractWorkOrders.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "network",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/subcontract-work-orders/:id",
+      "page": "frontend/src/pages/SubcontractWorkOrderDetail.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "network",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "fixture_limited",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [
+        "/outsourcing/work-orders/711/"
+      ],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/settings",
+      "page": "frontend/src/pages/Settings.jsx",
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/provider-profile",
+      "page": null,
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/applicator-profile",
+      "page": null,
+      "batch": "workforce-and-work-management",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/contractor-theme",
+      "page": null,
+      "batch": "account-settings",
+      "module": "settings",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations",
+      "page": "frontend/src/pages/Quotations.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations/new",
+      "page": "frontend/src/pages/QuotationBuilder.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations/new-measured",
+      "page": "frontend/src/pages/QuotationBuilder.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations/:id",
+      "page": "frontend/src/pages/QuotationDetail.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations/new-manual",
+      "page": "frontend/src/pages/QuotationBuilder.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/quotations/:id/edit",
+      "page": "frontend/src/pages/QuotationEdit.jsx",
+      "batch": "quotation-measurement-finance",
+      "module": "quotations",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/work-photos",
+      "page": "frontend/src/pages/WorkPhotos.jsx",
+      "batch": "workforce-and-work-management",
+      "module": "work",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "/reports",
+      "page": "frontend/src/pages/Reports.jsx",
+      "batch": "shared-dashboards-communication",
+      "module": "reports",
+      "surface": "authenticated-shell",
+      "presentation": "shared system applied",
+      "browser": "rendered",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization."
+    },
+    {
+      "route": "*",
+      "page": null,
+      "batch": "public-auth-and-entry",
+      "module": "workspace",
+      "surface": "fallback",
+      "presentation": "shared system applied",
+      "browser": "redirected",
+      "tested_role": "CONTRACTOR",
+      "fixture_limits": [],
+      "authorization": "Public/development entry; inspect its token/login flow before editing."
+    }
+  ]
+}

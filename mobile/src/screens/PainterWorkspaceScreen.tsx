@@ -12,6 +12,7 @@ import { OfflineQueuePanel } from '../components/OfflineQueuePanel';
 import { Heading, Screen, State, styles } from '../components/ui';
 import { tokens } from '../theme';
 import { createWorkPhotoUploadParts, type WorkPhotoStage } from '../core/workPhotoUpload';
+import { LabourFeedScreen } from './LabourFeedScreen';
 
 type Assignment = { id: number; status: string; schedule: number; contractor_id: number; quotation_number: string; contractor_name: string; customer_name: string; property_name: string; address: string; city: string; start_date: string; end_date: string; work_scope: { id: number; description: string; quantity: string; unit: string }[] };
 type EmploymentOption = { membership_id: number; employee_code: string; contractor_id: number; contractor_name: string };
@@ -36,7 +37,7 @@ export function PainterWorkspaceScreen() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [applications, setApplications] = useState<Activity[]>([]);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
-  const [tab, setTab] = useState<'ASSIGNMENTS' | 'JOBS' | 'APPLICATIONS' | 'BOOKINGS' | 'ATTENDANCE' | 'EARNINGS'>(() => routeParams.tab === 'EARNINGS' ? 'EARNINGS' : routeParams.tab === 'ATTENDANCE' ? 'ATTENDANCE' : 'ASSIGNMENTS');
+  const [tab, setTab] = useState<'ASSIGNMENTS' | 'FEED' | 'JOBS' | 'APPLICATIONS' | 'BOOKINGS' | 'ATTENDANCE' | 'EARNINGS'>(() => routeParams.tab === 'EARNINGS' ? 'EARNINGS' : routeParams.tab === 'ATTENDANCE' ? 'ATTENDANCE' : 'ASSIGNMENTS');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
@@ -142,7 +143,7 @@ async function markAttendance(item: Assignment) {
     <OfflineQueuePanel actorId={user?.id} />
     {employment && (employment.employments || []).length > 1 && <View style={{ gap: 8 }}><Text variant="titleSmall">Employment and payroll account</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{employment.employments.map(item => <Button key={item.membership_id} mode={item.membership_id === selectedMembershipId ? 'contained-tonal' : 'outlined'} onPress={() => setSelectedMembershipId(item.membership_id)}>{item.contractor_name}</Button>)}</ScrollView></View>}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-      {([['ASSIGNMENTS', 'Assignments'], ['JOBS', 'Available jobs'], ['APPLICATIONS', 'Applications'], ['BOOKINGS', 'Bookings'], ['ATTENDANCE', 'Attendance'], ['EARNINGS', 'Earnings']] as const).map(([key, label]) => <Button key={key} mode={tab === key ? 'contained-tonal' : 'outlined'} onPress={() => setTab(key)}>{label}</Button>)}
+      {([['ASSIGNMENTS', 'Assignments'], ['FEED', 'Labour feed'], ['JOBS', 'Available jobs'], ['APPLICATIONS', 'Applications'], ['BOOKINGS', 'Bookings'], ['ATTENDANCE', 'Attendance'], ['EARNINGS', 'Earnings']] as const).map(([key, label]) => <Button key={key} mode={tab === key ? 'contained-tonal' : 'outlined'} onPress={() => setTab(key)}>{label}</Button>)}
     </ScrollView>
     {employment && <Card mode="outlined"><Card.Content style={{ gap: 5 }}><Text variant="titleSmall">Employment details · {employment.employee_code}</Text><Text variant="bodySmall">{employment.contractor_name}{employment.job_title ? ` · ${employment.job_title}` : ''}</Text>{!!employment.blood_group && <Text variant="bodySmall">Blood group: {employment.blood_group}</Text>}{employment.custom_field_definitions?.filter(field => employment.custom_fields?.[String(field.id)] !== undefined).map(field => <Text key={field.id} variant="bodySmall">{field.label}: {String(employment.custom_fields?.[String(field.id)])}</Text>)}</Card.Content></Card>}
     {!!error && <State title="Action needs attention" description={error} action="Reload" onAction={() => void load()} />}
@@ -172,6 +173,7 @@ async function markAttendance(item: Assignment) {
         {photos.map(photo => <Card key={photo.id} mode="outlined"><Card.Content style={{ gap: 6 }}><Image source={{ uri: photo.image }} accessibilityLabel={`${photo.stage.toLowerCase()} project photo`} style={{ width: '100%', height: 180, borderRadius: 12 }} resizeMode="cover"/><Text variant="labelMedium">{photo.stage} Â· {photo.area || 'Project'}</Text>{!!photo.caption && <Text variant="bodySmall">{photo.caption}</Text>}<Text variant="bodySmall">{photo.captured_at ? new Date(photo.captured_at).toLocaleString() : ''}</Text></Card.Content></Card>)}
       </View>}
     </Card.Content></Card>)}
+    {tab === 'FEED' && <LabourFeedScreen embedded />}
     {tab === 'JOBS' && jobs.map(item => <Card key={item.id} mode="outlined"><Card.Content style={{ gap: tokens.space.xs }}><Text variant="titleMedium">{item.title}</Text><Text>{item.service_type} Â· {item.location}, {item.city}</Text><Text variant="bodySmall">{item.start_date} to {item.end_date} Â· {item.job_type}</Text><Text variant="bodySmall">{item.description}</Text><Text variant="bodySmall">{item.daily_wage ? `â‚¹${item.daily_wage}/day` : item.weekly_wage ? `â‚¹${item.weekly_wage}/week` : ''}</Text><Button mode="contained" disabled={item.has_applied || !!busy} onPress={() => void applyForJob(item)}>{item.has_applied ? 'Applied' : 'Apply'}</Button></Card.Content></Card>)}
     {tab === 'APPLICATIONS' && applications.map(item => <Card key={item.id} mode="outlined"><Card.Content style={{ gap: 4 }}><Text variant="titleMedium">{item.title}</Text><Text>{item.person} Â· {item.status.replaceAll('_', ' ')}</Text><Text variant="bodySmall">{item.start_date} to {item.end_date}</Text></Card.Content></Card>)}
     {tab === 'BOOKINGS' && bookings.map(item => <Card key={item.id} mode="outlined"><Card.Content style={{ gap: 4 }}><Text variant="titleMedium">{item.work_type}</Text><Text>{item.contractor_name} Â· {item.status.replaceAll('_', ' ')}</Text><Text variant="bodySmall">{item.start_date} to {item.end_date}{item.agreed_wage ? ` Â· â‚¹${item.agreed_wage}` : ''}</Text>{item.status === 'PENDING' && <View style={{ flexDirection: 'row', gap: 8 }}><Button mode="contained" disabled={!!busy} onPress={() => void respondToBooking(item, 'ACCEPT')}>Accept</Button><Button mode="outlined" disabled={!!busy} onPress={() => void respondToBooking(item, 'REJECT')}>Decline</Button></View>}</Card.Content></Card>)}

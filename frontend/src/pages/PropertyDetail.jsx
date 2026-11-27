@@ -5,7 +5,6 @@ import {
   Download,
   Edit3,
   Eye,
-  EyeOff,
   MapPin,
   Plus,
   Share2,
@@ -159,7 +158,7 @@ export default function PropertyDetail() {
             <h2 className="shrink-0 font-bold bp-ui-section-heading">Project overview</h2>
 
           <div className="property-overview-actions flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
-            {user?.role === "CONTRACTOR" && <button type="button" onClick={() => setShareOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#176b9b] px-3 text-sm font-semibold text-white hover:bg-[#12577f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102331] bp-ui-action"><Share2 aria-hidden="true" className="h-4 w-4" />Share Access</button>}
+            {user?.role === "CONTRACTOR" && <button type="button" onClick={() => setShareOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-3 text-sm font-semibold text-white hover:bg-[#C2410C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C] bp-ui-action"><Share2 aria-hidden="true" className="h-4 w-4" />Share Access</button>}
             {property.google_maps_url && <a href={property.google_maps_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><MapPin className="h-4 w-4" />Open in Google Maps</a>}
             <Link to={`/quotations/new?customer=${property.customer}&property=${property.id}`} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Create Quotation</Link>
             <button
@@ -173,11 +172,11 @@ export default function PropertyDetail() {
             <button
               type="button"
               onClick={deleteProperty}
-              aria-label="Remove property from my board"
-              title="Remove property from my board"
-              className="rounded-xl border border-slate-200 p-2.5 text-slate-600 bp-ui-icon-action"
+              aria-label="Delete property"
+              title="Delete property"
+              className="rounded-xl border border-red-200 p-2.5 text-red-600 hover:bg-red-50 bp-ui-icon-action"
             >
-              <EyeOff className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" />
             </button>
           </div>
           </div>
@@ -193,14 +192,14 @@ export default function PropertyDetail() {
                 className="col-span-2 min-w-0 lg:col-span-3"
               />
               <Detail
-                label="Area calculation unit"
+                label="Measurement unit"
                 value={property.linear_unit_label || property.measurement_unit}
               />
             </div>
         </div>
         <div className="px-4 pt-4 sm:px-6">
-        <SectionCard title="Saved Area Calculations" description="Save interior and exterior areas together, then choose them in your quotation." className="bp-measurement-records" bodyClassName="p-0" action={<div className="bp-page-actions measurement-record-actions"><Button disabled={Boolean(measurementError) || !measurementEditingAvailable} onClick={createMeasurement}><Plus className="h-4 w-4" aria-hidden="true" />{measurementEditingAvailable && hasEditableMeasurement ? "Continue measurement" : "Start measurement"}</Button>{!measurementError && measurementEditingAvailable && hasEditableMeasurement && <button type="button" onClick={() => navigate(`/properties/${id}/measurements?new=1`)} className="min-h-11 rounded-xl border px-3 text-sm font-semibold bp-ui-action">New</button>}</div>}>
-        {!measurementError && !measurementEditingAvailable && <p role="status" className="p-4 text-sm text-slate-600">Saved calculations are available to view. Editing is temporarily unavailable.</p>}
+        <SectionCard title="Saved Room Measurements" description="Measure rooms & exterior surfaces, then carry sizes directly into your quotation." className="bp-measurement-records" bodyClassName="p-0" action={<div className="bp-page-actions measurement-record-actions"><Button disabled={Boolean(measurementError) || !measurementEditingAvailable} onClick={createMeasurement}><Plus className="h-4 w-4" aria-hidden="true" />{measurementEditingAvailable && hasEditableMeasurement ? "Continue measurement" : "Start measurement"}</Button>{!measurementError && measurementEditingAvailable && hasEditableMeasurement && <button type="button" onClick={() => navigate(`/properties/${id}/measurements?new=1`)} className="min-h-11 rounded-xl border px-3 text-sm font-semibold bp-ui-action">New</button>}</div>}>
+        {!measurementError && !measurementEditingAvailable && <p role="status" className="p-4 text-sm text-slate-600">Saved measurements are available to view. Editing is temporarily unavailable.</p>}
         {measurementError ? (
           <div role="alert" className="space-y-3 p-6 text-sm text-red-700">
             <p>{measurementError}</p>
@@ -214,20 +213,20 @@ export default function PropertyDetail() {
               return (
                 <article key={record.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="grid grid-cols-2 gap-3">
-                    <Detail label="Area Calculation ID" value={record.reference_no} />
+                    <Detail label="Measurement ID" value={record.reference_no} />
                     <Detail label="Date" value={new Date(`${record.measured_on}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} />
                     <Detail label="Paintable area" value={`${Number(record.total_sqft || 0).toFixed(0)} sq ft`} />
                     <Detail label="Rooms" value={record.room_count || 0} />
                   </div>
                   <MeasurementAreaTotals record={record} />
-                  <div className="mt-3"><StatusBadge status={record.status} tone={record.status === "LOCKED" ? "success" : record.status === "DRAFT" || record.status === "IN_PROGRESS" ? "warning" : "info"} /></div>
+                  <div className="mt-3"><StatusBadge status={record.status} label={record.status === "LOCKED" ? "Locked" : record.status === "DRAFT" ? "Draft" : record.status === "IN_PROGRESS" ? "In Progress" : record.status.replaceAll("_", " ")} tone={record.status === "LOCKED" ? "success" : record.status === "DRAFT" || record.status === "IN_PROGRESS" ? "warning" : "info"} /></div>
                   <div className="mt-4 grid grid-cols-[1fr_auto_auto] gap-2 border-t border-slate-100 pt-3">
                     <Link to={`/properties/${id}/measurements?measurement=${record.id}`} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-3 text-sm font-bold text-white">
                       {editable ? <Edit3 className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       {editable ? "Edit" : "View"}
                     </Link>
                     <button type="button" disabled={!record.surface_count} onClick={() => downloadMeasurements(record)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold disabled:opacity-40 bp-ui-action"><Download className="h-4 w-4" />PDF</button>
-                    <button type="button" disabled={!measurementEditingAvailable || record.status === "LOCKED"} onClick={() => deleteMeasurement(record)} aria-label={`Delete Area Calculation ${record.reference_no}`} className="grid h-10 w-10 place-items-center rounded-xl border border-red-200 text-red-600 disabled:opacity-30 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button>
+                    <button type="button" disabled={!measurementEditingAvailable || record.status === "LOCKED"} onClick={() => deleteMeasurement(record)} aria-label={`Delete measurement ${record.reference_no}`} className="grid h-10 w-10 place-items-center rounded-xl border border-red-200 text-red-600 disabled:opacity-30 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </article>
               );
@@ -237,7 +236,7 @@ export default function PropertyDetail() {
             <table className="w-full min-w-[760px] text-left text-sm bp-ui-table">
               <thead className="bg-white text-xs font-bold uppercase tracking-wide text-slate-500">
                 <tr>
-                  {["Area Calculation ID", "Calculation date", "Total Paintable Area", "Rooms", "Status", "Actions"].map((label) => (
+                  {["Measurement ID", "Measured date", "Total Paintable Area", "Rooms", "Status", "Actions"].map((label) => (
                     <th key={label} className="px-5 py-3">
                       {label}
                     </th>
@@ -251,8 +250,8 @@ export default function PropertyDetail() {
                     <td className="px-5 py-4">{new Date(`${record.measured_on}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td>
                     <td className="px-5 py-4 font-bold">{Number(record.total_sqft || 0).toFixed(0)} sq ft<MeasurementAreaTotals record={record} /></td>
                     <td className="px-5 py-4">{record.room_count || 0}</td>
-                    <td className="px-5 py-4"><StatusBadge status={record.status} tone={record.status === "LOCKED" ? "success" : record.status === "DRAFT" || record.status === "IN_PROGRESS" ? "warning" : "info"} /></td>
-                    <td className="px-5 py-4"><div className="flex items-center gap-2"><Link to={`/properties/${id}/measurements?measurement=${record.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold"><Eye className="h-4 w-4" />{measurementEditingAvailable && (record.status === "DRAFT" || record.status === "IN_PROGRESS") ? "Edit" : "View"}</Link><button type="button" disabled={!record.surface_count} onClick={() => downloadMeasurements(record)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-40 bp-ui-action"><Download className="h-4 w-4" />PDF</button><button type="button" disabled={!measurementEditingAvailable || record.status === "LOCKED"} onClick={() => deleteMeasurement(record)} aria-label={`Delete Area Calculation ${record.reference_no}`} className="grid h-11 w-11 place-items-center rounded-lg border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-30 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button></div></td>
+                    <td className="px-5 py-4"><StatusBadge status={record.status} label={record.status === "LOCKED" ? "Locked" : record.status === "DRAFT" ? "Draft" : record.status === "IN_PROGRESS" ? "In Progress" : record.status.replaceAll("_", " ")} tone={record.status === "LOCKED" ? "success" : record.status === "DRAFT" || record.status === "IN_PROGRESS" ? "warning" : "info"} /></td>
+                    <td className="px-5 py-4"><div className="flex items-center gap-2"><Link to={`/properties/${id}/measurements?measurement=${record.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold"><Eye className="h-4 w-4" />{measurementEditingAvailable && (record.status === "DRAFT" || record.status === "IN_PROGRESS") ? "Edit" : "View"}</Link><button type="button" disabled={!record.surface_count} onClick={() => downloadMeasurements(record)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-40 bp-ui-action"><Download className="h-4 w-4" />PDF</button><button type="button" disabled={!measurementEditingAvailable || record.status === "LOCKED"} onClick={() => deleteMeasurement(record)} aria-label={`Delete measurement ${record.reference_no}`} className="grid h-11 w-11 place-items-center rounded-lg border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-30 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -261,111 +260,12 @@ export default function PropertyDetail() {
           </>
         ) : (
           <p className="p-8 text-center text-sm text-slate-500">
-            No Area Calculations yet. Select Start New to begin.
+            No room measurements yet. Tap Start measurement above to begin.
           </p>
         )}
         </SectionCard></div>
       </section>
       <SharePropertyDialog open={shareOpen} onClose={() => setShareOpen(false)} propertyId={property.id} propertyName={property.name || property.property_type} />
-      <section className="hidden">
-        <div className="flex flex-col gap-3 border-b p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-bold bp-ui-section-heading">Saved Area Calculations</h2>
-            <div className="mt-2 flex gap-2">
-              {areas.length ? (
-                areas.map((area) => (
-                  <span
-                    key={area}
-                    className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700"
-                  >
-                    {area}
-                  </span>
-                ))
-              ) : (
-                <span className="text-sm text-slate-500">
-                  No Area Calculations saved
-                </span>
-              )}
-            </div>
-          </div>
-          <Link
-            to={`/properties/${id}/measurements`}
-            className="flex items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800"
-          >
-            <Calculator className="h-4 w-4" />
-            Open Area Calculator
-          </Link>
-        </div>
-        {measurements.length ? (
-          <>
-            <div className="grid grid-cols-2 gap-3 border-b p-4 sm:grid-cols-4">
-              <Total label="Gross area" value={totals.gross} />
-              <Total label="Deductions" value={totals.deductions} />
-              <Total label="Additions" value={totals.additions} />
-              <Total label="Total Paintable Area" value={totals.net} strong />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm bp-ui-table">
-                <thead className="bg-slate-100 text-xs uppercase text-slate-500">
-                  <tr>
-                    {[
-                      "Section",
-                      "Room / Area",
-                      "Surface",
-                      "Dimensions",
-                      "Gross",
-                      "Deductions",
-                      "Additions",
-                      "Net area",
-                    ].map((h) => (
-                      <th key={h} className="p-3">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {measurements.map((item) => (
-                    <tr key={item.id}>
-                      <td className="p-3">
-                        <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-bold">
-                          {item.work_area}
-                        </span>
-                      </td>
-                      <td className="p-3 font-semibold">
-                        {item.work_area === "EXTERIOR"
-                          ? "Exterior"
-                          : roomById.get(item.room) || "Interior"}
-                      </td>
-                      <td className="p-3">
-                        <b>{item.name}</b>
-                        <small className="block text-slate-500">
-                          {item.surface_type.replaceAll("_", " ")}
-                        </small>
-                      </td>
-                      <td className="p-3">
-                        {item.length} × {item.breadth} × {item.quantity || 1}
-                      </td>
-                      <td className="p-3">{Math.round(Number(item.gross_area || 0))}</td>
-                      <td className="p-3 text-red-600">
-                        {item.deduction_area}
-                      </td>
-                      <td className="p-3 text-emerald-600">
-                        {item.addition_area}
-                      </td>
-                      <td className="p-3 font-bold">{Math.round(Number(item.net_area || 0))} sq ft</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ) : (
-          <p className="p-12 text-center text-slate-500">
-            No Area Calculations have been recorded for this property.
-          </p>
-        )}
-      </section>
       {editing && (
         <PropertyForm
           customers={customers}

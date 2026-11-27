@@ -50,7 +50,7 @@
 .bp-quotation-builder :is(.qp-pricing > h2,.quotation-totals-workspace > h2,.gq-panel > .gq-heading) { padding:var(--bp-space-4); border-left:4px solid var(--bp-brand); border-radius:var(--bp-radius-control); background:var(--bp-color-info-surface); color:var(--bp-brand-dark); }
 [data-quotation-preview] { margin:0; width:100%; max-width:none; height:100dvh; max-height:none; border:0; overflow:hidden; color:var(--bp-ink); }
 [data-quotation-preview] > section { display:flex; flex-direction:column; height:100%; min-height:0; }
-[data-quotation-preview] > section > .space-y-4 { overflow-y:auto; min-height:0; flex:1; overscroll-behavior:contain; }
+[data-quotation-preview] > section > div { overflow-y:auto; min-height:0; flex:1; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
 [data-quotation-preview] > section > :is(header,footer) { flex-shrink:0; }
 [data-quotation-preview] footer button { min-width:0; white-space:normal; }
 [data-quotation-preview] article > .flex { flex-wrap:wrap; }

@@ -1,0 +1,52 @@
+Work schedule work-step tracking — task file list (2026-10-26)
+
+Existing source files extended:
+backend/jobs/models.py — WorkScheduleLineProgress model only
+backend/jobs/urls.py — import and two additive work-item routes only
+backend/quotations/middleware.py — private work-item payload redaction only
+frontend/src/pages/WorkSchedules.jsx — work-item component, draft state and guard integration only
+frontend/src/utils/salesHandoffs.integration.test.mjs — stub independently tested work-item child in existing handoff harness
+
+New implementation and regression files:
+backend/jobs/migrations/0043_schedule_line_progress.py
+backend/jobs/schedule_work_items.py
+backend/jobs/test_schedule_work_items.py
+frontend/src/components/ScheduleWorkItems.jsx
+frontend/src/components/schedule-work-items.css
+frontend/src/components/schedule-work-items.test.mjs
+
+New disposable browser QA scripts:
+backend/qa/schedule_work_browser_server.py
+qa/schedule_work_items_browser_check.py
+
+Task documentation:
+docs/plans/2026-10-26-schedule-work-steps.md
+docs/schedule-work-items-2026-10-26.md
+docs/schedule-work-items-changed-files-2026-10-26.txt
+
+Generated screenshot evidence:
+docs/previews/schedule-work-items-2026-10-26/contractor-1440.png
+docs/previews/schedule-work-items-2026-10-26/contractor-768.png
+docs/previews/schedule-work-items-2026-10-26/contractor-390.png
+docs/previews/schedule-work-items-2026-10-26/contractor-360.png
+docs/previews/schedule-work-items-2026-10-26/customer-390.png
+
+Ignored local artifacts:
+output/schedule-work-*.txt and regression red-stage logs
+backend/.qa-temp/ — disposable databases/session fixtures and pre-migration local database backup
+backend/db.sqlite3 — only additive jobs 0043 schema/migration application; no existing business-record changes
+
+Dev-only Playwright and Chromium were installed for local browser QA; runtime dependency manifests were not changed by this task.
+The workspace already contained unrelated edits. Existing photo routes and confirmation changes visible in git diff were not introduced by this task.
+No environment/secret files, production settings, auth flows or unrelated business modules were changed by this task.
+
+Follow-up status selection / compact UI repair:
+frontend/src/components/ScheduleWorkItems.jsx
+frontend/src/components/schedule-work-items.css
+frontend/src/pages/WorkSchedules.jsx
+frontend/src/components/schedule-work-items.test.mjs
+backend/qa/schedule_work_browser_server.py — extra disposable confirmed/accepted-painter fixture
+qa/schedule_work_items_browser_check.py — all status choices and actual explicit-start flow
+docs/schedule-work-items-2026-10-26.md
+docs/schedule-work-items-changed-files-2026-10-26.txt
+Updated screenshots in the same preview directory. No backend implementation or schema changes in this follow-up.

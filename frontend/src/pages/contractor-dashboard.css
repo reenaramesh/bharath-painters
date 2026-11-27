@@ -355,3 +355,260 @@
 @media(min-width:1280px) {
  .contractor-dashboard [aria-label="Collection balances"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+
+/* Calm 3-block contractor home layout */
+.contractor-clean-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  border-radius: 16px;
+  background: var(--bp-card, #FFFFFF);
+  box-shadow: var(--ui-shadow-near, 0 1px 2px rgb(15 23 42 / 0.04));
+}
+.contractor-clean-hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.contractor-clean-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bp-brand, #EA580C);
+}
+.contractor-clean-hero h1 {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.5vw, 1.875rem);
+  line-height: 1.2;
+  color: var(--bp-ink, #0F172A);
+}
+.contractor-clean-hero__subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--bp-muted, #475569);
+}
+.contractor-clean-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.contractor-clean-hero__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--bp-brand, #EA580C);
+  color: var(--bp-on-brand, #FFFFFF);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.contractor-clean-hero__primary:hover {
+  background: var(--bp-brand-dark, #C2410C);
+}
+.contractor-quick-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding-top: 2px;
+  scrollbar-width: thin;
+}
+.contractor-quick-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  border-radius: 10px;
+  background: var(--bp-color-surface-muted, #F1F5F9);
+  color: var(--bp-ink, #0F172A);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.contractor-quick-chip:hover {
+  border-color: var(--bp-brand, #EA580C);
+  color: var(--bp-brand, #EA580C);
+}
+.contractor-attention-panel {
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  border-radius: 16px;
+  background: var(--bp-card, #FFFFFF);
+  padding: 18px 20px;
+}
+.contractor-attention-panel__header h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--bp-ink, #0F172A);
+}
+.contractor-attention-panel__header p {
+  margin: 3px 0 12px;
+  font-size: 13px;
+  color: var(--bp-muted, #475569);
+}
+.contractor-attention-list {
+  display: grid;
+  gap: 10px;
+}
+.contractor-attention-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  border-radius: 12px;
+  background: var(--bp-color-surface-muted, #F8FAFC);
+  color: var(--bp-ink, #0F172A);
+  text-decoration: none;
+}
+.contractor-attention-row.is-urgent {
+  border-color: rgb(220 38 38 / 0.35);
+  background: rgb(220 38 38 / 0.06);
+}
+.contractor-attention-row.is-warning {
+  border-color: rgb(217 119 6 / 0.35);
+  background: rgb(217 119 6 / 0.07);
+}
+.contractor-attention-row__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background: var(--bp-card, #FFFFFF);
+  color: var(--bp-brand, #EA580C);
+}
+.contractor-attention-row__copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.contractor-attention-row__title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.contractor-attention-row__title-line strong {
+  font-size: 14px;
+  color: var(--bp-ink, #0F172A);
+}
+.contractor-attention-row__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bp-card, #FFFFFF);
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bp-ink, #0F172A);
+}
+.contractor-attention-row__detail {
+  font-size: 13px;
+  color: var(--bp-muted, #475569);
+}
+.contractor-attention-row__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bp-brand, #EA580C);
+}
+.contractor-attention-clear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(5 150 105 / 0.08);
+  color: var(--bp-ink, #0F172A);
+  font-size: 14px;
+  font-weight: 600;
+}
+.contractor-attention-clear svg {
+  color: #059669;
+  flex-shrink: 0;
+}
+.contractor-recent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.contractor-insights-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.contractor-insights-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 18px;
+  border: 1px solid var(--bp-color-border, #E2E8F0);
+  border-radius: 14px;
+  background: var(--bp-card, #FFFFFF);
+  color: var(--bp-ink, #0F172A);
+  text-align: left;
+  cursor: pointer;
+}
+.contractor-insights-toggle:hover {
+  border-color: var(--bp-brand, #EA580C);
+}
+.contractor-insights-toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.contractor-insights-toggle strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.contractor-insights-toggle small {
+  font-size: 12px;
+  color: var(--bp-muted, #475569);
+}
+.contractor-insights-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+@media (max-width: 900px) {
+  .contractor-recent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .contractor-clean-hero {
+    padding: 16px;
+  }
+  .contractor-attention-row {
+    flex-wrap: wrap;
+  }
+  .contractor-attention-row__cta {
+    padding-left: 50px;
+  }
+}

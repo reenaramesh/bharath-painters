@@ -14,6 +14,7 @@ export function visitQuotationPath(visit) {
   const params = new URLSearchParams({ customer: String(visit.customer) });
   if (validId(visit.property)) params.set("property", String(visit.property));
   if (validId(visit.opportunity)) params.set("lead", String(visit.opportunity));
+  if (!visit.followup_id && validId(visit.id)) params.set("site_visit", String(visit.id));
   return `/quotations/new?${params}`;
 }
 

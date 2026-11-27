@@ -1,0 +1,22 @@
+{
+  "same_tab_detail_url": true,
+  "quotation_header_room_service_product_names": true,
+  "desktop_single_line_scope": true,
+  "mobile_cards_without_horizontal_scroll": true,
+  "mobile_checkbox_above_status": true,
+  "add_step_beside_no_steps_and_keyboard_activation": true,
+  "quotation_table_reused": true,
+  "compact_checklist_without_note_editor": true,
+  "step_edits_persist_and_preserve_existing_notes": true,
+  "category_filters_items_checklist_and_status": true,
+  "customer_privacy": true,
+  "unknown_schedule_empty_state": true,
+  "widths": [
+    1440,
+    768,
+    430,
+    390,
+    360
+  ],
+  "page_errors": []
+}

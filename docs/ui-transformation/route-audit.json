@@ -1,0 +1,5555 @@
+{
+  "generated_on": "2026-10-28",
+  "status": "inventoried",
+  "scope": "frontend only; no source/backend/auth changes; inventory is not transformed/verified status",
+  "counts": {
+    "route_patterns": 104,
+    "production_route_patterns": 100,
+    "development_route_patterns": 4,
+    "authenticated_route_patterns": 89,
+    "public_route_patterns": 10,
+    "fallback_patterns": 1,
+    "routed_page_components": 88,
+    "page_jsx_files": 98
+  },
+  "account_roles": [
+    "CONTRACTOR",
+    "PAINTER",
+    "CUSTOMER",
+    "ADMIN",
+    "SUPPORT"
+  ],
+  "employee_semantics": {
+    "account_role": "PAINTER",
+    "in_house": "active in-house employment membership",
+    "resolver": "frontend/src/hooks/useEmploymentStatus.js",
+    "states": [
+      "loading",
+      "in-house",
+      "freelance",
+      "unavailable"
+    ],
+    "important": "Employee is a UI/employment context, not a distinct account-role route guard. 404 means freelance; auth/network failure does not."
+  },
+  "guard_contracts": {
+    "ProtectedRoute": "user exists; otherwise /login with from state",
+    "VerifiedContractorRoute": "role===CONTRACTOR only; name does not imply frontend verification-status check",
+    "ProviderProfileRoute": "CONTRACTOR or PAINTER",
+    "LegacyPersonalSettingsRedirect": "provider gate then role-specific merged settings tab"
+  },
+  "navigation": [
+    {
+      "id": "dashboard",
+      "label": "Dashboard",
+      "route": "/dashboard",
+      "group": "Overview",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN"
+      ],
+      "aliases": [
+        "/applicator"
+      ],
+      "order": 0
+    },
+    {
+      "id": "customer-dashboard",
+      "label": "Dashboard",
+      "route": "/customer-dashboard",
+      "group": "Overview",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 1
+    },
+    {
+      "id": "customers",
+      "label": "Customers",
+      "route": "/customers",
+      "group": "Customers & CRM",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 2
+    },
+    {
+      "id": "opportunities",
+      "label": "Leads",
+      "route": "/opportunities",
+      "group": "Customers & CRM",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 3
+    },
+    {
+      "id": "my-leads",
+      "label": "My leads",
+      "route": "/opportunities",
+      "group": "My Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "employment": "in-house",
+      "order": 4
+    },
+    {
+      "id": "tasks",
+      "label": "Follow-ups & Tasks",
+      "route": "/tasks",
+      "group": "Customers & CRM",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "badge": "tasks",
+      "description": "Customer follow-up tasks remain an independent feature.",
+      "order": 5
+    },
+    {
+      "id": "call-inbox",
+      "label": "Call Inbox",
+      "route": "/call-inbox",
+      "group": "Customers & CRM",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 6
+    },
+    {
+      "id": "site-visits",
+      "label": "Site Visits",
+      "route": "/site-visits",
+      "group": "Customers & CRM",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 7
+    },
+    {
+      "id": "properties",
+      "label": "Properties",
+      "route": "/properties",
+      "group": "Properties & Measurements",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "aliases": [
+        "/measurement-trial"
+      ],
+      "description": "Property measurements, saved records and area calculator.",
+      "order": 8
+    },
+    {
+      "id": "customer-properties",
+      "label": "My Properties",
+      "route": "/customer-properties",
+      "group": "Properties & Measurements",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 9
+    },
+    {
+      "id": "measurement-access",
+      "label": "Shared Measurements",
+      "route": "/measurement-access",
+      "group": "Properties & Measurements",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "badge": "measurement_access",
+      "order": 10
+    },
+    {
+      "id": "quotations",
+      "label": "Quotations",
+      "route": "/quotations",
+      "group": "Quotations",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "order": 11
+    },
+    {
+      "id": "customer-quotations",
+      "label": "My Quotations",
+      "route": "/customer-quotations",
+      "group": "Quotations",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 12
+    },
+    {
+      "id": "projects",
+      "label": "Portfolio / Showcase",
+      "route": "/completed-projects",
+      "group": "Portfolio / Showcase",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "description": "Public profile projects and showcase entries, separate from operational completed work.",
+      "order": 13
+    },
+    {
+      "id": "schedules",
+      "label": "Schedules & Reschedules",
+      "route": "/work-schedules",
+      "group": "Work Management",
+      "roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "aliases": [
+        "/work-reschedules"
+      ],
+      "badge": "work_updates",
+      "order": 14
+    },
+    {
+      "id": "work-changes",
+      "label": "Work Changes",
+      "route": "/work-changes",
+      "group": "Work Management",
+      "roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "order": 15
+    },
+    {
+      "id": "subcontracts",
+      "label": "Work Orders",
+      "route": "/subcontract-work-orders",
+      "group": "B2B Subcontracting",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "description": "Work sent and received, with status filters. Billing stays in the work-order detail.",
+      "order": 16
+    },
+    {
+      "id": "assignments",
+      "label": "My Assignments",
+      "route": "/painter-assignments",
+      "group": "My Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "order": 17
+    },
+    {
+      "id": "painter-history",
+      "label": "Work History",
+      "route": "/job-activity?section=HISTORY",
+      "group": "My Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "order": 18
+    },
+    {
+      "id": "availability",
+      "label": "Availability & Calendar",
+      "route": "/applicator-availability",
+      "group": "Find Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "employment": "freelance",
+      "order": 19
+    },
+    {
+      "id": "completed",
+      "label": "Completed Work",
+      "route": "/completed-work",
+      "group": "Work Management",
+      "roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "order": 20
+    },
+    {
+      "id": "photos",
+      "label": "Work Photos",
+      "route": "/work-photos",
+      "group": "Work Management",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN"
+      ],
+      "order": 21
+    },
+    {
+      "id": "reviews",
+      "label": "Ratings & Reviews",
+      "route": "/work-reviews",
+      "group": "Work Management",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "order": 22
+    },
+    {
+      "id": "employees",
+      "label": "Employees & Attendance",
+      "route": "/in-house-applicators",
+      "group": "My Employees",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 23
+    },
+    {
+      "id": "painter-contacts",
+      "label": "Painter Contacts",
+      "route": "/painter-contacts",
+      "group": "Hiring & Network",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "aliases": [
+        "/painters/contacts"
+      ],
+      "description": "Your private painter contacts, including contacts shared from Truecaller.",
+      "order": 24
+    },
+    {
+      "id": "employment",
+      "label": "My Employment",
+      "route": "/in-house-applicators",
+      "group": "My Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "employment": "in-house",
+      "order": 25
+    },
+    {
+      "id": "network",
+      "label": "Contractor Network",
+      "route": "/contractor-network",
+      "group": "B2B Subcontracting",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "order": 26
+    },
+    {
+      "id": "jobs",
+      "label": "Jobs",
+      "route": "/jobs",
+      "group": "Hiring & Network",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "aliases": [
+        "/painter-seeking"
+      ],
+      "description": "Manage job posts and view available professionals.",
+      "order": 27
+    },
+    {
+      "id": "available-work",
+      "label": "Available Jobs",
+      "route": "/jobs",
+      "group": "Find Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "aliases": [
+        "/painter-seeking"
+      ],
+      "employment": "freelance",
+      "order": 28
+    },
+    {
+      "id": "job-activity",
+      "label": "Applications & Invitations",
+      "route": "/job-activity",
+      "group": "Hiring & Network",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 29
+    },
+    {
+      "id": "painter-applications",
+      "label": "My Applications",
+      "route": "/job-activity",
+      "group": "Find Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "employment": "freelance",
+      "order": 30
+    },
+    {
+      "id": "painter-bookings",
+      "label": "Booking Requests",
+      "route": "/applicator-bookings",
+      "group": "Find Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "badge": "applicator_bookings",
+      "employment": "freelance",
+      "order": 31
+    },
+    {
+      "id": "referrals",
+      "label": "Contacts & Referrals",
+      "route": "/applicator-team",
+      "group": "Hiring & Network",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 32
+    },
+    {
+      "id": "bookings",
+      "label": "Bookings & Requests",
+      "route": "/applicator-bookings",
+      "group": "Hiring & Network",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "badge": "applicator_bookings",
+      "aliases": [
+        "/find-painter"
+      ],
+      "order": 33
+    },
+    {
+      "id": "contractors",
+      "label": "Contractors",
+      "route": "/contractors",
+      "group": "People & Network",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 34
+    },
+    {
+      "id": "professionals",
+      "label": "Employees & Professionals",
+      "route": "/painters",
+      "group": "People & Network",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 35
+    },
+    {
+      "id": "connections-admin",
+      "label": "Customer Connections",
+      "route": "/customer-connections",
+      "group": "People & Network",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 36
+    },
+    {
+      "id": "connections",
+      "label": "My Contractors",
+      "route": "/customer/connections",
+      "group": "People & Network",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "badge": "connection_requests",
+      "aliases": [
+        "/customer/connection-requests"
+      ],
+      "order": 37
+    },
+    {
+      "id": "customer-reviews",
+      "label": "Review Contractors",
+      "route": "/customer-reviews",
+      "group": "People & Network",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 38
+    },
+    {
+      "id": "invoices",
+      "label": "Invoices",
+      "route": "/invoices",
+      "group": "Finance",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "order": 39
+    },
+    {
+      "id": "receipts",
+      "label": "Customer Payments & Revenue",
+      "route": "/contractor-revenue",
+      "group": "Finance",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "verified": true,
+      "order": 40
+    },
+    {
+      "id": "earnings",
+      "label": "My Earnings",
+      "route": "/in-house-earnings",
+      "group": "My Work",
+      "roles": [
+        "PAINTER"
+      ],
+      "description": "Existing earnings screen; eligibility and records remain controlled by the backend.",
+      "order": 41
+    },
+    {
+      "id": "customer-invoices",
+      "label": "Approved Projects & Payments",
+      "route": "/customer-invoices",
+      "group": "Finance",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 42
+    },
+    {
+      "id": "billing",
+      "label": "Billing",
+      "route": "/billing",
+      "group": "Finance",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 43
+    },
+    {
+      "id": "revenue",
+      "label": "Subscription Revenue",
+      "route": "/revenue",
+      "group": "Finance",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 44
+    },
+    {
+      "id": "messages",
+      "label": "Messages",
+      "route": "/messages",
+      "group": "Communication",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER"
+      ],
+      "badge": "messages",
+      "order": 45
+    },
+    {
+      "id": "requests",
+      "label": "Service Requests",
+      "route": "/service-requests",
+      "group": "Communication",
+      "roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "badge": "service_requests",
+      "order": 46
+    },
+    {
+      "id": "support",
+      "label": "Support Tickets",
+      "route": "/support-tickets",
+      "group": "Communication",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "CUSTOMER",
+        "SUPPORT"
+      ],
+      "badge": "support_tickets",
+      "order": 47
+    },
+    {
+      "id": "recovery",
+      "label": "Recovery Center",
+      "route": "/support-workspace",
+      "group": "Communication",
+      "roles": [
+        "SUPPORT"
+      ],
+      "order": 48
+    },
+    {
+      "id": "support-staff",
+      "label": "Support Staff",
+      "route": "/support-staff",
+      "group": "Communication",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 49
+    },
+    {
+      "id": "services",
+      "label": "Services & Rates",
+      "route": "/master-services",
+      "group": "Settings",
+      "roles": [
+        "CONTRACTOR"
+      ],
+      "order": 50
+    },
+    {
+      "id": "catalogue",
+      "label": "Service Catalogue & Master Data",
+      "route": "/master-services",
+      "group": "Business Setup",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 51
+    },
+    {
+      "id": "reports",
+      "label": "Reports",
+      "route": "/reports",
+      "group": "Business Setup",
+      "roles": [
+        "CONTRACTOR",
+        "ADMIN"
+      ],
+      "order": 52
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "route": "/settings",
+      "group": "Settings",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "aliases": [
+        "/provider-profile",
+        "/applicator-profile",
+        "/appearance",
+        "/contractor-theme"
+      ],
+      "description": "Business/personal details, trade, branding and appearance remain together in the merged Settings page.",
+      "order": 53
+    },
+    {
+      "id": "subscription",
+      "label": "Subscription",
+      "route": "/my-packages",
+      "group": "Business Setup",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "order": 54
+    },
+    {
+      "id": "packages",
+      "label": "Packages",
+      "route": "/packages",
+      "group": "Business Setup",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 55
+    },
+    {
+      "id": "integrations",
+      "label": "API Settings",
+      "route": "/admin-integrations",
+      "group": "Business Setup",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 56
+    },
+    {
+      "id": "application-analytics",
+      "label": "Application Analytics",
+      "route": "/application-analytics",
+      "group": "Business Setup",
+      "roles": [
+        "ADMIN"
+      ],
+      "order": 57
+    },
+    {
+      "id": "colors",
+      "label": "Colors & Shades",
+      "route": "/colors-shades",
+      "group": "Business Setup",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER"
+      ],
+      "order": 58
+    },
+    {
+      "id": "activity",
+      "label": "Activity Log",
+      "route": "/activity-log",
+      "group": "Business Setup",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN"
+      ],
+      "order": 59
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "route": "/appearance",
+      "group": "Settings",
+      "roles": [
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "order": 60
+    },
+    {
+      "id": "profile",
+      "label": "Digital Profile",
+      "route": "/profile",
+      "group": "Account",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "order": 61
+    },
+    {
+      "id": "customer-profile",
+      "label": "My Profile",
+      "route": "/customer/profile",
+      "group": "Account",
+      "roles": [
+        "CUSTOMER"
+      ],
+      "order": 62
+    },
+    {
+      "id": "security",
+      "label": "Account Security",
+      "route": "/account-security",
+      "group": "Account",
+      "roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "CUSTOMER",
+        "SUPPORT"
+      ],
+      "order": 63
+    }
+  ],
+  "routes": [
+    {
+      "route": "/preview/settings",
+      "component": "MergedSettingsPreview",
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 154
+      },
+      "status": "inventoried",
+      "surface": "development-only",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Development"
+      ],
+      "batch": "development-previews",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "development-preview"
+    },
+    {
+      "route": "/preview/subcontract-work-orders",
+      "component": "SubcontractWorkOrdersPreview",
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 156
+      },
+      "status": "inventoried",
+      "surface": "development-only",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Development"
+      ],
+      "batch": "development-previews",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "development-preview"
+    },
+    {
+      "route": "/preview/sidebar",
+      "component": "SidebarPreview",
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 158
+      },
+      "status": "inventoried",
+      "surface": "development-only",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Development"
+      ],
+      "batch": "development-previews",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "development-preview"
+    },
+    {
+      "route": "/preview/bharath-apps",
+      "component": "BharathAppsPreview",
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 160
+      },
+      "status": "inventoried",
+      "surface": "development-only",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Development"
+      ],
+      "batch": "development-previews",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "development-preview"
+    },
+    {
+      "route": "/contractor-profile/:bharathId",
+      "component": "PublicContractorProfile",
+      "page_file": "frontend/src/pages/PublicContractorProfile.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 162
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/login",
+      "component": "Login",
+      "page_file": "frontend/src/pages/Login.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 163
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [
+        {
+          "line": 83,
+          "text": "if (user) return <Navigate to={user.role === \"CUSTOMER\" ? \"/customer-dashboard\" : \"/dashboard\"} replace />;"
+        }
+      ],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/share-contact",
+      "component": "ShareContact",
+      "page_file": "frontend/src/pages/ShareContact.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 164
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [
+        {
+          "line": 63,
+          "text": "if (user?.role !== 'CONTRACTOR' || !form.category || !form.mobile.trim()) return;"
+        }
+      ],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/register",
+      "component": "Register",
+      "page_file": "frontend/src/pages/Register.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 165
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/customer-register",
+      "component": "CustomerRegister",
+      "page_file": "frontend/src/pages/CustomerRegister.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 166
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/customer-link/:token",
+      "component": "CustomerShareLink",
+      "page_file": "frontend/src/pages/CustomerShareLink.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 167
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/employee-activation/:token",
+      "component": "InHouseEmployeeActivation",
+      "page_file": "frontend/src/pages/InHouseEmployeeActivation.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 168
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/join/property/:token",
+      "component": "JoinProperty",
+      "page_file": "frontend/src/pages/JoinProperty.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 169
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/forgot-password",
+      "component": "ForgotPassword",
+      "page_file": "frontend/src/pages/ForgotPassword.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 170
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/verify-email",
+      "component": "VerifyEmail",
+      "page_file": "frontend/src/pages/VerifyEmail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 171
+      },
+      "status": "inventoried",
+      "surface": "public",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "public-entry"
+    },
+    {
+      "route": "/dashboard",
+      "component": "Dashboard",
+      "page_file": "frontend/src/pages/Dashboard.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 179
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/applicator"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/dashboard",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Overview"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 35,
+          "text": "if (!user || ![\"CONTRACTOR\", \"PAINTER\"].includes(user.role)) {"
+        },
+        {
+          "line": 79,
+          "text": "if (user?.role !== 'CONTRACTOR') return;"
+        },
+        {
+          "line": 84,
+          "text": "if (user?.role === \"ADMIN\") return <AdminDashboard />;"
+        },
+        {
+          "line": 85,
+          "text": "if (user?.role === \"SUPPORT\") return <SupportWorkspace />;"
+        },
+        {
+          "line": 86,
+          "text": "if (user?.role === \"PAINTER\")"
+        },
+        {
+          "line": 104,
+          "text": "if (user?.role !== \"CONTRACTOR\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "dashboard"
+    },
+    {
+      "route": "/applicator",
+      "component": "Dashboard",
+      "page_file": "frontend/src/pages/Dashboard.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 180
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/dashboard"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "dashboard",
+          "label": "Dashboard",
+          "route": "/dashboard",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Overview"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 35,
+          "text": "if (!user || ![\"CONTRACTOR\", \"PAINTER\"].includes(user.role)) {"
+        },
+        {
+          "line": 79,
+          "text": "if (user?.role !== 'CONTRACTOR') return;"
+        },
+        {
+          "line": 84,
+          "text": "if (user?.role === \"ADMIN\") return <AdminDashboard />;"
+        },
+        {
+          "line": 85,
+          "text": "if (user?.role === \"SUPPORT\") return <SupportWorkspace />;"
+        },
+        {
+          "line": 86,
+          "text": "if (user?.role === \"PAINTER\")"
+        },
+        {
+          "line": 104,
+          "text": "if (user?.role !== \"CONTRACTOR\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "dashboard"
+    },
+    {
+      "route": "/customer-dashboard",
+      "component": "CustomerDashboard",
+      "page_file": "frontend/src/pages/CustomerDashboard.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 181
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-dashboard",
+          "label": "Dashboard",
+          "route": "/customer-dashboard",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Overview"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-dashboard"
+    },
+    {
+      "route": "/customer/connections",
+      "component": "CustomerConnections",
+      "page_file": "frontend/src/pages/CustomerConnections.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 182
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "connections",
+          "label": "My Contractors",
+          "route": "/customer/connections",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "connections"
+    },
+    {
+      "route": "/customer/profile",
+      "component": "CustomerProfile",
+      "page_file": "frontend/src/pages/CustomerProfile.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 183
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-profile",
+          "label": "My Profile",
+          "route": "/customer/profile",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Account"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-profile"
+    },
+    {
+      "route": "/customer/connection-requests",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 184
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": "/customer/connections",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "connections",
+          "label": "My Contractors",
+          "route": "/customer/connections",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "connections"
+    },
+    {
+      "route": "/profile",
+      "component": "ProfileCard",
+      "page_file": "frontend/src/pages/ProfileCard.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 185
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "navigation_entries": [
+        {
+          "id": "profile",
+          "label": "Digital Profile",
+          "route": "/profile",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "ADMIN",
+            "SUPPORT"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Account"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [
+        {
+          "line": 26,
+          "text": "if (contractorId || ![\"CONTRACTOR\", \"PAINTER\"].includes(user?.role)) return;"
+        },
+        {
+          "line": 49,
+          "text": "if (![\"CONTRACTOR\", \"PAINTER\"].includes(user?.role))"
+        },
+        {
+          "line": 60,
+          "text": "if (user?.role === \"CONTRACTOR\" && data.digital_card)"
+        },
+        {
+          "line": 62,
+          "text": "if (user?.role === \"PAINTER\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "profile"
+    },
+    {
+      "route": "/customer-reviews",
+      "component": "CustomerContractorReviews",
+      "page_file": "frontend/src/pages/CustomerContractorReviews.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 186
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-reviews",
+          "label": "Review Contractors",
+          "route": "/customer-reviews",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [
+        {
+          "line": 32,
+          "text": "if (user?.role !== \"CUSTOMER\") return <Navigate to=\"/dashboard\" replace />;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-reviews"
+    },
+    {
+      "route": "/completed-projects",
+      "component": "ContractorCompletedProjects",
+      "page_file": "frontend/src/pages/ContractorCompletedProjects.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 187
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "projects",
+          "label": "Portfolio / Showcase",
+          "route": "/completed-projects",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Portfolio / Showcase"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "projects"
+    },
+    {
+      "route": "/account-security",
+      "component": "RecoveryEmailSettings",
+      "page_file": "frontend/src/pages/RecoveryEmailSettings.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 195
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "CUSTOMER",
+        "SUPPORT"
+      ],
+      "navigation_entries": [
+        {
+          "id": "security",
+          "label": "Account Security",
+          "route": "/account-security",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "ADMIN",
+            "CUSTOMER",
+            "SUPPORT"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Account"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [
+        {
+          "line": 96,
+          "text": "if (!account) return <div className=\"mx-auto max-w-2xl rounded-2xl border bg-white p-6\"><h1 className=\"text-2xl font-bold bp-ui-page-title\">Account Security</h1><p role=\"alert\" className=\"mt-3 text-sm text-red-700\">{error || \"Account security details could not be loaded.\"}</p><button type=\"button\" o"
+        },
+        {
+          "line": 132,
+          "text": "{[\"CUSTOMER\", \"CONTRACTOR\", \"PAINTER\"].includes(user?.role) && <section className=\"space-y-4 rounded-2xl border border-red-200 bg-white p-5 sm:p-6\"><div><h2 className=\"font-bold text-slate-900 bp-ui-section-heading\">Account status</h2></div>{accountActionError && <p role=\"alert\" className=\"rounded-x"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "security"
+    },
+    {
+      "route": "/appearance",
+      "component": "AppearanceSettings",
+      "page_file": "frontend/src/pages/AppearanceSettings.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 196
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "navigation_entries": [
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "route": "/appearance",
+          "roles": [
+            "CUSTOMER",
+            "ADMIN",
+            "SUPPORT"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [
+        {
+          "line": 25,
+          "text": "if (![\"PAINTER\", \"CUSTOMER\"].includes(user?.role)) return <Navigate to=\"/dashboard\" replace />;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "appearance"
+    },
+    {
+      "route": "/contractors",
+      "component": "Contractors",
+      "page_file": "frontend/src/pages/Contractors.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 197
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "contractors",
+          "label": "Contractors",
+          "route": "/contractors",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "contractors"
+    },
+    {
+      "route": "/painters",
+      "component": "Painters",
+      "page_file": "frontend/src/pages/Painters.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 198
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "professionals",
+          "label": "Employees & Professionals",
+          "route": "/painters",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "professionals"
+    },
+    {
+      "route": "/painter-contacts",
+      "component": "PainterContacts",
+      "page_file": "frontend/src/pages/PainterContacts.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 199
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "painter-contacts",
+          "label": "Painter Contacts",
+          "route": "/painter-contacts",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 37,
+          "text": "useEffect(() => { if (user?.role === 'CONTRACTOR') load(); }, [load, user?.role]);"
+        },
+        {
+          "line": 59,
+          "text": "if (user?.role !== 'CONTRACTOR') return <p role=\"alert\">Only contractors can access painter contacts.</p>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "painter-contacts"
+    },
+    {
+      "route": "/painters/contacts/:id",
+      "component": "PainterContactDetail",
+      "page_file": "frontend/src/pages/PainterContactDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 200
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "painter-contacts",
+          "label": "Painter Contacts",
+          "route": "/painter-contacts",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "painter-contacts"
+    },
+    {
+      "route": "/painters/contacts",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 201
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": "/painter-contacts",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "painter-contacts",
+          "label": "Painter Contacts",
+          "route": "/painter-contacts",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "painter-contacts"
+    },
+    {
+      "route": "/customers",
+      "component": "Customers",
+      "page_file": "frontend/src/pages/Customers.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 202
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customers",
+          "label": "Customers",
+          "route": "/customers",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customers"
+    },
+    {
+      "route": "/call-inbox",
+      "component": "CallInbox",
+      "page_file": "frontend/src/pages/CallInbox.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 203
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "call-inbox",
+          "label": "Call Inbox",
+          "route": "/call-inbox",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "call-inbox"
+    },
+    {
+      "route": "/customers/:id",
+      "component": "CustomerDetail",
+      "page_file": "frontend/src/pages/CustomerDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 204
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customers",
+          "label": "Customers",
+          "route": "/customers",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [
+        {
+          "line": 120,
+          "text": "if (!live.current || user?.role !== \"CONTRACTOR\" || !customerCanWork(customerRef.current)) return;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customers"
+    },
+    {
+      "route": "/customers/:id/project-account",
+      "component": "CustomerProjectAccount",
+      "page_file": "frontend/src/pages/CustomerProjectAccount.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 205
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customers",
+          "label": "Customers",
+          "route": "/customers",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customers"
+    },
+    {
+      "route": "/customers/:id/quotations",
+      "component": "CustomerQuotationHistory",
+      "page_file": "frontend/src/pages/CustomerQuotationHistory.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 206
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customers",
+          "label": "Customers",
+          "route": "/customers",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customers"
+    },
+    {
+      "route": "/invoices",
+      "component": "Invoices",
+      "page_file": "frontend/src/pages/Invoices.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 210
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "invoices",
+          "label": "Invoices",
+          "route": "/invoices",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Finance"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [
+        {
+          "line": 261,
+          "text": "{['overdue', 'outstanding'].includes(collections) && <div role=\"status\" className=\"flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950\"><p>{collections === 'overdue' ? 'Overdue collections: unpaid balances due before today.' : '"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "invoices"
+    },
+    {
+      "route": "/tasks",
+      "component": "Tasks",
+      "page_file": "frontend/src/pages/Tasks.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 218
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "tasks",
+          "label": "Follow-ups & Tasks",
+          "route": "/tasks",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "tasks"
+    },
+    {
+      "route": "/messages",
+      "component": "Chat",
+      "page_file": "frontend/src/pages/Chat.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 219
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "messages",
+          "label": "Messages",
+          "route": "/messages",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Communication"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 121,
+          "text": "if (user?.role === \"CONTRACTOR\" && requestedCustomer && !rows.some((item) => item.customer_id === requestedCustomer)) {"
+        },
+        {
+          "line": 384,
+          "text": "if (user?.role === \"PAINTER\" || user?.role === \"CUSTOMER\") {"
+        },
+        {
+          "line": 385,
+          "text": "if (user?.role === \"CUSTOMER\") {"
+        },
+        {
+          "line": 530,
+          "text": "if (!item) return { role: \"Contact\", phone: \"\", bharathId: \"\" };"
+        },
+        {
+          "line": 531,
+          "text": "if (user?.role === \"CUSTOMER\" || user?.role === \"PAINTER\") {"
+        },
+        {
+          "line": 534,
+          "text": "if (contactRole(user?.role, item) === \"Painter\") {"
+        },
+        {
+          "line": 552,
+          "text": "<div className=\"chat-compact-heading\"><h1 className=\"bp-ui-page-title\">Messages</h1>{[\"CONTRACTOR\", \"PAINTER\", \"CUSTOMER\"].includes(user?.role) && <button type=\"button\" className=\"chat-new-message bp-ui-icon-action\" onClick={openContacts} aria-label=\"New message\" title=\"New message\"><Plus className="
+        },
+        {
+          "line": 736,
+          "text": "<ChatComposerActions onAttach={() => { if (!sending) fileInputRef.current?.click(); }} onColour={() => { if (!sending) setColourPickerOpen(true); }} onCatalogues={user?.role === \"CONTRACTOR\" && selected.customer_id ? () => { if (!sending) setCataloguePickerOpen(true); } : undefined} />"
+        },
+        {
+          "line": 794,
+          "text": "{pickerOpen && <div className=\"fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"customer-contact-title\" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}>"
+        },
+        {
+          "line": 803,
+          "text": "{forwardingMessage && <div className=\"fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"forward-message-title\" onMouseDown={(event) => { if (event.target === event.currentTarget && !forwardBusy) setForwardingMessage(null); }}>"
+        },
+        {
+          "line": 893,
+          "text": "return <div className={`fixed inset-0 z-[80] flex flex-col ${dark ? \"bg-slate-950\" : \"bg-slate-100\"}`} role=\"dialog\" aria-modal=\"true\" aria-label=\"Photo viewer\" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>"
+        },
+        {
+          "line": 903,
+          "text": "return <div className={`fixed inset-0 z-[85] flex flex-col ${dark ? \"bg-slate-950\" : \"bg-slate-100\"}`} role=\"dialog\" aria-modal=\"true\" aria-label={`Colour shade ${shade.name}`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "messages"
+    },
+    {
+      "route": "/colors-shades",
+      "component": "ColorsShades",
+      "page_file": "frontend/src/pages/ColorsShades.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 220
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "colors",
+          "label": "Colors & Shades",
+          "route": "/colors-shades",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 163,
+          "text": "if (user?.role === \"CUSTOMER\") {"
+        },
+        {
+          "line": 218,
+          "text": "{shareOpen && <div className=\"fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-3\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"colour-share-title\"><section className=\"flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl\"><div className=\"flex ite"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "colors"
+    },
+    {
+      "route": "/service-requests",
+      "component": "ServiceRequests",
+      "page_file": "frontend/src/pages/ServiceRequests.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 221
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "requests",
+          "label": "Service Requests",
+          "route": "/service-requests",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Communication"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "requests"
+    },
+    {
+      "route": "/support-tickets",
+      "component": "SupportTickets",
+      "page_file": "frontend/src/pages/SupportTickets.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 222
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "ADMIN",
+        "CUSTOMER",
+        "SUPPORT"
+      ],
+      "navigation_entries": [
+        {
+          "id": "support",
+          "label": "Support Tickets",
+          "route": "/support-tickets",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "ADMIN",
+            "CUSTOMER",
+            "SUPPORT"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Communication"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "support"
+    },
+    {
+      "route": "/support-workspace",
+      "component": "SupportWorkspace",
+      "page_file": "frontend/src/pages/SupportWorkspace.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 223
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "SUPPORT"
+      ],
+      "navigation_entries": [
+        {
+          "id": "recovery",
+          "label": "Recovery Center",
+          "route": "/support-workspace",
+          "roles": [
+            "SUPPORT"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Communication"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 38,
+          "text": "if (![\"ADMIN\", \"SUPPORT\"].includes(user?.role)) return;"
+        },
+        {
+          "line": 39,
+          "text": "api.get(\"/quotations/support-tickets/\").then(({ data }) => setTickets(data.filter((item) => [\"OPEN\", \"IN_PROGRESS\", ...(user?.role === \"ADMIN\" ? [\"NEEDS_ADMIN\"] : [])].includes(item.status)))).catch(() => setError(\"Support tickets could not be loaded.\"));"
+        },
+        {
+          "line": 58,
+          "text": "const ticketRequired = user?.role === \"SUPPORT\" || ![\"SUSPEND_ACCOUNT\", \"DELETE_ACCOUNT\"].includes(operation?.action);"
+        },
+        {
+          "line": 79,
+          "text": "if (![\"ADMIN\", \"SUPPORT\"].includes(user?.role)) return <p className=\"rounded-xl border bg-white p-6\">Support access only.</p>;"
+        },
+        {
+          "line": 87,
+          "text": "{results?.accounts?.length > 0 && <section className=\"grid gap-3 sm:grid-cols-2\">{results.accounts.map((account) => <article key={account.id} className=\"rounded-xl border bg-white p-4\"><div className=\"flex flex-wrap items-center justify-between gap-2\"><h2 className=\"font-bold bp-ui-section-heading\">"
+        },
+        {
+          "line": 91,
+          "text": "{operation && <div className=\"fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4\"><form onSubmit={run} className=\"w-full max-w-lg space-y-4 rounded-xl bg-white p-5 shadow-xl\"><h2 className=\"text-lg font-bold bp-ui-section-heading\">{operation.action.replaceAll(\"_\", \" \")}</h2>{error && <p "
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "recovery"
+    },
+    {
+      "route": "/support-staff",
+      "component": "SupportStaff",
+      "page_file": "frontend/src/pages/SupportStaff.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 224
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "support-staff",
+          "label": "Support Staff",
+          "route": "/support-staff",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Communication"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 29,
+          "text": "useEffect(() => { if (user?.role === \"ADMIN\") load(); }, [user?.role]);"
+        },
+        {
+          "line": 57,
+          "text": "if (user?.role !== \"ADMIN\") return <p className=\"rounded-xl border bg-white p-6\">Administrator access only.</p>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "support-staff"
+    },
+    {
+      "route": "/admin-integrations",
+      "component": "AdminIntegrations",
+      "page_file": "frontend/src/pages/AdminIntegrations.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 225
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "integrations",
+          "label": "API Settings",
+          "route": "/admin-integrations",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 21,
+          "text": "if (user?.role !== \"ADMIN\") return;"
+        },
+        {
+          "line": 48,
+          "text": "if (user?.role !== \"ADMIN\") return <p className=\"rounded-xl border bg-white p-6\">Administrator access only.</p>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "integrations"
+    },
+    {
+      "route": "/application-analytics",
+      "component": "ApplicationAnalytics",
+      "page_file": "frontend/src/pages/ApplicationAnalytics.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 226
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/application-analytics/modules/:moduleId"
+      ],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "application-analytics",
+          "label": "Application Analytics",
+          "route": "/application-analytics",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 20,
+          "text": "return user?.role === 'ADMIN' ? <AnalyticsWorkspace /> : <Navigate to=\"/dashboard\" replace />;"
+        },
+        {
+          "line": 99,
+          "text": "return <><div className=\"aa-charts\"><section className=\"aa-panel\"><h2>Usage over time</h2>{data.trend.length ? <div className=\"aa-chart\" role=\"group\" aria-label=\"Module visits over time\"><ResponsiveContainer width=\"100%\" height=\"100%\"><LineChart data={data.trend} accessibilityLayer><CartesianGrid st"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "application-analytics"
+    },
+    {
+      "route": "/application-analytics/modules/:moduleId",
+      "component": "ApplicationAnalytics",
+      "page_file": "frontend/src/pages/ApplicationAnalytics.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 227
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/application-analytics"
+      ],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "application-analytics",
+          "label": "Application Analytics",
+          "route": "/application-analytics",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 20,
+          "text": "return user?.role === 'ADMIN' ? <AnalyticsWorkspace /> : <Navigate to=\"/dashboard\" replace />;"
+        },
+        {
+          "line": 99,
+          "text": "return <><div className=\"aa-charts\"><section className=\"aa-panel\"><h2>Usage over time</h2>{data.trend.length ? <div className=\"aa-chart\" role=\"group\" aria-label=\"Module visits over time\"><ResponsiveContainer width=\"100%\" height=\"100%\"><LineChart data={data.trend} accessibilityLayer><CartesianGrid st"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "application-analytics"
+    },
+    {
+      "route": "/measurement-access",
+      "component": "MeasurementAccess",
+      "page_file": "frontend/src/pages/MeasurementAccess.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 228
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "measurement-access",
+          "label": "Shared Measurements",
+          "route": "/measurement-access",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "measurement-access"
+    },
+    {
+      "route": "/customer-quotations",
+      "component": "CustomerQuotations",
+      "page_file": "frontend/src/pages/CustomerQuotations.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 229
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-quotations",
+          "label": "My Quotations",
+          "route": "/customer-quotations",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-quotations"
+    },
+    {
+      "route": "/customer-quotations/:id",
+      "component": "CustomerQuotation",
+      "page_file": "frontend/src/pages/CustomerQuotation.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 233
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-quotations",
+          "label": "My Quotations",
+          "route": "/customer-quotations",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-quotations"
+    },
+    {
+      "route": "/customer-invoices",
+      "component": "CustomerInvoices",
+      "page_file": "frontend/src/pages/CustomerInvoices.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 237
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-invoices",
+          "label": "Approved Projects & Payments",
+          "route": "/customer-invoices",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Finance"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-invoices"
+    },
+    {
+      "route": "/customer-properties",
+      "component": "CustomerProperties",
+      "page_file": "frontend/src/pages/CustomerProperties.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 238
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-properties",
+          "label": "My Properties",
+          "route": "/customer-properties",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-properties"
+    },
+    {
+      "route": "/customer-properties/:id",
+      "component": "CustomerPropertyDetail",
+      "page_file": "frontend/src/pages/CustomerPropertyDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 242
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-properties",
+          "label": "My Properties",
+          "route": "/customer-properties",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-properties"
+    },
+    {
+      "route": "/customer-properties/:id/access",
+      "component": "PropertyAccess",
+      "page_file": "frontend/src/pages/PropertyAccess.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 246
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "customer-properties",
+          "label": "My Properties",
+          "route": "/customer-properties",
+          "roles": [
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "customer-portal",
+      "page_role_evidence": [
+        {
+          "line": 175,
+          "text": "return `You will lose access to ${propertyName}. If you are the primary contact, transfer that role before leaving.`;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "customer-properties"
+    },
+    {
+      "route": "/work-schedules",
+      "component": "WorkSchedules",
+      "page_file": "frontend/src/pages/WorkSchedules.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 247
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/work-schedules/:scheduleId"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "schedules",
+          "label": "Schedules & Reschedules",
+          "route": "/work-schedules",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 112,
+          "text": "if (user.role === \"CONTRACTOR\") calls.push(api.get(\"/jobs/my-team/\"));"
+        },
+        {
+          "line": 155,
+          "text": "if (user.role === \"CONTRACTOR\") navigate(target.path, { replace: true });"
+        },
+        {
+          "line": 712,
+          "text": "const canStart = role === \"CONTRACTOR\" && [\"PENDING\", \"CONFIRMED\"].includes(item.status);"
+        },
+        {
+          "line": 991,
+          "text": "if (role === \"CONTRACTOR\" && item.payment_status === \"NOT_REQUESTED\")"
+        },
+        {
+          "line": 1009,
+          "text": "if (role === \"CUSTOMER\" && item.property_access?.permissions?.make_payment && item.payment_status === \"AWAITING_PAYMENT\")"
+        },
+        {
+          "line": 1018,
+          "text": "if (role === \"CONTRACTOR\" && item.payment_status === \"PENDING_CONFIRMATION\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "schedules"
+    },
+    {
+      "route": "/work-schedules/:scheduleId",
+      "component": "WorkSchedules",
+      "page_file": "frontend/src/pages/WorkSchedules.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 248
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/work-schedules"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "schedules",
+          "label": "Schedules & Reschedules",
+          "route": "/work-schedules",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 112,
+          "text": "if (user.role === \"CONTRACTOR\") calls.push(api.get(\"/jobs/my-team/\"));"
+        },
+        {
+          "line": 155,
+          "text": "if (user.role === \"CONTRACTOR\") navigate(target.path, { replace: true });"
+        },
+        {
+          "line": 712,
+          "text": "const canStart = role === \"CONTRACTOR\" && [\"PENDING\", \"CONFIRMED\"].includes(item.status);"
+        },
+        {
+          "line": 991,
+          "text": "if (role === \"CONTRACTOR\" && item.payment_status === \"NOT_REQUESTED\")"
+        },
+        {
+          "line": 1009,
+          "text": "if (role === \"CUSTOMER\" && item.property_access?.permissions?.make_payment && item.payment_status === \"AWAITING_PAYMENT\")"
+        },
+        {
+          "line": 1018,
+          "text": "if (role === \"CONTRACTOR\" && item.payment_status === \"PENDING_CONFIRMATION\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "schedules"
+    },
+    {
+      "route": "/work-changes",
+      "component": "WorkChanges",
+      "page_file": "frontend/src/pages/WorkChanges.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 249
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "work-changes",
+          "label": "Work Changes",
+          "route": "/work-changes",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 74,
+          "text": "function DetailDialog({item,scope,contractor,act,close,error}){const summary=scope?.summary;return <ContractorDialog title={item.change_number} description={`${item.quotation_number}: ${item.reason}`} size=\"xl\" onClose={close}>{error && <p role=\"alert\" className=\"rounded-xl bg-red-50 p-3 text-sm tex"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "work-changes"
+    },
+    {
+      "route": "/work-reschedules",
+      "component": "WorkReschedules",
+      "page_file": "frontend/src/pages/WorkReschedules.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 250
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "schedules",
+          "label": "Schedules & Reschedules",
+          "route": "/work-schedules",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 109,
+          "text": "if (user?.role !== \"CONTRACTOR\") {"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "schedules"
+    },
+    {
+      "route": "/completed-work",
+      "component": "CompletedWork",
+      "page_file": "frontend/src/pages/CompletedWork.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 251
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "CUSTOMER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "completed",
+          "label": "Completed Work",
+          "route": "/completed-work",
+          "roles": [
+            "CONTRACTOR",
+            "CUSTOMER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "completed"
+    },
+    {
+      "route": "/leads",
+      "component": "Leads",
+      "page_file": "frontend/src/pages/Leads.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 252
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Detail / legacy / internal"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "leads"
+    },
+    {
+      "route": "/opportunities",
+      "component": "Opportunities",
+      "page_file": "frontend/src/pages/Opportunities.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 253
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "opportunities",
+          "label": "Leads",
+          "route": "/opportunities",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "my-leads",
+          "label": "My leads",
+          "route": "/opportunities",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM",
+        "My Work"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "opportunities"
+    },
+    {
+      "route": "/opportunities/new",
+      "component": "NewOpportunity",
+      "page_file": "frontend/src/pages/NewOpportunity.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 254
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "opportunities",
+          "label": "Leads",
+          "route": "/opportunities",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "my-leads",
+          "label": "My leads",
+          "route": "/opportunities",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM",
+        "My Work"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [
+        {
+          "line": 70,
+          "text": "if (!requestedCustomer || user?.role !== \"CONTRACTOR\") {"
+        },
+        {
+          "line": 96,
+          "text": "if (user?.role !== \"CONTRACTOR\") return;"
+        },
+        {
+          "line": 102,
+          "text": "if (!client || user?.role !== \"CONTRACTOR\") return;"
+        },
+        {
+          "line": 172,
+          "text": "if (user?.role !== \"CONTRACTOR\") return <div className=\"lead-workspace lead-panel\"><h2>Contractor access only</h2><p className=\"lead-muted mt-3\">Your contractor creates and assigns enquiries.</p><Link className=\"lead-primary-action mt-4\" to=\"/opportunities\">Back to my leads</Link></div>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "opportunities"
+    },
+    {
+      "route": "/opportunities/:id",
+      "component": "OpportunityDetail",
+      "page_file": "frontend/src/pages/OpportunityDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 255
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "opportunities",
+          "label": "Leads",
+          "route": "/opportunities",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "my-leads",
+          "label": "My leads",
+          "route": "/opportunities",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM",
+        "My Work"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "opportunities"
+    },
+    {
+      "route": "/site-visits",
+      "component": "SiteVisits",
+      "page_file": "frontend/src/pages/SiteVisits.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 256
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "site-visits",
+          "label": "Site Visits",
+          "route": "/site-visits",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Customers & CRM"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "site-visits"
+    },
+    {
+      "route": "/painter-seeking",
+      "component": "PainterSeeking",
+      "page_file": "frontend/src/pages/PainterSeeking.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 257
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "jobs",
+          "label": "Jobs",
+          "route": "/jobs",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "available-work",
+          "label": "Available Jobs",
+          "route": "/jobs",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "freelance"
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network",
+        "Find Work"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "jobs"
+    },
+    {
+      "route": "/find-painter",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 258
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": "/applicator-bookings",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "bookings",
+          "label": "Bookings & Requests",
+          "route": "/applicator-bookings",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "bookings"
+    },
+    {
+      "route": "/painter-assignments",
+      "component": "PainterAssignments",
+      "page_file": "frontend/src/pages/PainterAssignments.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 259
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "assignments",
+          "label": "My Assignments",
+          "route": "/painter-assignments",
+          "roles": [
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "My Work"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "assignments"
+    },
+    {
+      "route": "/jobs",
+      "component": "Jobs",
+      "page_file": "frontend/src/pages/Jobs.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 263
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "jobs",
+          "label": "Jobs",
+          "route": "/jobs",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "available-work",
+          "label": "Available Jobs",
+          "route": "/jobs",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "freelance"
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network",
+        "Find Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "jobs"
+    },
+    {
+      "route": "/job-activity",
+      "component": "JobActivity",
+      "page_file": "frontend/src/pages/JobActivity.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 264
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "PAINTER",
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "painter-history",
+          "label": "Work History",
+          "route": "/job-activity?section=HISTORY",
+          "roles": [
+            "PAINTER"
+          ]
+        },
+        {
+          "id": "job-activity",
+          "label": "Applications & Invitations",
+          "route": "/job-activity",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "painter-applications",
+          "label": "My Applications",
+          "route": "/job-activity",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "freelance"
+        }
+      ],
+      "module_groups": [
+        "My Work",
+        "Hiring & Network",
+        "Find Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 188,
+          "text": "{user?.role === \"PAINTER\" && <section className=\"painter-activity-focus\" aria-label=\"Painter job activity summary\"><div><span>Accepted work</span><strong>{rows.filter((row) => row.status === \"ACCEPTED\").length}</strong><small>Jobs you have accepted</small></div><div className=\"is-action\"><span>Waiti"
+        },
+        {
+          "line": 429,
+          "text": "if (role === \"PAINTER\" && row.status === \"ACCEPTED\")"
+        },
+        {
+          "line": 464,
+          "text": "if (role === \"PAINTER\" && row.status === \"CANCELLATION_REQUESTED\")"
+        },
+        {
+          "line": 470,
+          "text": "if (role === \"CONTRACTOR\" && row.status === \"ACCEPTED\")"
+        },
+        {
+          "line": 480,
+          "text": "if (role === \"CONTRACTOR\" && row.status === \"CANCELLATION_REQUESTED\")"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "job-activity"
+    },
+    {
+      "route": "/applicator-team",
+      "component": "ApplicatorTeam",
+      "page_file": "frontend/src/pages/ApplicatorTeam.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 265
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "referrals",
+          "label": "Contacts & Referrals",
+          "route": "/applicator-team",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Hiring & Network"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "referrals"
+    },
+    {
+      "route": "/in-house-applicators",
+      "component": "InHouseApplicators",
+      "page_file": "frontend/src/pages/InHouseApplicators.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 266
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "employees",
+          "label": "Employees & Attendance",
+          "route": "/in-house-applicators",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "employment",
+          "label": "My Employment",
+          "route": "/in-house-applicators",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "My Employees",
+        "My Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 42,
+          "text": "if (user?.role !== 'CONTRACTOR') return;"
+        },
+        {
+          "line": 54,
+          "text": "if (user?.role !== 'CONTRACTOR') return <p role=\"alert\">Only the issuing contractor can view their employee directory.</p>;"
+        },
+        {
+          "line": 67,
+          "text": "{manageFields && <section className=\"rounded-2xl border bg-white p-4 sm:p-6\" aria-label=\"Manage employee fields\"><h2 className=\"text-lg font-bold\">Custom employee fields</h2><p className=\"mt-1 text-sm text-slate-500\">Fields are private to your contractor workspace. Archived fields keep saved employe"
+        },
+        {
+          "line": 75,
+          "text": "{definitions.filter(field=>field.is_active&&visibleFieldIds.includes(field.id)).map(field=><td key={field.id}>{item.custom_fields?.[String(field.id)] ?? '?'}</td>)}<td><details className=\"employee-row-actions\"><summary aria-label={`Actions for ${item.name}`}><MoreVertical size={18}/></summary><div r"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "employees"
+    },
+    {
+      "route": "/in-house-applicators/new",
+      "component": "InHouseEmployeeCreate",
+      "page_file": "frontend/src/pages/InHouseEmployeeCreate.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 270
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "employees",
+          "label": "Employees & Attendance",
+          "route": "/in-house-applicators",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "employment",
+          "label": "My Employment",
+          "route": "/in-house-applicators",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "My Employees",
+        "My Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "employees"
+    },
+    {
+      "route": "/in-house-applicators/:id",
+      "component": "InHouseEmployeeDetail",
+      "page_file": "frontend/src/pages/InHouseEmployeeDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 274
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "employees",
+          "label": "Employees & Attendance",
+          "route": "/in-house-applicators",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "employment",
+          "label": "My Employment",
+          "route": "/in-house-applicators",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "in-house"
+        }
+      ],
+      "module_groups": [
+        "My Employees",
+        "My Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "employees"
+    },
+    {
+      "route": "/in-house-earnings",
+      "component": "InHouseEarnings",
+      "page_file": "frontend/src/pages/InHouseEarnings.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 278
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "earnings",
+          "label": "My Earnings",
+          "route": "/in-house-earnings",
+          "roles": [
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "My Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "earnings"
+    },
+    {
+      "route": "/work-reviews",
+      "component": "WorkReviews",
+      "page_file": "frontend/src/pages/WorkReviews.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 279
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "reviews",
+          "label": "Ratings & Reviews",
+          "route": "/work-reviews",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "reviews"
+    },
+    {
+      "route": "/billing",
+      "component": "AdminBilling",
+      "page_file": "frontend/src/pages/AdminBilling.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 280
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "billing",
+          "label": "Billing",
+          "route": "/billing",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Finance"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 13,
+          "text": "useEffect(()=>{if(user?.role===\"ADMIN\")load()},[load,user]);"
+        },
+        {
+          "line": 14,
+          "text": "if(user?.role!==\"ADMIN\")return <Navigate to=\"/dashboard\" replace/>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "billing"
+    },
+    {
+      "route": "/packages",
+      "component": "Billing",
+      "page_file": "frontend/src/pages/Billing.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 281
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "packages",
+          "label": "Packages",
+          "route": "/packages",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 16,
+          "text": "useEffect(()=>{if(user?.role===\"ADMIN\")load()},[load,user]);"
+        },
+        {
+          "line": 17,
+          "text": "if(user?.role!==\"ADMIN\")return <Navigate to=\"/dashboard\" replace/>;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "packages"
+    },
+    {
+      "route": "/revenue",
+      "component": "AdminRevenue",
+      "page_file": "frontend/src/pages/AdminRevenue.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 282
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "revenue",
+          "label": "Subscription Revenue",
+          "route": "/revenue",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Finance"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [
+        {
+          "line": 52,
+          "text": "if (user?.role === \"ADMIN\") load();"
+        },
+        {
+          "line": 64,
+          "text": "if (user?.role !== \"ADMIN\") return <Navigate to=\"/dashboard\" replace />;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "revenue"
+    },
+    {
+      "route": "/customer-connections",
+      "component": "AdminCustomerConnections",
+      "page_file": "frontend/src/pages/AdminCustomerConnections.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 283
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "connections-admin",
+          "label": "Customer Connections",
+          "route": "/customer-connections",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "People & Network"
+      ],
+      "batch": "admin-support-analytics",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "connections-admin"
+    },
+    {
+      "route": "/contractor-revenue",
+      "component": "ContractorRevenue",
+      "page_file": "frontend/src/pages/ContractorRevenue.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 284
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "receipts",
+          "label": "Customer Payments & Revenue",
+          "route": "/contractor-revenue",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Finance"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 102,
+          "text": "if (user?.role === \"CONTRACTOR\") load();"
+        },
+        {
+          "line": 206,
+          "text": "if (user?.role !== \"CONTRACTOR\") return <Navigate to=\"/dashboard\" replace />;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "receipts"
+    },
+    {
+      "route": "/my-packages",
+      "component": "ContractorPackages",
+      "page_file": "frontend/src/pages/ContractorPackages.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 292
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "subscription",
+          "label": "Subscription",
+          "route": "/my-packages",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [
+        {
+          "line": 35,
+          "text": "if(!data)return <div className=\"p-12 text-center text-slate-500\"><p role={error?\"alert\":\"status\"}>{error||\"Loading plans...\"}</p>{error&&<button type=\"button\" className=\"mt-4 bp-ui-action\" disabled={refreshing} onClick={load}>Refresh plans</button>}</div>; const current=data.current?.plan; const rol"
+        },
+        {
+          "line": 36,
+          "text": "return <div className=\"space-y-6\"><PageHeader eyebrow={`${roleName} services`} title=\"Subscription\" description=\"Review your current access, available plans and package requests.\" />"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "subscription"
+    },
+    {
+      "route": "/activity-log",
+      "component": "ActivityLog",
+      "page_file": "frontend/src/pages/ActivityLog.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 293
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "activity",
+          "label": "Activity Log",
+          "route": "/activity-log",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "CUSTOMER",
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "activity"
+    },
+    {
+      "route": "/measurement-trial",
+      "component": "MeasurementTrial",
+      "page_file": "frontend/src/pages/MeasurementTrial.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 294
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "properties",
+          "label": "Properties",
+          "route": "/properties",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "properties"
+    },
+    {
+      "route": "/applicator-availability",
+      "component": "ApplicatorAvailability",
+      "page_file": "frontend/src/pages/ApplicatorAvailability.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 295
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "availability",
+          "label": "Availability & Calendar",
+          "route": "/applicator-availability",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "freelance"
+        }
+      ],
+      "module_groups": [
+        "Find Work"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "availability"
+    },
+    {
+      "route": "/applicator-bookings",
+      "component": "ApplicatorBookings",
+      "page_file": "frontend/src/pages/ApplicatorBookings.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 299
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "PAINTER",
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "painter-bookings",
+          "label": "Booking Requests",
+          "route": "/applicator-bookings",
+          "roles": [
+            "PAINTER"
+          ],
+          "employment": "freelance"
+        },
+        {
+          "id": "bookings",
+          "label": "Bookings & Requests",
+          "route": "/applicator-bookings",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Find Work",
+        "Hiring & Network"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "painter-bookings"
+    },
+    {
+      "route": "/properties",
+      "component": "Properties",
+      "page_file": "frontend/src/pages/Properties.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 303
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "properties",
+          "label": "Properties",
+          "route": "/properties",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "properties"
+    },
+    {
+      "route": "/properties/:id",
+      "component": "PropertyDetail",
+      "page_file": "frontend/src/pages/PropertyDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 304
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "properties",
+          "label": "Properties",
+          "route": "/properties",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "crm-and-property",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "properties"
+    },
+    {
+      "route": "/properties/:id/measurements",
+      "component": "MeasurementCalculator",
+      "page_file": "frontend/src/pages/MeasurementCalculator.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 305
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "properties",
+          "label": "Properties",
+          "route": "/properties",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Properties & Measurements"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "properties"
+    },
+    {
+      "route": "/master-services",
+      "component": "MasterServices",
+      "page_file": "frontend/src/pages/MasterServices.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 309
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "services",
+          "label": "Services & Rates",
+          "route": "/master-services",
+          "roles": [
+            "CONTRACTOR"
+          ]
+        },
+        {
+          "id": "catalogue",
+          "label": "Service Catalogue & Master Data",
+          "route": "/master-services",
+          "roles": [
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings",
+        "Business Setup"
+      ],
+      "batch": "catalogue-and-business-settings",
+      "page_role_evidence": [
+        {
+          "line": 55,
+          "text": "if (user?.role !== \"CONTRACTOR\") return <MasterServicesWorkspace />;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "services"
+    },
+    {
+      "route": "/contractor-network",
+      "component": "ContractorNetwork",
+      "page_file": "frontend/src/pages/ContractorNetwork.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 310
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "network",
+          "label": "Contractor Network",
+          "route": "/contractor-network",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "B2B Subcontracting"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "network"
+    },
+    {
+      "route": "/subcontract-work-orders",
+      "component": "SubcontractWorkOrders",
+      "page_file": "frontend/src/pages/SubcontractWorkOrders.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 318
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "subcontracts",
+          "label": "Work Orders",
+          "route": "/subcontract-work-orders",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "B2B Subcontracting"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "subcontracts"
+    },
+    {
+      "route": "/subcontract-work-orders/:id",
+      "component": "SubcontractWorkOrderDetail",
+      "page_file": "frontend/src/pages/SubcontractWorkOrderDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 326
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "subcontracts",
+          "label": "Work Orders",
+          "route": "/subcontract-work-orders",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "B2B Subcontracting"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "subcontracts"
+    },
+    {
+      "route": "/settings",
+      "component": "Settings",
+      "page_file": "frontend/src/pages/Settings.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 334
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "ProviderProfileRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/settings",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "settings"
+    },
+    {
+      "route": "/provider-profile",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 344
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "ProviderProfileRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "redirect": "/settings?tab=trade",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/settings",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "settings"
+    },
+    {
+      "route": "/applicator-profile",
+      "component": "LegacyPersonalSettingsRedirect",
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 352
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "LegacyPersonalSettingsRedirect",
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "redirect": "/settings?tab=personal (PAINTER) or company (CONTRACTOR)",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/settings",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "settings"
+    },
+    {
+      "route": "/contractor-theme",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 356
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": "/settings?tab=appearance",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER"
+      ],
+      "navigation_entries": [
+        {
+          "id": "settings",
+          "label": "Settings",
+          "route": "/settings",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Settings"
+      ],
+      "batch": "account-settings",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "settings"
+    },
+    {
+      "route": "/quotations",
+      "component": "Quotations",
+      "page_file": "frontend/src/pages/Quotations.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 364
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/quotations/new",
+      "component": "QuotationBuilder",
+      "page_file": "frontend/src/pages/QuotationBuilder.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 372
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/quotations/new-measured",
+        "/quotations/new-manual"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [
+        {
+          "line": 1791,
+          "text": "const fieldError = (name) => itemError && currentMissing.includes(name) ? <p className={`quotation-inline-error ${lumpsum ? \"lsq-item-form__full\" : \"\"}`} role=\"alert\">{name === 'Rate' ? 'Enter a valid rate of zero or more.' : `Complete ${name.toLowerCase()}.`}</p> : null;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/quotations/new-measured",
+      "component": "QuotationBuilder",
+      "page_file": "frontend/src/pages/QuotationBuilder.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 380
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/quotations/new",
+        "/quotations/new-manual"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [
+        {
+          "line": 1791,
+          "text": "const fieldError = (name) => itemError && currentMissing.includes(name) ? <p className={`quotation-inline-error ${lumpsum ? \"lsq-item-form__full\" : \"\"}`} role=\"alert\">{name === 'Rate' ? 'Enter a valid rate of zero or more.' : `Complete ${name.toLowerCase()}.`}</p> : null;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/quotations/:id",
+      "component": "QuotationDetail",
+      "page_file": "frontend/src/pages/QuotationDetail.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 388
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [
+        {
+          "line": 90,
+          "text": "if (action === 'invoice' && user?.role === 'CONTRACTOR' && quotation?.status === 'COMPLETED'"
+        },
+        {
+          "line": 506,
+          "text": "<QuotationDocumentItems items={quotation.items} rooms={quotation.rooms} form={quotation} tableRef={quotationTableRef} columnWidths={columnWidths} onView={(item,index)=>setMobileItem({item,index,room:quotation.rooms.find(entry=>Number(entry.id)===Number(item.room))})} renderResizer={index=>index < qu"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/quotations/new-manual",
+      "component": "QuotationBuilder",
+      "page_file": "frontend/src/pages/QuotationBuilder.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 396
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [
+        "/quotations/new",
+        "/quotations/new-measured"
+      ],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [
+        {
+          "line": 1791,
+          "text": "const fieldError = (name) => itemError && currentMissing.includes(name) ? <p className={`quotation-inline-error ${lumpsum ? \"lsq-item-form__full\" : \"\"}`} role=\"alert\">{name === 'Rate' ? 'Enter a valid rate of zero or more.' : `Complete ${name.toLowerCase()}.`}</p> : null;"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/quotations/:id/edit",
+      "component": "QuotationEdit",
+      "page_file": "frontend/src/pages/QuotationEdit.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 404
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": "VerifiedContractorRoute",
+      "role_wrapper_allows": [
+        "CONTRACTOR"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR"
+      ],
+      "navigation_entries": [
+        {
+          "id": "quotations",
+          "label": "Quotations",
+          "route": "/quotations",
+          "roles": [
+            "CONTRACTOR"
+          ],
+          "verified": true
+        }
+      ],
+      "module_groups": [
+        "Quotations"
+      ],
+      "batch": "quotation-measurement-finance",
+      "page_role_evidence": [],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "quotations"
+    },
+    {
+      "route": "/work-photos",
+      "component": "WorkPhotos",
+      "page_file": "frontend/src/pages/WorkPhotos.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 412
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "photos",
+          "label": "Work Photos",
+          "route": "/work-photos",
+          "roles": [
+            "CONTRACTOR",
+            "PAINTER",
+            "CUSTOMER",
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Work Management"
+      ],
+      "batch": "workforce-and-work-management",
+      "page_role_evidence": [
+        {
+          "line": 41,
+          "text": "const canUpload = [\"CONTRACTOR\", \"PAINTER\"].includes(user?.role);"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "photos"
+    },
+    {
+      "route": "/reports",
+      "component": "Reports",
+      "page_file": "frontend/src/pages/Reports.jsx",
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 413
+      },
+      "status": "inventoried",
+      "surface": "authenticated-shell",
+      "authentication_guard": "ProtectedRoute",
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "CONTRACTOR",
+        "PAINTER",
+        "CUSTOMER",
+        "ADMIN",
+        "SUPPORT"
+      ],
+      "redirect": null,
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [
+        "CONTRACTOR",
+        "ADMIN"
+      ],
+      "navigation_entries": [
+        {
+          "id": "reports",
+          "label": "Reports",
+          "route": "/reports",
+          "roles": [
+            "CONTRACTOR",
+            "ADMIN"
+          ]
+        }
+      ],
+      "module_groups": [
+        "Business Setup"
+      ],
+      "batch": "shared-dashboards-communication",
+      "page_role_evidence": [
+        {
+          "line": 34,
+          "text": "if (user?.role !== \"ADMIN\") return;"
+        },
+        {
+          "line": 71,
+          "text": "if (![\"ADMIN\", \"CONTRACTOR\"].includes(user?.role))"
+        }
+      ],
+      "authorization_note": "Role wrapper is exact frontend gate only; navigation intent and page evidence do not replace server authorization.",
+      "module_key": "reports"
+    },
+    {
+      "route": "*",
+      "component": null,
+      "page_file": null,
+      "source": {
+        "file": "frontend/src/App.jsx",
+        "line": 415
+      },
+      "status": "inventoried",
+      "surface": "fallback",
+      "authentication_guard": null,
+      "role_wrapper": null,
+      "role_wrapper_allows": [
+        "anonymous",
+        "authenticated"
+      ],
+      "redirect": "/dashboard",
+      "aliases_to_same_component": [],
+      "navigation_intended_roles": [],
+      "navigation_entries": [],
+      "module_groups": [
+        "Public entry"
+      ],
+      "batch": "public-auth-and-entry",
+      "page_role_evidence": [],
+      "authorization_note": "Public/development entry; inspect its token/login flow before editing.",
+      "module_key": "legacy-redirect"
+    }
+  ],
+  "unrouted_page_files": [
+    "AdminDashboard.jsx",
+    "ApplicatorProfile.jsx",
+    "ComingSoon.jsx",
+    "ContractorBusinessSettings.jsx",
+    "ContractorDashboard.jsx",
+    "ContractorSettings.jsx",
+    "FindPainter.jsx",
+    "ManualQuotationBuilder.jsx",
+    "ProviderProfile.jsx",
+    "QuotationReset.jsx"
+  ]
+}

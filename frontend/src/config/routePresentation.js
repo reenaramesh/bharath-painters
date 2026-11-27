@@ -13,7 +13,7 @@ const rules = [
   [/^\/(properties|customer-properties|property-access)(\/|$)/, 'properties', 'Properties'],
   [/^\/(customers|call-inbox|opportunities|leads|new-opportunity|tasks|site-visits)(\/|$)/, 'crm', 'Customers & leads'],
   [/^\/(in-house-applicators|in-house-employees|attendance)(\/|$)/, 'employment', 'Employment & attendance'],
-  [/^\/(jobs|job-activity|painter-seeking|find-painter|applicator-availability|applicator-bookings)(\/|$)/, 'jobs', 'Work network'],
+  [/^\/(jobs|job-activity|labour-feed|painter-seeking|find-painter|applicator-availability|applicator-bookings)(\/|$)/, 'jobs', 'Work network'],
   [/^\/(contractor-network|subcontract-work-orders|applicator-team|painter-contacts)(\/|$)/, 'network', 'People & work orders'],
   [/^\/(work-schedules|work-changes|work-reschedules|work-photos|completed-work|completed-projects|painter-assignments|work-reviews)(\/|$)/, 'work', 'Work management'],
   [/^\/(support-workspace|support-tickets)(\/|$)/, 'support', 'Support'],
@@ -34,8 +34,8 @@ export function presentationRole(role, employment) {
   return role === 'PAINTER' && employment === 'in-house' ? 'EMPLOYEE' : role;
 }
 
-// Rebase the former default onto the approved palette, retaining custom choices.
+// Rebase the former default onto the Swiss Slate + Orange palette, retaining custom choices.
 export function hasCustomPresentationTheme(colors) {
   return Boolean(colors?.['--app-primary'] && colors?.['--app-accent']
-    && (colors['--app-primary'].toUpperCase() !== '#5740EC' || colors['--app-accent'].toUpperCase() !== '#FB4B8B'));
+    && (colors['--app-primary'].toUpperCase() !== '#EA580C' || colors['--app-accent'].toUpperCase() !== '#0F172A'));
 }

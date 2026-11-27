@@ -5,8 +5,10 @@ import {
   Home,
   LogOut,
   Menu,
+  Moon,
   Search,
   Settings,
+  Sun,
   UserRound,
 } from "lucide-react";
 import useAuth from "../context/useAuth";
@@ -31,6 +33,15 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
   const [unread, setUnread] = useState(0);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
+  const [themeMode, setThemeMode] = useState(() => {
+    try { return localStorage.getItem("bp-theme-mode") === "obsidian" ? "obsidian" : "swiss"; } catch { return "swiss"; }
+  });
+  const toggleThemeMode = () => {
+    const next = themeMode === "obsidian" ? "swiss" : "obsidian";
+    setThemeMode(next);
+    document.documentElement.dataset.bpTheme = next;
+    try { localStorage.setItem("bp-theme-mode", next); } catch { /* ignore */ }
+  };
   const [desktopLayout, setDesktopLayout] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const profileMenuRef = useRef(null);
   const profileButtonRef = useRef(null);
@@ -224,6 +235,15 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
       </div>
 
       <div className="bp-topbar-right flex shrink-0 items-center gap-1 sm:gap-3 xl:gap-4">
+        <button
+          type="button"
+          onClick={toggleThemeMode}
+          aria-label={themeMode === "obsidian" ? "Switch to Swiss Slate light theme" : "Switch to Obsidian Pro dark theme"}
+          title={themeMode === "obsidian" ? "Swiss Slate (Light)" : "Obsidian Pro (Dark)"}
+          className="bp-shell-icon-button bp-ui-icon-action"
+        >
+          {themeMode === "obsidian" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+        </button>
         <LanguageSelector compact />
         <div className="relative shrink-0">
           <button

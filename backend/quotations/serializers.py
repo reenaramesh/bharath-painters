@@ -81,6 +81,8 @@ class ServiceTypeSerializer(serializers.ModelSerializer):
 
 
 class PaintTypeSerializer(serializers.ModelSerializer):
+    service_category_name = serializers.CharField(source="service_category.name", read_only=True, default="")
+    default_unit_name = serializers.CharField(source="default_unit.name", read_only=True, default="")
 
     def validate_default_price(self, value):
         if value is not None and value < 0:
@@ -409,13 +411,13 @@ class PropertyMeasurementSerializer(serializers.ModelSerializer):
         model = PropertyMeasurement
         fields = (
             "id", "property", "reference_no", "measured_on", "contractor",
-            "contractor_name", "contractor_id", "status", "status_display", "submitted_at",
+            "contractor_name", "contractor_id", "status", "status_display", "submitted_at", "has_unpublished_changes",
             "total_sqft", "interior_sqft", "exterior_sqft", "can_combine", "room_count", "surface_count", "notes",
             "version", "edit_revision", "created_by", "connection", "created_at", "updated_at",
         )
         read_only_fields = (
             "property", "reference_no", "contractor", "contractor_name",
-            "contractor_id", "total_sqft", "room_count", "surface_count", "submitted_at",
+            "contractor_id", "total_sqft", "room_count", "surface_count", "submitted_at", "has_unpublished_changes",
             "version", "edit_revision", "created_by", "connection", "created_at", "updated_at",
         )
 
@@ -987,6 +989,10 @@ class QuotationItemSerializer(serializers.ModelSerializer):
             "save_brand_to_master",
             "rate",
             "amount",
+            "area_tag",
+            "is_optional",
+            "customer_selected",
+            "paid_by",
             "discount_type",
             "discount_value",
             "discount_amount",
@@ -1368,6 +1374,7 @@ class QuotationSerializer(serializers.ModelSerializer):
     revision_changes = serializers.SerializerMethodField()
     revision_draft = serializers.SerializerMethodField()
     consolidated_product_details = serializers.SerializerMethodField()
+    cost_split = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
     can_create_version = serializers.SerializerMethodField()
     can_delete = serializers.SerializerMethodField()
@@ -1428,6 +1435,10 @@ class QuotationSerializer(serializers.ModelSerializer):
             "gst_amount",
 
             "grand_total",
+            "group_by_mode",
+            "inspection_fee_credit",
+            "linked_site_visit",
+            "cost_split",
 
             "notes",
             "terms_conditions",
@@ -1481,6 +1492,15 @@ class QuotationSerializer(serializers.ModelSerializer):
         from .product_details import consolidated_product_details
         return consolidated_product_details(obj)
 
+    def get_cost_split(self, obj):
+        from .pricing import cost_split_breakdown
+        return cost_split_breakdown(obj.items.all(), obj)
+
+    def validate_inspection_fee_credit(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Inspection fee credit cannot be negative.")
+        return value
+
     def get_can_delete(self, obj):
         request = self.context.get("request")
         return bool(request and request.user.pk == obj.contractor_id and obj.status == Quotation.Status.DRAFT and obj.deleted_at is None)
@@ -1526,6 +1546,13 @@ class QuotationSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"lead": "You cannot use another contractor's lead."})
             if customer and lead.customer_id != customer.id:
                 raise serializers.ValidationError({"lead": "The lead must belong to the selected customer."})
+
+        linked_site_visit = attrs.get("linked_site_visit", getattr(self.instance, "linked_site_visit", None))
+        if request and linked_site_visit:
+            if linked_site_visit.contractor_id != request.user.id:
+                raise serializers.ValidationError({"linked_site_visit": "You cannot use another contractor's site visit."})
+            if customer and linked_site_visit.customer_id != customer.id:
+                raise serializers.ValidationError({"linked_site_visit": "The site visit must belong to the selected customer."})
 
         if request and property_obj:
             property_owner_id = property_obj.contractor_id or property_obj.customer.contractor_id
@@ -1624,16 +1651,28 @@ class QuotationSerializer(serializers.ModelSerializer):
         }
 
     def resolve_item_masters(self, item_data):
+        from .heading_classifier import resolve_heading_for_item
+
         promote_description = item_data.pop("promote_to_master", False)
         save_category = item_data.pop("save_service_category_to_master", False)
         save_product = item_data.pop("save_product_type_to_master", False)
         save_brand = item_data.pop("save_brand_to_master", False)
-        if not any((promote_description, save_category, save_product, save_brand)):
-            return item_data
         request = self.context.get("request")
         owner = request.user if request else None
 
-        def master(model, name, **extra):
+        # Single-line service/product entry: settle omitted heading under its
+        # linked master category or deterministic trade heading automatically.
+        if not item_data.get("service_category") and not (item_data.get("custom_service_category") or "").strip():
+            resolved_category, resolved_custom = resolve_heading_for_item(item_data, owner=owner)
+            if resolved_category:
+                item_data["service_category"] = resolved_category
+            elif resolved_custom:
+                item_data["custom_service_category"] = resolved_custom
+
+        if not any((promote_description, save_category, save_product, save_brand)):
+            return item_data
+
+        def master(model, name, defaults=None, **extra):
             name = (name or "").strip()
             if not name:
                 return None
@@ -1642,7 +1681,8 @@ class QuotationSerializer(serializers.ModelSerializer):
             )
             if extra:
                 queryset = queryset.filter(**extra)
-            return queryset.first() or model.objects.create(name=name, created_by=owner, **extra)
+            create_kwargs = {**extra, **(defaults or {})}
+            return queryset.first() or model.objects.create(name=name, created_by=owner, **create_kwargs)
 
         category = item_data.get("service_category")
         if not category and save_category:
@@ -1651,7 +1691,15 @@ class QuotationSerializer(serializers.ModelSerializer):
                 item_data["service_category"] = category
         service = item_data.get("service_type")
         if save_product and not item_data.get("paint_type"):
-            item_data["paint_type"] = master(PaintType, item_data.get("custom_product_type"))
+            product_name = (item_data.get("custom_product_type") or item_data.get("description") or "").strip()
+            if product_name:
+                product_defaults = {}
+                if item_data.get("unit"):
+                    product_defaults["default_unit"] = item_data["unit"]
+                if item_data.get("rate") is not None:
+                    product_defaults["default_price"] = item_data["rate"]
+                product_scope = {"service_category": category} if category else {}
+                item_data["paint_type"] = master(PaintType, product_name, defaults=product_defaults, **product_scope)
         if save_brand and not item_data.get("paint_brand"):
             item_data["paint_brand"] = master(PaintBrand, item_data.get("custom_brand"))
         if promote_description and item_data.get("description"):
@@ -2626,69 +2674,6 @@ class CustomerWorkHistorySerializer(
             "created_at",
             "photos",
         )
-
-
-class CustomerDetailSerializer(
-    ConnectionScopedCustomerMixin, serializers.ModelSerializer
-):
-
-    follow_ups = CustomerFollowUpSerializer(
-        many=True,
-        read_only=True
-    )
-
-    properties = PropertySerializer(
-        many=True,
-        read_only=True
-    )
-
-    quotations = QuotationSerializer(
-        many=True,
-        read_only=True
-    )
-
-    work_history = CustomerWorkHistorySerializer(
-        many=True,
-        read_only=True
-    )
-
-    class Meta:
-        model = Customer
-
-        fields = (
-            "id",
-            "name",
-            "mobile",
-            "email",
-            "gst_number",
-            "whatsapp",
-            "address",
-            "city",
-            "pincode",
-            "status",
-            "source",
-            "requirement",
-            "notes",
-            "next_follow_up",
-            "created_at",
-            "updated_at",
-
-            "follow_ups",
-            "properties",
-            "quotations",
-            "work_history",
-        )
-
-        read_only_fields = (
-            "id",
-            "created_at",
-            "updated_at",
-            "follow_ups",
-            "properties",
-            "quotations",
-            "work_history",
-        )
-
 
 
 class WorkPhotoSerializer(serializers.ModelSerializer):

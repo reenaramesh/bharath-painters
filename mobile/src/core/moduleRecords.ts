@@ -1,4 +1,5 @@
 import type { ModuleId, RecordItem } from './navigation.ts';
+import { groupQuotationItemsByHeading, type GroupedQuotationSection } from './quotationHeadingGroups.ts';
 
 export type NativeRecord = RecordItem & {
   phone?: string;
@@ -9,6 +10,20 @@ export type NativeRecord = RecordItem & {
   propertyId?: string;
   progress?: number;
   details: { label: string; value: string }[];
+  groupedSections?: GroupedQuotationSection[];
+  groupedSectionsByArea?: GroupedQuotationSection[];
+  groupByMode?: 'TRADE' | 'AREA';
+  inspectionFeeCredit?: string;
+  costSplit?: {
+    ownerTotal: string;
+    tenantTotal: string;
+    coreTotal: string;
+    optionalSelectedTotal: string;
+    optionalAvailableTotal: string;
+    inspectionCreditApplied: string;
+    hasCostSplit: boolean;
+    hasOptionalItems: boolean;
+  };
 };
 type Row = Record<string, unknown>;
 const value = (item: unknown): string => typeof item === 'string' || typeof item === 'number' ? String(item) : '';
@@ -27,6 +42,7 @@ const endpoints: Record<Exclude<ModuleId, 'settings'>, string> = {
   subcontracts: '/outsourcing/work-orders/',
   employees: '/jobs/in-house-applicators/',
   'wage-register': '/jobs/wage-register/',
+  'labour-feed': '/jobs/network-feed/',
 };
 
 export function modulePath(module: ModuleId) {
@@ -120,6 +136,7 @@ export function mapRecord(raw: unknown, module: ModuleId): NativeRecord {
       ['Measurement record', row.measurement_record],
       ['Subtotal', row.subtotal],
       ['Discount', row.discount_amount ?? row.discount],
+      ['Inspection fee credit', Number(row.inspection_fee_credit) > 0 ? `-${value(row.inspection_fee_credit)}` : ''],
       ['GST', row.gst_percentage != null ? `${value(row.gst_percentage)}%${gstMode ? ` · ${gstMode}` : ''}` : ''],
       ['GST amount', row.gst_amount],
       ['Grand total', row.grand_total],
@@ -127,7 +144,7 @@ export function mapRecord(raw: unknown, module: ModuleId): NativeRecord {
     items.forEach((line, index) => {
       const description = value(line.description || line.service_type_name || line.service_name_snapshot) || `Quotation line ${index + 1}`;
       const quantity = value(line.quantity);
-      const unit = value(line.custom_unit || line.unit_name_snapshot || line.unit);
+      const unit = value(line.custom_unit || line.unit_name || line.unit_name_snapshot || line.unit);
       const rate = value(line.rate);
       const amount = value(line.amount);
       fields.push([`Line ${index + 1}`, [description, quantity && `${quantity}${unit ? ` ${unit}` : ''}`, rate && `₹${rate}`, amount && `₹${amount}`].filter(Boolean).join(' · ')]);
@@ -135,6 +152,24 @@ export function mapRecord(raw: unknown, module: ModuleId): NativeRecord {
     if (typeof row.notes === 'string' && row.notes.trim()) fields.push(['Notes', row.notes]);
   }
   const details = fields.filter(([, item]) => value(item)).map(([label, item]) => ({ label, value: value(item) }));
+  const groupedSections = module === 'quotations' && Array.isArray(row.items) && row.items.length
+    ? groupQuotationItemsByHeading(row.items as Row[], 'trade')
+    : undefined;
+  const groupedSectionsByArea = module === 'quotations' && Array.isArray(row.items) && row.items.length
+    ? groupQuotationItemsByHeading(row.items as Row[], 'area')
+    : undefined;
+  const rawSplit = module === 'quotations' && row.cost_split && typeof row.cost_split === 'object' ? (row.cost_split as Row) : null;
+  const costSplit = rawSplit ? {
+    ownerTotal: value(rawSplit.owner_total || '0'),
+    tenantTotal: value(rawSplit.tenant_total || '0'),
+    coreTotal: value(rawSplit.core_total || '0'),
+    optionalSelectedTotal: value(rawSplit.optional_selected_total || '0'),
+    optionalAvailableTotal: value(rawSplit.optional_available_total || '0'),
+    inspectionCreditApplied: value(rawSplit.inspection_credit_applied || '0'),
+    hasCostSplit: Boolean(rawSplit.has_cost_split),
+    hasOptionalItems: Boolean(rawSplit.has_optional_items),
+  } : undefined;
+  const groupByMode = value(row.group_by_mode).toUpperCase() === 'AREA' ? 'AREA' : 'TRADE';
   const subtitle = workOrder
     ? [direction, counterparty, value(row.quotation_reference)].filter(Boolean).join(' · ')
     : [value(row.customer_name || customer?.name || (typeof row.customer === 'string' ? row.customer : '')), value(row.quotation_number || row.invoice_number), location].filter(Boolean).join(' · ');
@@ -150,5 +185,8 @@ export function mapRecord(raw: unknown, module: ModuleId): NativeRecord {
     propertyId: value(row.property_id || property?.id) || undefined,
     progress: typeof row.progress_percentage === 'number' ? row.progress_percentage : undefined,
     details,
+    ...(groupedSections ? { groupedSections, groupedSectionsByArea, groupByMode } : {}),
+    ...(value(row.inspection_fee_credit) ? { inspectionFeeCredit: value(row.inspection_fee_credit) } : {}),
+    ...(costSplit ? { costSplit } : {}),
   };
 }

@@ -5,6 +5,7 @@ import api from "../api/client";
 import BackButton from "../components/BackButton";
 import { previewPdf } from "../components/PdfPreview";
 import SharePropertyDialog from "../components/SharePropertyDialog";
+import ProjectJourneyStepper, { resolveProjectJourneyStage } from "../components/ProjectJourneyStepper";
 import { EmptyState, ErrorState, LoadingState, PageHeader, SectionCard, StatCard, StatusBadge } from "../components/ui";
 
 const emptyTotals = () => ({
@@ -79,6 +80,7 @@ export default function CustomerPropertyDetail() {
   const { id } = useParams();
   const [shareOpen, setShareOpen] = useState(false);
   const [data, setData] = useState(null);
+  const [siteVisits, setSiteVisits] = useState([]);
   const [selectedMeasurement, setSelectedMeasurement] = useState("");
   const [viewingRoom, setViewingRoom] = useState(null);
   const [error, setError] = useState("");
@@ -100,7 +102,7 @@ export default function CustomerPropertyDetail() {
           return true;
         })
         .catch(() => {
-          setError("Property Area Calculations could not be loaded.");
+          setError("Property Room Measurements could not be loaded.");
           return false;
         });
     },
@@ -109,7 +111,11 @@ export default function CustomerPropertyDetail() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    api
+      .get("/quotations/customer-portal/site-visits/", { params: { property: id } })
+      .then((response) => setSiteVisits(response.data || []))
+      .catch(() => setSiteVisits([]));
+  }, [load, id]);
 
   const viewMeasurement = async (recordId) => {
     const loaded = await load(recordId);
@@ -140,7 +146,7 @@ export default function CustomerPropertyDetail() {
       );
       previewPdf(response.data, `${record.reference_no}-area-calculation.pdf`);
     } catch {
-      setError("Area Calculation PDF could not be previewed.");
+      setError("Room Measurement PDF could not be previewed.");
     }
   };
 
@@ -208,6 +214,14 @@ export default function CustomerPropertyDetail() {
           [property.flat_number, property.block_name, property.address, property.city, property.pincode].filter(Boolean).join(", "),
         ].filter(Boolean).join(" · ") || "Property details shared for your project."}
       />
+      <ProjectJourneyStepper
+        title="Property project journey"
+        stage={resolveProjectJourneyStage({
+          connected: true,
+          hasSiteVisit: Boolean(property.site_visits_count),
+          hasMeasurement: data.measurement_records.length > 0,
+        })}
+      />
       {property.can_share_access && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShareOpen(true)} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#176b9b] px-5 text-sm font-bold text-white hover:bg-[#12577f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102331] bp-ui-action">Share Access</button>{property.can_manage_access && <Link to={`/customer-properties/${id}/access`} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#b9cbd3] bg-white px-4 text-sm font-bold text-[#145878] hover:bg-sky-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#176b9b]">Manage property access</Link>}</div>}
       <SharePropertyDialog open={shareOpen} onClose={() => setShareOpen(false)} propertyId={id} propertyName={property.name || property.property_type} onShared={() => window.dispatchEvent(new Event("portal-counts-changed"))} />
       <section className="customer-property-context-strip" aria-label="Property project context">
@@ -217,7 +231,7 @@ export default function CustomerPropertyDetail() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Available project modules">
-        {permissions.view_measurements && <ModuleLink to={`/customer-properties/${id}`} title="Measurements" description="View submitted Area Calculations" />}
+        {permissions.view_measurements && <ModuleLink to={`/customer-properties/${id}`} title="Measurements" description="View saved room measurements" />}
         {permissions.view_quotations && <ModuleLink to={`/customer-quotations?property_id=${id}`} title="Quotations" description="View estimates for this property" />}
         {permissions.view_schedules && <ModuleLink to={`/work-schedules?property_id=${id}`} title="Schedule" description="View project dates and schedule" />}
         {permissions.view_progress && <ModuleLink to={`/work-photos?property_id=${id}`} title="Work progress" description="View project progress photos" />}
@@ -286,7 +300,7 @@ export default function CustomerPropertyDetail() {
               </article>
             );
           })}
-          {!data.measurement_records.length && <EmptyState title="No Area Calculations published yet"  className="customer-detail-empty" />}
+          {!data.measurement_records.length && <EmptyState title="No room measurements shared yet" className="customer-detail-empty" />}
         </div>
         <div
           className="hidden overflow-x-auto md:block"
@@ -297,7 +311,7 @@ export default function CustomerPropertyDetail() {
               <tr>
                 {[
                   "Select",
-                  "Area Calculation ID",
+                  "Measurement ID",
                   "Date",
                   "Contractor",
                   "Area",
@@ -358,7 +372,7 @@ export default function CustomerPropertyDetail() {
               {!data.measurement_records.length && (
                 <tr>
                   <td colSpan="8" className="p-8 text-center text-slate-500">
-                    No Area Calculations have been shared yet.
+                    No room measurements have been shared yet.
                   </td>
                 </tr>
               )}
@@ -367,7 +381,7 @@ export default function CustomerPropertyDetail() {
         </div>
       </SectionCard>
       </> : <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="measurements-access-title">
-        <h2 id="measurements-access-title" className="font-bold text-slate-950 bp-ui-section-heading">Area Calculation details aren’t included in your access</h2>
+        <h2 id="measurements-access-title" className="font-bold text-slate-950 bp-ui-section-heading">Room measurement details aren’t included in your access</h2>
         
       </section>}
 
@@ -554,6 +568,31 @@ export default function CustomerPropertyDetail() {
         </div>
       </SectionCard>}
 
+      <SectionCard
+        title="Site visits"
+        description="Scheduled and completed property inspection visits."
+      >
+        {siteVisits.length ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {siteVisits.map((visit) => (
+              <article key={visit.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-500">{visit.reference_no}</span>
+                  <StatusBadge status={visit.status} />
+                </div>
+                <p className="mt-1.5 font-bold text-slate-900">
+                  {visit.scheduled_date}{visit.scheduled_time ? ` · ${String(visit.scheduled_time).slice(0, 5)}` : ""}
+                </p>
+                <p className="text-sm text-slate-600">{visit.contractor_name}</p>
+                {visit.notes && <p className="mt-1 text-xs text-slate-500">{visit.notes}</p>}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="No site visits scheduled for this property" className="customer-detail-empty" />
+        )}
+      </SectionCard>
+
       {selectedRoom && (
         <MeasurementDetailsModal
           sheet={selectedRoom}
@@ -616,21 +655,21 @@ function MeasurementDetailsModal({ sheet, close }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`${room.name} Area Calculation`}
+        aria-label={`${room.name} Room Measurements`}
         onMouseDown={(event) => event.stopPropagation()}
         className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-slate-100 p-3 shadow-2xl sm:p-5"
       >
         <div className="mb-3 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-              Area Calculation Details
+              Room Measurement Details
             </p>
             <h3 className="text-xl font-bold">{room.name}</h3>
           </div>
           <button
             type="button"
             onClick={close}
-            aria-label="Close Area Calculation Details"
+            aria-label="Close Room Measurement Details"
             className="rounded-xl border bg-white p-2.5 hover:bg-slate-50 bp-ui-icon-action"
           >
             <X className="h-5 w-5" />
@@ -737,7 +776,7 @@ function MeasurementDetailsModal({ sheet, close }) {
                 {!ceilings.length && !walls.length && !openings.length && (
                   <tr>
                     <td colSpan="7" className="p-8 text-center text-slate-500">
-                      No Area Calculation Details available.
+                      No room measurement details available.
                     </td>
                   </tr>
                 )}

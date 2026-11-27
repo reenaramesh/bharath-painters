@@ -9,6 +9,7 @@ from .push_views import WebPushSubscriptionView
 from .workflow_dashboard import ContractorWorkflowAttentionView
 from .support_views import SupportSearchView, SupportActionView, SupportAuditView
 from .integration_views import AdminGoogleMapsKeyView
+from .rate_memory import RateMemoryView
 
 from .views import (
     AreaListCreateView,
@@ -62,6 +63,7 @@ from .views import (
     SupportTicketDetailView,
     PublicSupportTicketView,
     CustomerPortalDashboardView,
+    CustomerSiteVisitListView,
     ContractorCrmDashboardView,
     AdminOperationsDashboardView,
     AdminEntityListCreateView, AdminEntityDetailView, AdminPeopleExportView, AdminReleaseDeletedCustomerMobilesView, AdminReleaseInactiveBusinessMobilesView, AdminSupportStaffView, AdminSupportStaffDetailView,
@@ -246,6 +248,7 @@ path("master-data/<str:section>/reorder/", MasterDataReorderView.as_view(), name
     path("support-tickets/public/", PublicSupportTicketView.as_view(), name="support-ticket-public"),
     path("support-tickets/<int:pk>/", SupportTicketDetailView.as_view(), name="support-ticket-detail"),
     path("customer-portal/dashboard/", CustomerPortalDashboardView.as_view(), name="customer-portal-dashboard"),
+    path("customer-portal/site-visits/", CustomerSiteVisitListView.as_view(), name="customer-portal-site-visits"),
     path("contractor-crm/dashboard/", ContractorCrmDashboardView.as_view(), name="contractor-crm-dashboard"),
     path("contractor-crm/workflow-attention/", ContractorWorkflowAttentionView.as_view(), name="contractor-workflow-attention"),
     path("measurement-access/availability/", MeasurementAccessAvailabilityView.as_view(), name="measurement-access-availability"),
@@ -346,6 +349,11 @@ path("master-data/<str:section>/reorder/", MasterDataReorderView.as_view(), name
         "create/",
         QuotationCreateView.as_view(),
         name="quotation-create"
+    ),
+    path(
+        "rate-memory/",
+        RateMemoryView.as_view(),
+        name="quotation-rate-memory"
     ),
     path(
         "preview-pdf/",

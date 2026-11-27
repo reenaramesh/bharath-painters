@@ -10,7 +10,7 @@ export default function WorkspaceBreadcrumbs({ employmentStatus }) {
   const { user, menuVisibility } = useAuth();
   const { t } = useLanguage();
   const { pathname, search } = useLocation();
-  if (['/dashboard', '/applicator', '/customer-dashboard', '/messages'].includes(pathname)) return null;
+  if (['/', '/dashboard', '/applicator', '/customer-dashboard', '/messages', '/labour-feed'].includes(pathname)) return null;
   const entries = visibleNavigation(user?.role, employmentStatus).filter(entry => menuRouteEnabled(user?.role, menuVisibility, entry.route));
   const active = activeNavigation(entries, pathname + search);
   const title = routePresentation(pathname).title;

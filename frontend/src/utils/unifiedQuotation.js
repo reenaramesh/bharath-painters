@@ -3,7 +3,7 @@ import { groupedDraftItems, hasAssignment, restoreDraftAssignments } from './gro
 import { draftSavePayload } from './quotationDraftSave.js';
 import { rememberQuotationSubmission } from './quotationSubmission.js';
 
-export const quotationMetadata = ['customer','property','quotation_type','measurement_record','lead','valid_until','discount_mode','discount_type','discount_value','gst_mode','gst_percentage','notes','terms_conditions','prepared_by','inspected_by','payment_terms','product_details','show_product_key_features','work_duration','work_procedures'];
+export const quotationMetadata = ['customer','property','quotation_type','measurement_record','lead','valid_until','group_by_mode','inspection_fee_credit','linked_site_visit','discount_mode','discount_type','discount_value','gst_mode','gst_percentage','notes','terms_conditions','prepared_by','inspected_by','payment_terms','product_details','show_product_key_features','work_duration','work_procedures'];
 export function draftForm(quotation, defaults) {
   return Object.fromEntries(Object.entries(defaults).map(([key,value]) => [key,quotation[key] ?? value]));
 }

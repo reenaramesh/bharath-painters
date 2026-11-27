@@ -1,0 +1,271 @@
+/* Bharath Painters — Swiss Slate + Orange (Light) & Obsidian Pro (Dark) Design System */
+
+:root,
+body.bp-premium-ui,
+.bp-ui.minimia-shell.bp-premium-app {
+  --ui-canvas: #F8FAFC;
+  --ui-surface: #FFFFFF;
+  --ui-ink: #0F172A;
+  --ui-muted: #475569;
+  --ui-line: #E2E8F0;
+  --ui-accent: #EA580C;
+  --ui-accent-ink: #C2410C;
+  --ui-secondary: #0284C7;
+  --ui-success: #059669;
+  --ui-warning: #D97706;
+  --ui-danger: #DC2626;
+  --ui-radius: 14px;
+  --ui-control-radius: 10px;
+  --ui-shadow-near: 0 1px 2px rgb(15 23 42 / 0.04);
+  --ui-shadow-far: 0 8px 24px rgb(15 23 42 / 0.045);
+
+  --bp-canvas: var(--ui-canvas);
+  --bp-card: var(--ui-surface);
+  --bp-ink: var(--ui-ink);
+  --bp-muted: var(--ui-muted);
+  --bp-line: var(--ui-line);
+  --bp-brand: #EA580C;
+  --bp-brand-dark: #C2410C;
+  --bp-on-brand: #FFFFFF;
+  --bp-focus-ring: #EA580C;
+  --bp-color-canvas: var(--ui-canvas);
+  --bp-color-ink: var(--ui-ink);
+  --bp-color-muted: var(--ui-muted);
+  --bp-color-border: var(--ui-line);
+  --bp-color-brand: #EA580C;
+  --bp-color-brand-strong: #C2410C;
+  --bp-color-on-brand: #FFFFFF;
+  --bp-color-focus: #EA580C;
+  --bp-color-accent: #0F172A;
+  --bp-color-info: #0284C7;
+  --bp-color-info-surface: #F0F9FF;
+  --bp-color-success: #059669;
+  --bp-color-warning: #D97706;
+  --bp-color-danger: #DC2626;
+  --bp-color-surface-muted: #F1F5F9;
+  --bp-color-surface-container: #F8FAFC;
+  --bp-radius-control: 10px;
+  --bp-radius-card: 14px;
+  --bp-radius-panel: 14px;
+  --bp-shadow: var(--ui-shadow-near), var(--ui-shadow-far);
+  --bp-reference-shadow: var(--bp-shadow);
+  --pilot-canvas: var(--ui-canvas);
+  --pilot-surface: var(--ui-surface);
+  --pilot-ink: var(--ui-ink);
+  --pilot-muted: var(--ui-muted);
+  --pilot-line: var(--ui-line);
+  --app-primary: #EA580C;
+  --app-accent: #0F172A;
+  --app-on-primary: #FFFFFF;
+  --app-soft: #FFF7ED;
+}
+
+/* Keep Swiss Orange primary unless user explicitly customized a contractor accent. */
+.bp-premium-app[data-module] {
+  --ui-accent: #EA580C;
+  --ui-accent-ink: #C2410C;
+  --ui-secondary: #0284C7;
+}
+
+/* Deep Slate Navigation Sidebar */
+.bp-ui.minimia-shell.bp-premium-app .bp-navigation-surface {
+  --ws-card: #0F172A;
+  --ws-text: #F1F5F9;
+  --ws-muted: #94A3B8;
+  --ws-line: #1E293B;
+  --ws-brand: #FB923C;
+  --ws-focus: #FB923C;
+  --ws-active: rgb(255 255 255 / 0.08);
+  background: #0F172A;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link.is-active,
+.bp-ui.minimia-shell .ws-nav-link.is-active {
+  background: var(--bp-brand);
+  color: var(--bp-on-brand);
+  box-shadow: none;
+  font-weight: 700;
+}
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-logo {
+  background: var(--bp-brand);
+  color: var(--bp-on-brand);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Crisp Topbar & Mobile Bottom Bar */
+.bp-ui.minimia-shell :is(.bp-topbar, .bp-mobile-bottom-nav) {
+  background: var(--bp-card);
+  border-color: var(--bp-line);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+/* Replace bulky lavender welcome banner with crisp Swiss Architectural header */
+.bp-ui.minimia-shell .contractor-welcome {
+  border: 1px solid var(--bp-line);
+  border-left: 4px solid var(--bp-brand);
+  border-radius: var(--bp-radius-panel);
+  background: var(--bp-card);
+  box-shadow: var(--bp-shadow);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-page-header, .bp-ui-page-header) {
+  border: 1px solid var(--bp-line);
+  border-top: 1px solid var(--bp-line);
+  border-left: 4px solid var(--bp-brand);
+  border-radius: var(--bp-radius-panel);
+  background: var(--bp-card);
+  box-shadow: var(--bp-shadow);
+}
+
+/* Architectural Stat Icon Tiles (no pastel purple gradients) */
+.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link .bp-stat-icon {
+  border: 1px solid var(--bp-line);
+  background: #FFF7ED;
+  color: #EA580C;
+  box-shadow: none;
+}
+.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(2) .bp-stat-icon {
+  background: #F0F9FF;
+  color: #0284C7;
+}
+.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(3) .bp-stat-icon {
+  background: #FFFBEB;
+  color: #D97706;
+}
+.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(4) .bp-stat-icon {
+  background: #ECFDF5;
+  color: #059669;
+}
+
+.bp-ui.minimia-shell :is(.bp-shortcut-icon, .bp-floating-action-icon, .contractor-icon, .bp-dialog-icon) {
+  border: 1px solid var(--bp-line);
+  background: var(--bp-color-surface-muted);
+  color: var(--bp-brand);
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell main .bp-section-card > header {
+  background: var(--bp-card);
+  border-bottom: 1px solid var(--bp-line);
+}
+
+.bp-ui.minimia-shell main .bp-section-card > header h2 {
+  color: var(--bp-ink);
+}
+
+/* Tabular numbers on metrics, invoices, measurements */
+.bp-ui .bp-stat-card strong,
+.bp-ui td,
+.bp-ui .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   OBSIDIAN PRO DARK MODE (html[data-bp-theme="obsidian"])
+   ============================================================================ */
+html[data-bp-theme="obsidian"],
+html[data-bp-theme="obsidian"] body.bp-premium-ui,
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app {
+  --ui-canvas: #090D16;
+  --ui-surface: #111827;
+  --ui-ink: #F8FAFC;
+  --ui-muted: #94A3B8;
+  --ui-line: #1F2937;
+  --ui-accent: #F59E0B;
+  --ui-accent-ink: #FBBF24;
+  --ui-secondary: #38BDF8;
+  --ui-success: #10B981;
+  --ui-warning: #F59E0B;
+  --ui-danger: #EF4444;
+  --ui-shadow-near: 0 1px 3px rgb(0 0 0 / 0.35);
+  --ui-shadow-far: 0 12px 32px rgb(0 0 0 / 0.4);
+
+  --bp-canvas: #090D16;
+  --bp-card: #111827;
+  --bp-ink: #F8FAFC;
+  --bp-muted: #94A3B8;
+  --bp-line: #1F2937;
+  --bp-brand: #F59E0B;
+  --bp-brand-dark: #FBBF24;
+  --bp-on-brand: #090D16;
+  --bp-focus-ring: #F59E0B;
+  --bp-color-canvas: #090D16;
+  --bp-color-ink: #F8FAFC;
+  --bp-color-muted: #94A3B8;
+  --bp-color-border: #1F2937;
+  --bp-color-brand: #F59E0B;
+  --bp-color-brand-strong: #D97706;
+  --bp-color-on-brand: #090D16;
+  --bp-color-focus: #F59E0B;
+  --bp-color-info: #38BDF8;
+  --bp-color-info-surface: rgb(56 189 248 / 0.14);
+  --bp-color-success: #10B981;
+  --bp-color-warning: #F59E0B;
+  --bp-color-danger: #EF4444;
+  --bp-color-surface-muted: #1E293B;
+  --bp-color-surface-container: #151F32;
+  --bp-shadow: var(--ui-shadow-near), var(--ui-shadow-far);
+  --bp-reference-shadow: var(--bp-shadow);
+  --pilot-canvas: #090D16;
+  --pilot-surface: #111827;
+  --pilot-ink: #F8FAFC;
+  --pilot-muted: #94A3B8;
+  --pilot-line: #1F2937;
+  --app-primary: #F59E0B;
+  --app-accent: #38BDF8;
+  --app-on-primary: #090D16;
+  --app-soft: rgb(245 158 11 / 0.14);
+  color-scheme: dark;
+}
+
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app .bp-navigation-surface {
+  --ws-card: #020617;
+  --ws-text: #F8FAFC;
+  --ws-muted: #94A3B8;
+  --ws-line: #1E293B;
+  --ws-brand: #F59E0B;
+  --ws-focus: #F59E0B;
+  background: #020617;
+}
+
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link .bp-stat-icon {
+  background: rgb(245 158 11 / 0.16);
+  color: #FBBF24;
+  border-color: rgb(245 158 11 / 0.25);
+}
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(2) .bp-stat-icon {
+  background: rgb(56 189 248 / 0.16);
+  color: #38BDF8;
+  border-color: rgb(56 189 248 / 0.25);
+}
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(3) .bp-stat-icon {
+  background: rgb(245 158 11 / 0.16);
+  color: #F59E0B;
+}
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(4) .bp-stat-icon {
+  background: rgb(16 185 129 / 0.16);
+  color: #34D399;
+  border-color: rgb(16 185 129 / 0.25);
+}
+
+/* Ensure Tailwind utility surfaces & text stay crisp in Obsidian Dark Mode */
+html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) .bg-white {
+  background-color: var(--bp-card);
+  color: var(--bp-ink);
+}
+html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.bg-slate-50, .bg-slate-100, .bg-slate-50\/70, .bg-slate-50\/80) {
+  background-color: var(--bp-color-surface-muted);
+}
+html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.text-slate-950, .text-slate-900, .text-slate-800) {
+  color: var(--bp-ink);
+}
+html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400) {
+  color: var(--bp-muted);
+}
+html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.border-slate-200, .border-slate-300, .border) {
+  border-color: var(--bp-line);
+}
+html[data-bp-theme="obsidian"] .bp-ui .bp-dialog-header {
+  background: var(--bp-color-surface-container);
+}

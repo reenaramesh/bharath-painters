@@ -103,19 +103,19 @@
   .qp-pricing > .qp-table-region .qp-ordered-table .qp-item-actions button { flex:0 0 44px; }
   .qp-pricing > .qp-table-region .qp-ordered-table td:not(:last-child) { border-right:1px solid var(--bp-line); }
 }
-.qp-pricing-popup > header { padding:20px; background:var(--bp-color-info-surface); border-top:4px solid var(--bp-brand); }
-.qp-pricing-popup > header h2 { font-size:20px; font-weight:700; color:var(--bp-brand-dark); }
-.qp-pricing-popup > header p { font-size:14px; }
+.qp-pricing-popup > header { padding:16px 20px; background:var(--bp-card,#fff); border-bottom:2px solid var(--bp-brand,#ea580c); }
+.qp-pricing-popup > header h2 { font-size:20px; font-weight:750; color:var(--bp-ink,#0f172a); }
+.qp-pricing-popup > header p { font-size:13px; }
 .qp-item-editor { display:grid; gap:var(--bp-space-4); }
 .qp-editor-section { border:1px solid var(--bp-line); border-radius:var(--bp-radius-card); padding:var(--bp-space-4); background:var(--bp-color-surface); }
-.qp-editor-section h3 { margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--bp-line); color:var(--bp-brand-dark); font-size:16px; font-weight:700; }
+.qp-editor-section h3 { margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--bp-line); color:var(--bp-ink,#0f172a); font-size:16px; font-weight:750; }
 .qp-editor-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; }
 .qp-editor-details > div { min-width:0; }
 .qp-editor-details dt,.qp-editor-total dt { font-size:14px; color:var(--bp-muted); }
 .qp-editor-details dd { margin:4px 0 0; font-size:16px; font-weight:500; white-space:pre-wrap; overflow-wrap:anywhere; }
 .qp-editor-wide { grid-column:1/-1; }
 .qp-editor-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-.qp-editor-fields label { display:flex; flex-direction:column; gap:8px; font-size:14px; font-weight:600; }
+.qp-editor-fields label { display:flex; flex-direction:column; gap:8px; font-size:14px; font-weight:600; min-width:0; }
 .qp-item-editor :is(input,select) { width:100%; min-width:0; min-height:48px; padding:12px; border:1px solid var(--bp-line); border-radius:var(--bp-radius-control); background:var(--bp-color-surface); color:var(--bp-ink); font-size:16px; font-weight:400; }
 .qp-item-editor input:read-only,.qp-item-editor :disabled { background:var(--bp-color-surface-muted); }
 .qp-editor-fields small { color:var(--bp-muted); font-size:12px; font-weight:400; }
@@ -123,9 +123,10 @@
 .qp-editor-total { display:grid; gap:12px; margin:16px 0 0; }
 .qp-editor-total > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
 .qp-editor-total dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.qp-editor-total .qp-editor-net { padding:16px; border-radius:var(--bp-radius-control); background:var(--bp-color-info-surface); }
-.qp-editor-net dd { color:var(--bp-brand-dark); font-size:20px; }
+.qp-editor-total .qp-editor-net { padding:16px; border-radius:var(--bp-radius-control); background:#fff7ed; border:1px solid #fed7aa; }
+.qp-editor-net dd { color:#c2410c; font-size:20px; }
 @media(max-width:639px) {
+  .qp-editor-details { grid-template-columns:minmax(0,1fr); gap:12px; }
   .qp-editor-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .qp-editor-fields label:last-child { grid-column:1/-1; }
 }
@@ -147,3 +148,6 @@
 .qp-table-region table.qp-table :is(th,td) { border:0; }
 .qp-table-region table.qp-table tbody tr:nth-child(odd) { background:var(--bp-color-surface,#fff); }
 .qp-table-region table.qp-table tbody tr:nth-child(even) { background:color-mix(in srgb,var(--bp-brand,#176b9b) 6%,var(--bp-color-surface,#fff)); }
+.qp-table-region table.qp-table tbody tr.qp-heading-group-row th { background:#e8f3f8; color:#0d1736; padding:10px 12px; text-align:left; border-top:1px solid #cbdce6; border-bottom:1px solid #cbdce6; }
+.qp-heading-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; font-weight:700; }
+.qp-heading-banner small { color:#176b9b; font-size:13px; font-weight:700; }

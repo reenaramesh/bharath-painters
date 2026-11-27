@@ -16,6 +16,7 @@ import { resolveAppTheme } from "../utils/appTheme";
 import { hasCustomPresentationTheme, presentationRole, routePresentation } from "../config/routePresentation";
 import PremiumRouteFrame from "../components/premium/PremiumRouteFrame";
 import WorkspaceBreadcrumbs from "../components/premium/WorkspaceBreadcrumbs";
+import WorkspaceHubTabs from "../components/WorkspaceHubTabs";
 import "../pages/contractor-dashboard.css";
 import "../pages/customer-portal.css";
 
@@ -64,7 +65,7 @@ export default function DashboardLayout() {
       return next;
     });
   return (
-    <div data-ui-role={presentationRole(user?.role, employmentStatus)} data-module={routePresentation(pathname).module} data-ui-custom-theme={hasCustomPresentationTheme(appColors) || undefined} style={themedWorkspace ? appColors || undefined : undefined} className={`bp-ui minimia-shell bp-premium-app flex min-h-screen overflow-x-clip bg-[#f5f7fb] ${messagesPage ? "h-dvh overflow-y-hidden" : ""} ${themedWorkspace ? "contractor-shell" : ""} ${contractorWorkspace ? "bp-saas-pilot" : ""} ${premiumContractorDashboard ? "bp-contractor-mosaic" : ""} ${premiumContractorQuotationWorkspace ? "bp-contractor-quotation" : ""} ${user?.role === "PAINTER" ? "painter-shell" : ""} ${user?.role === "CUSTOMER" ? "customer-shell" : ""} ${user?.role === "ADMIN" ? "admin-shell" : ""}`}>
+    <div data-ui-role={presentationRole(user?.role, employmentStatus)} data-module={routePresentation(pathname).module} data-ui-custom-theme={hasCustomPresentationTheme(appColors) || undefined} style={themedWorkspace ? appColors || undefined : undefined} className={`bp-ui minimia-shell bp-premium-app flex min-h-screen overflow-x-clip bg-[var(--bp-canvas,#f8fafc)] ${messagesPage ? "h-dvh overflow-y-hidden" : ""} ${themedWorkspace ? "contractor-shell" : ""} ${contractorWorkspace ? "bp-saas-pilot" : ""} ${premiumContractorDashboard ? "bp-contractor-mosaic" : ""} ${premiumContractorQuotationWorkspace ? "bp-contractor-quotation" : ""} ${user?.role === "PAINTER" ? "painter-shell" : ""} ${user?.role === "CUSTOMER" ? "customer-shell" : ""} ${user?.role === "ADMIN" ? "admin-shell" : ""}`}>
       <ActivityTracking />
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -90,6 +91,7 @@ export default function DashboardLayout() {
 
         <main className={`bp-page-container w-full pb-28 pt-4 md:py-6 xl:py-8 ${messagesPage ? "flex min-h-0 flex-1 flex-col overflow-hidden !pb-24 md:!pb-6 xl:!pb-8" : ""}`}>
           <WorkspaceBreadcrumbs employmentStatus={employmentStatus} />
+          <WorkspaceHubTabs />
           <PremiumRouteFrame routeKey={pathname}>
           <RouteErrorBoundary resetKey={pathname}>
             <Suspense fallback={<div className="bp-state" role="status"><span className="bp-spinner" /><p>Loading page…</p></div>}>

@@ -7,6 +7,7 @@ import { customerAccountStatus } from '../../utils/customerActivation';
 import { stageLabel } from '../../utils/opportunityOptions';
 import { customerWhatsApp, pendingCustomerFollowups } from './customer-workflow';
 import CustomerProfileActivity, { customerProfileDate } from './CustomerProfileActivity';
+import ProjectJourneyStepper, { resolveProjectJourneyStage } from '../ProjectJourneyStepper';
 import './customer-profile.css';
 
 const TABS = [['overview', 'Overview'], ['properties', 'Properties'], ['quotations', 'Quotations'], ['activity', 'Activity']];
@@ -72,6 +73,14 @@ export default function CustomerProfileView({ customer, leads = [],
         <details ref={menu} className="customer-profile-more" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } }}><summary aria-label="More customer actions">More<MoreHorizontal size={17} aria-hidden="true" /></summary><div className="customer-profile-more-panel">{onEdit && <button type="button" onClick={() => action(onEdit)}><Pencil size={15} aria-hidden="true" />Edit details</button>}{customer.email && <a href={`mailto:${customer.email}`}><Mail size={15} aria-hidden="true" />Email</a>}{paymentHistory && <Link to={`${customerPath}/project-account`}><ReceiptText size={15} aria-hidden="true" />Payment history</Link>}{activation && <button type="button" disabled={activationBusy} onClick={() => action(onActivate)}>{activationBusy ? 'Preparing…' : 'Share activation link'}</button>}{canRequestConnection && customer.account_status !== 'DISABLED' && onRequestConnection && <button type="button" disabled={requestBusy} onClick={() => action(onRequestConnection)}>{requestBusy ? 'Sending request…' : 'Request connection'}</button>}</div></details>
       </div>
     </header>
+    <ProjectJourneyStepper
+      title="Customer project stage"
+      stage={resolveProjectJourneyStage({
+        connected: customer.connection_status === 'CONNECTED' || Boolean(canWork),
+        hasMeasurement: properties.length > 0,
+        quotationStatus: quotations[0]?.status,
+      })}
+    />
     {success && <p className="customer-profile-success" role="status">{success}</p>}
     {error && tab !== 'activity' && <div className="customer-profile-resource-error" role="alert"><p>{error}</p>{onRetry && <Button variant="secondary" onClick={onRetry}>Retry refresh</Button>}</div>}
     <div role="tablist" aria-label="Customer profile sections" className="customer-profile-tabs">{TABS.map(([name, label], index) => <button type="button" role="tab" key={name} id={`${id}-${name}-tab`} aria-controls={`${id}-${name}-panel`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} ref={element => { tabRefs.current[name] = element; }} onKeyDown={event => navigateTabs(event, index)} onClick={() => setTab(name)}>{label}</button>)}</div>

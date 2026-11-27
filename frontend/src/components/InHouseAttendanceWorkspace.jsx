@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
+import api from "../api/client";
 import InHouseEmployeeDetail from "../pages/InHouseEmployeeDetail";
 import { searchEmployees } from "../utils/employeeSearch.js";
 
@@ -15,6 +16,28 @@ export default function InHouseAttendanceWorkspace({ employees, loading = false 
   const selectedEmployee = activeEmployees.find(employee => String(employee.membership_id) === selectedId);
   const month = params.get("month") || currentMonth;
   const date = params.get("date") || "";
+  const [pendingQueue, setPendingQueue] = useState([]);
+  const [reviewingId, setReviewingId] = useState(null);
+
+  const loadPending = useCallback(() => {
+    api.get("/jobs/in-house-applicators/pending-attendance/")
+      .then(({ data }) => setPendingQueue(Array.isArray(data) ? data : []))
+      .catch(() => setPendingQueue([]));
+  }, []);
+
+  useEffect(() => {
+    loadPending();
+  }, [loadPending]);
+
+  async function reviewAttendance(row, decision) {
+    setReviewingId(row.id);
+    try {
+      await api.post(`/jobs/in-house-applicators/${row.membership_id}/attendance/${row.id}/review/`, { decision });
+      setPendingQueue((current) => current.filter((item) => item.id !== row.id));
+    } finally {
+      setReviewingId(null);
+    }
+  }
 
   function updateFilters(changes, { clearDate = false } = {}) {
     const next = new URLSearchParams(params);
@@ -45,6 +68,45 @@ export default function InHouseAttendanceWorkspace({ employees, loading = false 
       </div>
       <p className="mt-3 text-xs text-slate-500">A specific date takes priority over the month filter. Total present days count a half-day as 0.5.</p>
     </div>
+
+    {pendingQueue.length > 0 && (
+      <div className="border-b border-amber-200 bg-amber-50/70 p-4 sm:p-5" aria-label="Pending attendance approvals">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-amber-950">Pending attendance approvals ({pendingQueue.length})</h3>
+          <span className="text-xs text-amber-800">Approve check-ins to post daily wages</span>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {pendingQueue.map((row) => (
+            <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900">{row.employee_name}</p>
+                <p className="text-xs text-slate-500">{row.date} · {row.status}{row.quotation_number ? ` · ${row.quotation_number}` : ""}</p>
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  disabled={reviewingId === row.id}
+                  onClick={() => reviewAttendance(row, "APPROVED")}
+                  aria-label={`Approve attendance for ${row.employee_name}`}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  <Check size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={reviewingId === row.id}
+                  onClick={() => reviewAttendance(row, "REJECTED")}
+                  aria-label={`Reject attendance for ${row.employee_name}`}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-red-200 bg-white px-3 text-xs font-bold text-red-700 disabled:opacity-50"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
 
     <div className="overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-left" aria-label="Employee attendance totals">

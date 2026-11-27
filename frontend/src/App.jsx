@@ -38,6 +38,7 @@ const Properties = page("Properties");
 const PropertyDetail = page("PropertyDetail");
 const Quotations = page("Quotations");
 const QuotationBuilder = page("QuotationBuilder");
+const QuickQuotePad = page("QuickQuotePad");
 const QuotationDetail = page("QuotationDetail");
 const QuotationEdit = page("QuotationEdit");
 const Invoices = page("Invoices");
@@ -78,6 +79,7 @@ const Opportunities = page("Opportunities");
 const NewOpportunity = page("NewOpportunity");
 const OpportunityDetail = page("OpportunityDetail");
 const SiteVisits = page("SiteVisits");
+const LabourFeed = page("LabourFeed");
 const PainterSeeking = page("PainterSeeking");
 const PainterAssignments = page("PainterAssignments");
 const Jobs = page("Jobs");
@@ -256,6 +258,7 @@ function AppRoutes() {
             <Route path="/opportunities/new" element={<NewOpportunity />} />
             <Route path="/opportunities/:id" element={<OpportunityDetail />} />
             <Route path="/site-visits" element={<SiteVisits />} />
+            <Route path="/labour-feed" element={<LabourFeed />} />
             <Route path="/painter-seeking" element={<PainterSeeking />} />
             <Route path="/find-painter" element={<Navigate to="/applicator-bookings" replace />} />
             <Route
@@ -368,6 +371,14 @@ function AppRoutes() {
               element={
                 <VerifiedContractorRoute>
                   <Quotations />
+                </VerifiedContractorRoute>
+              }
+            />
+            <Route
+              path="/quotations/quick"
+              element={
+                <VerifiedContractorRoute>
+                  <QuickQuotePad />
                 </VerifiedContractorRoute>
               }
             />

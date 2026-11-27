@@ -9,6 +9,7 @@ import "./styles/contractor-saas-pilot.css";
 import "./styles/premium-system.css";
 import "./styles/premium-roles.css";
 import "./styles/premium-auth.css";
+import "./styles/swiss-obsidian-theme.css";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { LanguageProvider } from "./i18n/LanguageContext.jsx";
 import { installPopupInputProtection } from "./utils/popupInputProtection.js";
@@ -20,6 +21,14 @@ const popupLabels = {
 };
 const releasePopupProtection = installPopupInputProtection(document, window, {getLabels:()=>popupLabels});
 document.body.classList.add("bp-ui", "bp-premium-ui");
+try {
+  const savedTheme = localStorage.getItem("bp-theme-mode");
+  if (savedTheme === "obsidian" || savedTheme === "swiss") {
+    document.documentElement.dataset.bpTheme = savedTheme;
+  }
+} catch {
+  /* ignore storage failures */
+}
 if (import.meta.hot) import.meta.hot.dispose(releasePopupProtection);
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

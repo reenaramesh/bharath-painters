@@ -181,6 +181,7 @@ function quotationTone(status) {
 }
 
 function readableStatus(value) {
+  if (value === "CONVERTED") return "Confirmed Project";
   return String(value || "Status unavailable")
     .replaceAll("_", " ")
     .toLowerCase()

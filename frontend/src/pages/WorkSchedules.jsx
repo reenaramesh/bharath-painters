@@ -25,6 +25,7 @@ import ReopenWorkAction from "../components/ReopenWorkAction";
 import ScheduleQuotationReference from "../components/ScheduleQuotationReference";
 import ScheduleQuotationItems from "../components/ScheduleQuotationItems";
 import useDraftUnsavedChanges from "../hooks/useDraftUnsavedChanges.js";
+import ProjectJourneyStepper, { resolveProjectJourneyStage } from "../components/ProjectJourneyStepper";
 import { Button, EmptyState, ErrorState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
 import "./jobs-schedules.css";
 
@@ -71,6 +72,9 @@ export default function WorkSchedules() {
   });
   const [showForm, setShowForm] = useState(false);
   const [assigning, setAssigning] = useState(null);
+  const [paymentModal, setPaymentModal] = useState(null);
+  const [cancelModal, setCancelModal] = useState(null);
+  const [reworkModal, setReworkModal] = useState(null);
   const [selected, setSelected] = useState([]);
   const [expanded, setExpanded] = useState(null);
   const [progressFailure, setProgressFailure] = useState(null);
@@ -342,72 +346,50 @@ export default function WorkSchedules() {
     }
   }
   async function paymentAction(item, action) {
-    let payload = { action };
-    if (action === "REQUEST") {
-      const amount = window.prompt(
-        "Minimum advance amount to request:",
-        item.advance_amount || "",
-      );
-      if (!amount) return;
-      payload.amount = amount;
-    }
-    if (action === "SUBMIT") {
-      const mode = (
-        window.prompt("Payment mode: CASH, UPI, or ONLINE", "UPI") || ""
-      )
-        .trim()
-        .toUpperCase();
-      if (!mode) return;
-      const reference =
-        mode === "CASH"
-          ? ""
-          : window.prompt("Transaction reference / UTR:")?.trim();
-      if (mode !== "CASH" && !reference) return;
-      payload = {
-        action,
-        mode,
-        reference,
-        note: window.prompt("Payment note (optional):") || "",
-      };
-    }
-    if (action === "RECORD") {
-      const amount = window.prompt(
-        "Advance amount received:",
-        item.advance_amount || "",
-      );
-      if (!amount) return;
-      const mode = (
-        window.prompt("Payment mode: CASH, UPI, or ONLINE", "CASH") || ""
-      )
-        .trim()
-        .toUpperCase();
-      if (!["CASH", "UPI", "ONLINE"].includes(mode)) return;
-      const reference =
-        mode === "CASH"
-          ? ""
-          : window.prompt("Transaction reference / UTR:")?.trim();
-      if (mode !== "CASH" && !reference) return;
-      payload = {
-        action,
-        amount,
-        mode,
-        reference,
-        note: window.prompt("Payment note (optional):") || "",
-      };
-    }
-    if (
-      action === "CONFIRM" &&
-      !window.confirm("Confirm that the advance payment has been received?")
-    )
+    if (action === "CONFIRM") {
+      if (!await confirmAction({ question: "Confirm that the advance payment has been received?", detail: item.quotation_number })) return;
+      setSaving(true);
+      try {
+        await api.post(`/jobs/work-schedules/${item.id}/payment/`, { action });
+        await load();
+      } catch (err) {
+        setError(message(err, "Payment could not be updated."));
+      } finally {
+        setSaving(false);
+      }
       return;
-    if (
-      action === "RECORD" &&
-      !window.confirm("Record this payment as received and confirm it?")
-    )
+    }
+    setPaymentModal({
+      item,
+      action,
+      amount: String(item.advance_amount || ""),
+      mode: action === "RECORD" ? "CASH" : "UPI",
+      reference: "",
+      note: "",
+    });
+  }
+  async function submitPaymentModal(event) {
+    event.preventDefault();
+    if (!paymentModal) return;
+    const { item, action, amount, mode, reference, note } = paymentModal;
+    if ((action === "REQUEST" || action === "RECORD") && (!amount || Number(amount) <= 0)) {
+      setError("Enter a valid advance amount.");
       return;
+    }
+    if ((action === "SUBMIT" || action === "RECORD") && mode !== "CASH" && !reference.trim()) {
+      setError("Enter the transaction reference / UTR.");
+      return;
+    }
     setSaving(true);
+    setError("");
     try {
+      const payload = action === "REQUEST"
+        ? { action, amount }
+        : action === "SUBMIT"
+          ? { action, mode, reference: reference.trim(), note: note.trim() }
+          : { action, amount, mode, reference: reference.trim(), note: note.trim() };
       await api.post(`/jobs/work-schedules/${item.id}/payment/`, payload);
+      setPaymentModal(null);
       await load();
     } catch (err) {
       setError(message(err, "Payment could not be updated."));
@@ -433,13 +415,21 @@ export default function WorkSchedules() {
     }
   }
   async function cancelUnpaid(item) {
-    const reason = window
-      .prompt("Reason for cancelling this unpaid schedule:")
-      ?.trim();
-    if (!reason || !await confirmAction({ question: "Are you sure you want to cancel this schedule?", detail: item.quotation_number })) return;
+    setCancelModal({ item, reason: "" });
+  }
+  async function submitCancelModal(event) {
+    event.preventDefault();
+    if (!cancelModal) return;
+    const reason = cancelModal.reason.trim();
+    if (!reason) {
+      setError("Enter a reason for cancelling this unpaid schedule.");
+      return;
+    }
     setSaving(true);
+    setError("");
     try {
-      await api.post(`/jobs/work-schedules/${item.id}/cancel/`, { reason });
+      await api.post(`/jobs/work-schedules/${cancelModal.item.id}/cancel/`, { reason });
+      setCancelModal(null);
       await load();
     } catch (err) {
       setError(message(err, "Schedule could not be cancelled."));
@@ -450,11 +440,12 @@ export default function WorkSchedules() {
   async function updateProgress(item, action) {
     if (progressLock.current) return;
     if (
-      !window.confirm(
-        action === "START"
+      !await confirmAction({
+        question: action === "START"
           ? "Start this work and notify the customer?"
           : "Mark this work completed and notify the customer?",
-      )
+        detail: item.quotation_number,
+      })
     )
       return;
     progressLock.current = true;
@@ -470,6 +461,45 @@ export default function WorkSchedules() {
       setError(reason);
     } finally {
       progressLock.current = false;
+      setSaving(false);
+    }
+  }
+  async function customerSignoff(item, action) {
+    if (action === "REQUEST_REWORK") {
+      setReworkModal({ item, note: "" });
+      return;
+    }
+    if (!await confirmAction({ question: "Approve completed work? This lets the contractor issue the final invoice.", detail: item.quotation_number })) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await api.post(`/jobs/work-schedules/${item.id}/customer-signoff/`, { action: "APPROVE" });
+      setItems(current => current.map(row => row.id === item.id ? { ...row, ...response.data } : row));
+      await load();
+    } catch (err) {
+      setError(message(err, "Completion sign-off could not be saved."));
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function submitReworkModal(event) {
+    event.preventDefault();
+    if (!reworkModal) return;
+    const note = reworkModal.note.trim();
+    if (!note) {
+      setError("Describe the rework needed.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const response = await api.post(`/jobs/work-schedules/${reworkModal.item.id}/customer-signoff/`, { action: "REQUEST_REWORK", note });
+      setItems(current => current.map(row => row.id === reworkModal.item.id ? { ...row, ...response.data } : row));
+      setReworkModal(null);
+      await load();
+    } catch (err) {
+      setError(message(err, "Rework request could not be sent."));
+    } finally {
       setSaving(false);
     }
   }
@@ -628,13 +658,14 @@ export default function WorkSchedules() {
                   onReceipt={downloadAdvanceReceipt}
                   onCancel={cancelUnpaid}
                   onProgress={updateProgress}
+                  onCustomerSignoff={customerSignoff}
                   onWorkUpdated={updated=>{setItems(current=>current.map(row=>row.id===updated.id?{...row,...updated}:row));setFilter("ALL");void load();}}
                 />
               ))}
             </div>
           </div>
         ) : (
-          <EmptyState title="No schedules match this view"  />
+          <EmptyState title="No schedules match this view" description="Create a schedule from an accepted quotation or switch filters above." />
         )}
       </SectionCard>
       {showForm && (
@@ -661,6 +692,112 @@ export default function WorkSchedules() {
           onClose={() => setAssigning(null)}
           onSubmit={savePainters}
         />
+      )}
+      {paymentModal && (
+        <ContractorDialog
+          title={paymentModal.action === "REQUEST" ? "Request advance payment" : paymentModal.action === "SUBMIT" ? "Submit advance payment" : "Record advance received"}
+          size="sm"
+          onClose={() => setPaymentModal(null)}
+        >
+          <form onSubmit={submitPaymentModal} className="space-y-4">
+            {(paymentModal.action === "REQUEST" || paymentModal.action === "RECORD") && (
+              <label className="block text-sm font-semibold">
+                Advance amount (₹) *
+                <input
+                  required
+                  type="number"
+                  inputMode="decimal"
+                  min="1"
+                  step="0.01"
+                  value={paymentModal.amount}
+                  onChange={(e) => setPaymentModal((c) => ({ ...c, amount: e.target.value }))}
+                  className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+                />
+              </label>
+            )}
+            {(paymentModal.action === "SUBMIT" || paymentModal.action === "RECORD") && (
+              <>
+                <label className="block text-sm font-semibold">
+                  Payment mode *
+                  <select
+                    value={paymentModal.mode}
+                    onChange={(e) => setPaymentModal((c) => ({ ...c, mode: e.target.value }))}
+                    className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+                  >
+                    <option value="UPI">UPI</option>
+                    <option value="ONLINE">Online / Bank transfer</option>
+                    <option value="CASH">Cash</option>
+                  </select>
+                </label>
+                {paymentModal.mode !== "CASH" && (
+                  <label className="block text-sm font-semibold">
+                    Transaction reference / UTR *
+                    <input
+                      required
+                      value={paymentModal.reference}
+                      onChange={(e) => setPaymentModal((c) => ({ ...c, reference: e.target.value }))}
+                      className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+                    />
+                  </label>
+                )}
+                <label className="block text-sm font-semibold">
+                  Note (optional)
+                  <input
+                    value={paymentModal.note}
+                    onChange={(e) => setPaymentModal((c) => ({ ...c, note: e.target.value }))}
+                    className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+                  />
+                </label>
+              </>
+            )}
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button type="button" variant="secondary" onClick={() => setPaymentModal(null)}>Cancel</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Confirm"}</Button>
+            </div>
+          </form>
+        </ContractorDialog>
+      )}
+      {cancelModal && (
+        <ContractorDialog title="Cancel unpaid schedule" size="sm" onClose={() => setCancelModal(null)}>
+          <form onSubmit={submitCancelModal} className="space-y-4">
+            <label className="block text-sm font-semibold">
+              Reason for cancellation *
+              <textarea
+                required
+                rows={3}
+                value={cancelModal.reason}
+                onChange={(e) => setCancelModal((c) => ({ ...c, reason: e.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm bp-ui-control"
+                placeholder="Explain why this schedule is being cancelled..."
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button type="button" variant="secondary" onClick={() => setCancelModal(null)}>Keep schedule</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Cancelling..." : "Cancel schedule"}</Button>
+            </div>
+          </form>
+        </ContractorDialog>
+      )}
+      {reworkModal && (
+        <ContractorDialog title="Request rework" size="sm" onClose={() => setReworkModal(null)}>
+          <form onSubmit={submitReworkModal} className="space-y-4">
+            <label className="block text-sm font-semibold">
+              Describe the rework needed *
+              <textarea
+                required
+                rows={3}
+                value={reworkModal.note}
+                onChange={(e) => setReworkModal((c) => ({ ...c, note: e.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm bp-ui-control"
+                placeholder="Which rooms or surfaces need touch-up or rework?"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button type="button" variant="secondary" onClick={() => setReworkModal(null)}>Cancel</Button>
+              <Button type="submit" disabled={saving}>{saving ? "Sending..." : "Send rework request"}</Button>
+            </div>
+          </form>
+        </ContractorDialog>
       )}
     </div>
   );
@@ -729,26 +866,37 @@ function ProjectRow({
     <article className={`schedule-record schedule-record-${item.status.toLowerCase()} bg-white ${role === "CUSTOMER" ? "customer-schedule-record" : ""}`}>
       <div className="schedule-summary-grid schedule-summary-row">
         <div className="min-w-0">
-          <h2 className="font-bold text-slate-950 bp-ui-section-heading">{detailMode ? item.quotation_number : <Link to={`/work-schedules/${item.id}`} title="Open work schedule" className="inline-flex min-h-11 items-center text-indigo-700 underline underline-offset-4">{item.quotation_number}</Link>}</h2>
+          <h2 className="font-bold text-slate-950 bp-ui-section-heading">{detailMode ? item.quotation_number : <Link to={`/work-schedules/${item.id}`} title="Open work schedule" className="inline-flex min-h-11 items-center text-[#EA580C] underline underline-offset-4">{item.quotation_number}</Link>}</h2>
           <ScheduleQuotationReference key={`${accountId}:${item.quotation}`} quotationId={item.quotation} quotationNumber={item.quotation_number} role={role} />
           <p className="mt-1 text-sm font-semibold text-slate-700">{role === "CUSTOMER" ? item.property : item.customer}</p>
           <p className="mt-0.5 text-xs text-slate-500">{role === "CUSTOMER" ? `With ${item.contractor}` : item.property}</p>
         </div>
         <div><p className="schedule-mobile-label">Work dates</p><p className="text-sm font-semibold">{formatDate(item.start_date)}</p><p className="mt-1 text-xs text-slate-500">to {formatDate(item.end_date)}</p></div>
-        <div className="flex flex-wrap items-start gap-2"><Status value={item.status} />{item.scheduling_mode === "CONTRACTOR" && <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">Contractor-authorized</span>}</div>
+        <div className="flex flex-wrap items-start gap-2"><Status value={item.status} />{item.scheduling_mode === "CONTRACTOR" && <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-[#C2410C]">Direct schedule</span>}</div>
         <div className="schedule-painters">
           <p className="schedule-mobile-label">{role === "CUSTOMER" ? "Work team" : "Assigned painters"}</p>
           {item.painters.length ? <ul className="space-y-1">{item.painters.map(painter => <li key={painter.assignment_id || painter.id} className="flex flex-wrap items-center gap-1 text-sm"><span className="font-semibold text-slate-800">{painter.name}</span><span className="text-xs text-slate-500">{label(painter.status || "ASSIGNED")}</span></li>)}</ul> : <p className="text-sm text-slate-500">No painters assigned</p>}
-          {role === "CONTRACTOR" && item.status === "CONFIRMED" && <button type="button" onClick={() => onAssign(item)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700 bp-ui-action"><Paintbrush className="h-4 w-4" aria-hidden="true" />Manage painters</button>}
+          {role === "CONTRACTOR" && ["CONFIRMED", "IN_PROGRESS"].includes(item.status) && <button type="button" onClick={() => onAssign(item)} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#EA580C] bp-ui-action"><Paintbrush className="h-4 w-4" aria-hidden="true" />Manage painters</button>}
         </div>
-        {!detailMode && <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={`schedule-details-${item.id}`} className="schedule-details-toggle inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border px-3 text-sm font-semibold text-indigo-700 bp-ui-action">{expanded ? "Hide details" : "View details"}{expanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}</button>}
+        {!detailMode && <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={`schedule-details-${item.id}`} className="schedule-details-toggle inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border px-3 text-sm font-semibold text-[#EA580C] bp-ui-action">{expanded ? "Hide details" : "View details"}{expanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}</button>}
       </div>
       {expanded && (
         <div id={`schedule-details-${item.id}`} className="schedule-detail-cards">
+          <ProjectJourneyStepper
+            className="sm:col-span-full"
+            title="Work milestone"
+            stage={resolveProjectJourneyStage({
+              connected: true,
+              hasMeasurement: true,
+              quotationStatus: "ACCEPTED",
+              scheduleStatus: item.status,
+              completionStatus: item.completion_status,
+            })}
+          />
           <Detail title="Schedule details">
-            {item.scheduling_mode === "CONTRACTOR" && <p className="font-semibold text-blue-700">Contractor-authorized dates — portal approval not required.</p>}
+            {item.scheduling_mode === "CONTRACTOR" && <p className="font-semibold text-[#C2410C]">Direct schedule (agreed offline) — ready for work without extra customer sign-off.</p>}
             <p>
-              {role === "CUSTOMER" ? "You" : "Customer"}: <b>{item.customer_accepted ? "Accepted" : item.scheduling_mode === "CONTRACTOR" ? "Not approved in portal" : "Pending"}</b>
+              {role === "CUSTOMER" ? "You" : "Customer"}: <b>{item.customer_accepted ? "Accepted" : item.scheduling_mode === "CONTRACTOR" ? "Agreed offline" : "Pending"}</b>
             </p>
             <p>
               Contractor:{" "}
@@ -789,6 +937,32 @@ function ProjectRow({
           <Detail title="Work progress">
             {item.rework_history?.length>0 && <details className="qsc-rework-history"><summary>Rework notes ({item.rework_history.length})</summary>{item.rework_history.map(row=><div key={row.id}><p>{row.note}</p><small>{new Date(row.created_at).toLocaleString('en-IN')}</small></div>)}</details>}
             <div className="flex flex-wrap gap-2">{nextAction}</div>
+            {role === "CUSTOMER" && item.status === "COMPLETED" && item.customer_signoff_status !== "APPROVED" && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p className="w-full text-xs font-semibold text-amber-900">
+                  Contractor marked this work completed. Please inspect and approve or request rework.
+                </p>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onCustomerSignoff?.(item, "APPROVE")}
+                  className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50 bp-ui-action"
+                >
+                  Approve completion
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onCustomerSignoff?.(item, "REQUEST_REWORK")}
+                  className="min-h-11 rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 disabled:opacity-50 bp-ui-action"
+                >
+                  Request rework
+                </button>
+              </div>
+            )}
+            {item.customer_signoff_status === "APPROVED" && (
+              <p className="mt-2 text-xs font-semibold text-emerald-700">Customer approved completion.</p>
+            )}
             {progressError && <p role="alert" className="schedule-progress-error">{progressError}</p>}
             {item.work_started_at && (
               <p className="text-slate-500">
@@ -904,7 +1078,7 @@ function ScheduleForm({
   );
 }
 function ScheduleModal({ children, onClose, error }) {
-  return <ContractorDialog title="Schedule work dates" description="Request portal approval or authorize the dates yourself." icon={CalendarDays} onClose={onClose}>
+  return <ContractorDialog title="Schedule work dates" description="Choose approved dates with your customer or set fast-track dates agreed offline." icon={CalendarDays} onClose={onClose}>
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {children}
   </ContractorDialog>;
@@ -927,7 +1101,7 @@ function PainterModal({
     );
   }
   return (
-    <ContractorDialog title="Assign verified Paint Applicators" description={`Select applicators for ${item.start_date} to ${item.end_date}. Payment and wages are handled separately.`} icon={Paintbrush} size="md" onClose={onClose}>
+    <ContractorDialog title="Assign painters" description={`Select verified painters for ${item.start_date} to ${item.end_date}. Wages are tracked separately.`} icon={Paintbrush} size="md" onClose={onClose}>
       <form onSubmit={onSubmit}>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="mt-5 max-h-[55vh] space-y-2 overflow-y-auto">
@@ -958,7 +1132,7 @@ function PainterModal({
           disabled={saving || selected.length === 0}
           className="mt-5 w-full rounded-xl bg-slate-950 py-3 font-semibold text-white disabled:opacity-40 bp-ui-action"
         >
-          Assign Paint Applicators
+          Assign painters
         </button>
       </form>
     </ContractorDialog>

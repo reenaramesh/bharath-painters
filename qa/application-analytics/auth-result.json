@@ -1,0 +1,12 @@
+{
+  "jwt_refresh_preserved_event_ids": true,
+  "logout_tail_ingested": true,
+  "ingestion_statuses": [
+    401,
+    201,
+    201
+  ],
+  "refresh_statuses": [
+    200
+  ]
+}

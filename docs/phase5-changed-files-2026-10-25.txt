@@ -1,0 +1,47 @@
+Phase 5 exact source/config/test/document manifest (33 files).
+Relative to the Phase 4 working-tree baseline, not relative to Git HEAD.
+Some files already contained prior uncommitted changes; those were preserved.
+This is not a deployable Git diff of the entire dirty working tree.
+
+backend/.env.example
+backend/requirements.txt
+backend/config/settings.py
+backend/accounts/auth_infrastructure.py
+backend/accounts/auth_email_security.py
+backend/accounts/checks.py
+backend/accounts/email_setup.py
+backend/accounts/models.py
+backend/accounts/views.py
+backend/accounts/recovery_queue.py
+backend/accounts/management/commands/check_auth_infrastructure.py
+backend/accounts/management/commands/process_auth_emails.py
+backend/accounts/migrations/0039_password_recovery_request.py
+backend/accounts/test_production_infrastructure.py
+backend/accounts/test_queued_recovery.py
+backend/accounts/test_auth_concurrency.py
+backend/accounts/test_auth_email_workflows.py
+backend/qa/auth_email_tests.py
+backend/qa/auth_deployment_checks.py
+backend/qa/auth_postgres_tests.py
+backend/qa/auth_email_browser_server.py
+backend/build.sh
+backend/start.sh
+frontend/.env.example
+frontend/vercel.json
+frontend/vite.config.js
+frontend/src/utils/productionEnvironment.js
+frontend/src/utils/productionEnvironment.test.mjs
+frontend/qa_auth_real_api_check.py
+docs/plans/2026-10-25-phase5-auth-infrastructure.md
+docs/phase5-production-environment-and-deployment-2026-10-25.md
+docs/phase5-production-infrastructure-readiness-2026-10-25.md
+docs/phase5-changed-files-2026-10-25.txt
+
+Generated local evidence (not release source):
+- output/phase5-* : test/check/lint/build/browser logs, including expected failing regressions before fixes.
+- backend/.qa-temp/phase5-pg-* : disposable PostgreSQL clusters, migration logs and private test fixtures; clusters stopped.
+- backend/.email-output/phase5-audit-2026-10-25/ : eight fake-recipient file-backend emails; no real delivery.
+- frontend/dist/ : rebuilt frontend bundle; fake server-only credential canary absent.
+
+No production environment file, hosting dashboard, existing database, user password,
+role, live email configuration, Git commit, remote branch or deployment was changed.

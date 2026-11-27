@@ -838,7 +838,7 @@ def _quotation_display_sections(quotation, context, s, included_sections, palett
     return story
 
 
-def build_quotation_pdf(quotation, included_sections=None):
+def build_quotation_pdf(quotation, included_sections=None, group_by=None):
     buffer = BytesIO()
     included_sections = (
         QUOTATION_PDF_DEFAULT_SECTION_KEYS
@@ -880,44 +880,108 @@ def build_quotation_pdf(quotation, included_sections=None):
         story += [Spacer(1, 2*mm), info_cards, Spacer(1, 10)]
     headers = ["Service / Product Category", "Room / Area & Surface", "Description", "Brand / Product", "Coats", "Sqft", "Rate", "Total"]
     header_style = ParagraphStyle("bp-quotation-item-heading", fontName=fonts[1], fontSize=6.2, leading=7.8, textColor=palette["on_dark"])
+    group_heading_style = ParagraphStyle("bp-quotation-group-heading", fontName=fonts[1], fontSize=7.4, leading=9.2, textColor=BLUE_DARK)
+    subtotal_label_style = ParagraphStyle("bp-quotation-subtotal-label", fontName=fonts[1], fontSize=7.0, leading=8.5, textColor=palette["text"])
+    subtotal_amount_style = ParagraphStyle("bp-quotation-subtotal-amount", fontName=fonts[1], fontSize=7.2, leading=8.8, textColor=palette["text"], alignment=TA_RIGHT)
     rows = [[Paragraph(_text(label), header_style) for label in headers]]
     table_body_style = ParagraphStyle("bp-quotation-table-body", parent=s["body"], fontSize=7, leading=8.5, spaceAfter=0)
     numeric_cell = ParagraphStyle("bp-quotation-number", parent=table_body_style, alignment=TA_RIGHT)
     def surface_label(value):
         return value[6:] if value.startswith("OTHER:") else {"WALL":"Walls", "CEILING":"Ceiling", "DOOR":"Door", "WINDOW":"Window", "OTHER":"Other surface"}.get(value, value.replace("_", " "))
-    for item in quotation.items.select_related("room", "service_category", "service_type", "paint_type", "paint_brand", "unit").all():
+    from .heading_classifier import heading_sort_key
+    from .pricing import applied_inspection_credit, cost_split_breakdown, is_item_included
+    effective_group_by = str(group_by or getattr(quotation, "group_by_mode", None) or "TRADE").strip().upper()
+    if effective_group_by not in ("TRADE", "AREA"):
+        effective_group_by = "TRADE"
+    all_items = list(quotation.items.select_related("room", "service_category", "service_type", "paint_type", "paint_brand", "unit").all())
+    grouped_rows = {}
+    for item in all_items:
         details = item.specification_details or {}
         category = item.service_category_name_snapshot or item.custom_service_category or (item.service_category.name if item.service_category else "")
         service = item.service_name_snapshot or item.custom_service_type or (item.service_type.name if item.service_type else "")
+        trade_heading = (category or service or details.get("single_line_heading") or "Basic Repair").strip()
         room_names = list(dict.fromkeys(entry.get("room_name") for entry in details.get("contributions", []) if entry.get("room_name") and float(entry.get("quantity", 0)) > 0))
         room = ", ".join(room_names) or quotation_room_area_label(item)
+        area_heading = (getattr(item, "area_tag", "") or details.get("area_tag") or room or "General").strip()
+        heading = area_heading if effective_group_by == "AREA" else trade_heading
         surfaces = details.get("surfaces") or [details.get("surface") or ""]
         surface = " + ".join(surface_label(value) for value in surfaces if value)
         product = item.product_type_name_snapshot or item.custom_product_type or (item.paint_type.name if item.paint_type else "")
         brand = item.brand_name_snapshot or item.custom_brand or (item.paint_brand.name if item.paint_brand else "")
-        description = details.get("base_description", item.description)
+        description = details.get("base_description", item.description) or "-"
+        badges = []
+        active = is_item_included(item)
+        if getattr(item, "is_optional", False):
+            badges.append("[Optional]" if active else "[Optional - Excluded]")
+        paid_by = str(getattr(item, "paid_by", "OWNER") or "OWNER").upper()
+        if paid_by == "TENANT":
+            badges.append("[Tenant]")
+        elif paid_by == "SHARED":
+            badges.append("[50/50 Split]")
+        if badges:
+            description = f"{description} {' '.join(badges)}"
         coats = str(item.coats or 1)
         total = item.amount
         if quotation.discount_mode in ("LINE", "BOTH") and "discount" in included_sections:
             from .discounts import line_discount
             total -= line_discount(item)
-        values = [category or service or "-", _joined([room, surface], " / ") or "-", description or "-", _joined([brand, product], " / ") or "-", coats, _indian_number(item.quantity, 2), _indian_number(item.rate, 2), _indian_number(total, 2)]
-        rows.append([Paragraph(_text(value), table_body_style if index < 4 else numeric_cell) for index, value in enumerate(values)])
+        total_dec = Decimal(str(total or 0))
+        displayed_total = _indian_number(total, 2) if active else f"({_indian_number(total, 2)})"
+        col_one = trade_heading if effective_group_by == "AREA" else heading
+        values = [col_one, _joined([area_heading if effective_group_by == "TRADE" else room, surface], " / ") or "-", description, _joined([brand, product], " / ") or "-", coats, _indian_number(item.quantity, 2), _indian_number(item.rate, 2), displayed_total]
+        grouped_rows.setdefault(heading, []).append((values, total_dec if active else Decimal("0.00")))
+
+    extra_table_styles = []
+    ordered_headings = (
+        sorted(grouped_rows, key=heading_sort_key)
+        if effective_group_by == "TRADE"
+        else sorted(grouped_rows, key=lambda key: (key.lower() == "general", key.lower()))
+    )
+    for heading in ordered_headings:
+        entries = grouped_rows[heading]
+        heading_row_idx = len(rows)
+        rows.append([Paragraph(_text(heading.upper()), group_heading_style), "", "", "", "", "", "", ""])
+        extra_table_styles.extend([
+            ("SPAN", (0, heading_row_idx), (-1, heading_row_idx)),
+            ("BACKGROUND", (0, heading_row_idx), (-1, heading_row_idx), BLUE_PALE),
+            ("TOPPADDING", (0, heading_row_idx), (-1, heading_row_idx), 4),
+            ("BOTTOMPADDING", (0, heading_row_idx), (-1, heading_row_idx), 4),
+        ])
+        section_total = Decimal("0.00")
+        for values, row_total in entries:
+            section_total += row_total
+            rows.append([Paragraph(_text(value), table_body_style if index < 4 else numeric_cell) for index, value in enumerate(values)])
+        subtotal_row_idx = len(rows)
+        item_label = "item" if len(entries) == 1 else "items"
+        rows.append([
+            Paragraph(_text(f"{heading} Subtotal ({len(entries)} {item_label})"), subtotal_label_style),
+            "", "", "", "", "", "",
+            Paragraph(_text(_indian_number(section_total, 2)), subtotal_amount_style),
+        ])
+        extra_table_styles.extend([
+            ("SPAN", (0, subtotal_row_idx), (-2, subtotal_row_idx)),
+            ("BACKGROUND", (0, subtotal_row_idx), (-1, subtotal_row_idx), PANEL),
+            ("TOPPADDING", (0, subtotal_row_idx), (-1, subtotal_row_idx), 4),
+            ("BOTTOMPADDING", (0, subtotal_row_idx), (-1, subtotal_row_idx), 4),
+        ])
     quotation_table = _data_table(rows, [26*mm, 32*mm, 38*mm, 32*mm, 8*mm, 12*mm, 14*mm, 18*mm], numeric_from=4, font_size=7, emphasis_columns=[], corner_radii=[8]*4, header_color=palette["dark"], fonts=fonts, body_text_color=palette["text"])
     quotation_table.setStyle(TableStyle([
         ("TEXTCOLOR", (0, 0), (-1, 0), palette["on_dark"]),
         ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
         ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        *extra_table_styles,
     ]))
     if "quotation_items" in included_sections:
         story.append(quotation_table)
+    credit_applied = applied_inspection_credit(all_items, quotation)
+    split = cost_split_breakdown(all_items, quotation)
     totals = []
     if "subtotal" in included_sections:
         totals.append(["Subtotal", money(quotation.subtotal, 2)])
     if "discount" in included_sections and quotation.discount:
         if quotation.discount_mode == "BOTH":
             from .pricing import discount_breakdown
-            _, line_total, overall_total = discount_breakdown(quotation.items.all(), quotation)
+            _, line_total, overall_total = discount_breakdown(all_items, quotation)
             totals.append(["Line discounts", f"- {money(line_total, 2)}"])
             totals.append(["Overall discount", f"- {money(overall_total, 2)}"])
         elif quotation.discount_mode == "LINE":
@@ -926,17 +990,24 @@ def build_quotation_pdf(quotation, included_sections=None):
             totals.append(["Overall discount", f"- {money(quotation.discount, 2)}"])
         else:
             totals.append(["Discount", f"- {money(quotation.discount, 2)}"])
+    if credit_applied > 0:
+        totals.append(["Inspection Fee Credit", f"- {money(credit_applied, 2)}"])
     if "gst" in included_sections and quotation.gst_amount:
         totals.append([f"GST ({_indian_number(quotation.gst_percentage, 2).rstrip('0').rstrip('.')}%)", money(quotation.gst_amount, 2)])
+    grand_total_row_idx = None
     if "grand_total" in included_sections:
+        grand_total_row_idx = len(totals)
         totals.append(["QUOTATION TOTAL", money(quotation.grand_total, 2)])
+    if "grand_total" in included_sections and split["has_cost_split"]:
+        totals.append(["Owner Share", money(split["owner_total"], 2)])
+        totals.append(["Tenant Deduction", money(split["tenant_total"], 2)])
     total_table = None
     if totals:
         total_table = Table(totals, colWidths=[42*mm, 35*mm], hAlign="RIGHT", cornerRadii=[8]*4)
         total_styles = [("GRID", (0, 0), (-1, -1), .45, LINE), ("BACKGROUND", (0, 0), (0, -1), PANEL), ("FONTNAME", (0, 0), (-1, -1), fonts[1]), ("ALIGN", (0, 0), (-1, -1), "RIGHT"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]
         total_styles.append(("TEXTCOLOR", (0, 0), (-1, -1), palette["text"]))
-        if "grand_total" in included_sections:
-            total_styles += [("BACKGROUND", (0, -1), (-1, -1), palette["dark"]), ("TEXTCOLOR", (0, -1), (-1, -1), palette["on_dark"]), ("FONTSIZE", (0, -1), (-1, -1), 9.2)]
+        if grand_total_row_idx is not None:
+            total_styles += [("BACKGROUND", (0, grand_total_row_idx), (-1, grand_total_row_idx), palette["dark"]), ("TEXTCOLOR", (0, grand_total_row_idx), (-1, grand_total_row_idx), palette["on_dark"]), ("FONTSIZE", (0, grand_total_row_idx), (-1, grand_total_row_idx), 9.2)]
         total_table.setStyle(TableStyle(total_styles))
     whole_rupees = int(quotation.grand_total)
     paise = int((quotation.grand_total - whole_rupees) * 100)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Share2, X } from "lucide-react";
 
-export default function ShareAppButton({ shortcut = false, collapsed = false, sidebar = false }) {
+export default function ShareAppButton({ shortcut = false, collapsed = false, sidebar = false, compact = false }) {
   const [message, setMessage] = useState("");
   const dialogRef = useRef(null);
   useEffect(() => {
@@ -38,8 +38,8 @@ export default function ShareAppButton({ shortcut = false, collapsed = false, si
   }
 
   return <>
-    <button type="button" onClick={shareApp} title="Share App" aria-label="Share App" className={(sidebar ? `ws-nav-link ${collapsed ? "ws-nav-icon" : ""}` : shortcut ? "bp-dashboard-shortcut" : "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-indigo-700 hover:bg-indigo-50") + " bp-ui-action"}>
-      {shortcut ? <><span className="bp-shortcut-icon"><Share2 aria-hidden="true" strokeWidth={1.8} /></span><span className="bp-shortcut-label">Share App</span></> : <><Share2 className="h-5 w-5 shrink-0" /><span className={sidebar ? collapsed ? "ws-nav-tooltip" : "ws-nav-label" : collapsed ? "lg:hidden" : ""}>Share App</span></>}
+    <button type="button" onClick={shareApp} title="Share App" aria-label="Share App" className={(sidebar ? `ws-nav-link ${collapsed || compact ? "ws-nav-icon" : ""}` : shortcut ? "bp-dashboard-shortcut" : "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-indigo-700 hover:bg-indigo-50") + " bp-ui-action"}>
+      {shortcut ? <><span className="bp-shortcut-icon"><Share2 aria-hidden="true" strokeWidth={1.8} /></span><span className="bp-shortcut-label">Share App</span></> : <><Share2 className="h-5 w-5 shrink-0" /><span className={sidebar ? (collapsed ? "ws-nav-tooltip" : compact ? "sr-only" : "ws-nav-label") : collapsed ? "lg:hidden" : ""}>Share App</span></>}
     </button>
     {message && createPortal(<div ref={dialogRef} data-share-app-dialog className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-label="Share Bharath Apps">
       <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl">

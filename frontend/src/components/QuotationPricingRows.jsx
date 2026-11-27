@@ -1,16 +1,21 @@
 import QuotationDocumentItems from "./QuotationDocumentItems.jsx";
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import useMobileView from '../hooks/useMobileView';
 import { QuotationLineItemPopup } from './QuotationLineItemPopup';
+import QuotationGroupingToggle from './QuotationGroupingToggle.jsx';
 import { quotationTotals } from '../utils/quotationPricing.js';
 import { quotationLineKey, quotationServiceDetails } from '../utils/quotationServiceDetails.js';
+import { groupQuotationItems } from '../utils/quotationHeadingGroups.js';
 import './quotation-pricing-rows.css';
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(value);
 const descriptionFor = item => item.specification_details?.base_description ?? item.description ?? item.specification_details?.name ?? '—';
 
 export default function QuotationPricingRows({ items, form, units, masters = {}, onChange, onEdit, onDelete, popupOnly = false, canEdit = true }) {
+  const [groupBy, setGroupBy] = useState(
+    String(form?.group_by_mode || 'trade').toLowerCase() === 'area' ? 'area' : 'trade',
+  );
   const totals = quotationTotals(items, form);
   const lineMode = ['LINE', 'BOTH'].includes(form.discount_mode);
   const mobile = useMobileView();
@@ -29,7 +34,7 @@ export default function QuotationPricingRows({ items, form, units, masters = {},
       ].map(([label,value])=><div key={label} className={label === 'Description' ? 'qp-editor-wide' : ''}><dt>{label}</dt><dd>{value == null || value === '' ? 'Not specified' : value}</dd></div>)}</dl></section>
       <section className="qp-editor-section"><h3>Quantity &amp; rate</h3><div className="qp-editor-fields">
         <label>Quantity<input className="bp-ui-control" aria-label={`Line ${index+1} quantity`} disabled={!canEdit} readOnly={quantityLocked} inputMode="decimal" type="number" min="0.01" step="0.01" value={item.quantity ?? ''} placeholder="Enter quantity" onChange={event=>onChange(item,'quantity',event.target.value)} /></label>
-        <label>MOU<select className="bp-ui-control" aria-label={`Line ${index+1} unit`} disabled={!canEdit} value={item.unit || ''} onChange={event=>onChange(item,'unit',event.target.value)}><option value="">{item.custom_unit || 'Select unit'}</option>{item.unit && !units.some(unit=>String(unit.id)===String(item.unit)) && <option value={item.unit}>{item.unit_name || 'Saved unit'}</option>}{units.map(unit=><option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label>
+        <label>Unit<input className="bp-ui-control cursor-default bg-slate-50 font-semibold text-slate-700" aria-label={`Line ${index+1} unit`} readOnly value="Sq.ft" /></label>
         <label>Rate<input className="bp-ui-control" aria-label={`Line ${index+1} rate`} disabled={!canEdit} type="number" inputMode="decimal" min="0" step="0.01" value={item.rate ?? ''} placeholder="Enter rate" onChange={event=>onChange(item,'rate',event.target.value)} /></label>
       </div></section>
       <section className="qp-editor-section"><h3>Discount &amp; amount</h3><div className="qp-editor-discount"><span>Line discount</span>{renderDiscount(item,index)}</div><dl className="qp-editor-total"><div><dt>Gross amount</dt><dd>{money(line.amount)}</dd></div><div><dt>Discount</dt><dd>{money(line.discount)}</dd></div><div className="qp-editor-net"><dt>Net amount</dt><dd>{money(line.net)}</dd></div></dl></section>
@@ -61,11 +66,7 @@ export default function QuotationPricingRows({ items, form, units, masters = {},
           <td className="qp-description" data-label="Service / Product details"><p><strong>{values.product || values.service || 'Type not specified'}</strong> | {values.description || item.specification_details?.name || 'Description not specified'}</p><small>Brand: {values.brand || 'Not specified'} | No. of coats: {values.coats ?? 'Not specified'}{item.specification_details?.primer_coats != null && ` / Primer: ${item.specification_details.primer_coats}`}</small></td>
           {editable ? <>
           <td data-label="Qty"><input className="bp-ui-control" disabled={!canEdit} inputMode="decimal" placeholder="Enter quantity" aria-label={`Line ${index + 1} quantity`} type="number" min="0.01" step="0.01" value={item.quantity ?? ''} readOnly={Boolean(item.calculation_method && item.calculation_method !== 'MANUAL') || Boolean(item.specification_details?.kind && item.specification_details.kind !== 'service') || Boolean(item.field_id && item.specification_details?.kind !== 'service')} onChange={event => onChange(item, 'quantity', event.target.value)} /></td>
-          <td data-label="Unit"><select className="bp-ui-control" disabled={!canEdit} aria-label={`Line ${index + 1} unit`} value={item.unit || ''} onChange={event => onChange(item, 'unit', event.target.value)}>
-            <option value="">{item.custom_unit || 'Select unit'}</option>
-            {item.unit && !units.some(unit => String(unit.id) === String(item.unit)) && <option value={item.unit}>{item.unit_name || 'Saved unit'}</option>}
-            {units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-          </select></td>
+          <td data-label="Unit"><span className="inline-flex min-h-[44px] w-full items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-sm font-semibold text-slate-700">Sq.ft</span></td>
           <td data-label="Rate"><input className="bp-ui-control" disabled={!canEdit} placeholder="Enter rate in ₹" inputMode="decimal" aria-label={`Line ${index + 1} rate`} type="number" min="0" step="0.01" value={item.rate ?? ''} onChange={event => onChange(item, 'rate', event.target.value)} /></td>
           <td data-label="Gross"><output>{money(totals.lines[index].amount)}</output></td>
           <td className="qp-discount-cell" data-label="%/₹ · Discount"><div className="qp-discount">
@@ -86,15 +87,22 @@ export default function QuotationPricingRows({ items, form, units, masters = {},
           </div></td>
         </tr>;
   };
-  const renderTable = (entries, editable = true) => <div className="qp-table-region" role="region" aria-label="Quotation item details and pricing" tabIndex={0}><table className={`qp-table qp-complete-table${popupOnly ? '' : ' qp-ordered-table'}`} aria-label="Quotation work-item pricing" data-mobile-table="keep">
-    <colgroup>{(popupOnly ? [10,11,20,7,5,8,10,13,10,6] : [14,15,15,13,6,8,8,12,9]).map((width,index)=><col key={index} style={{width:`${width}%`}} />)}</colgroup>
-    <thead><tr>{(popupOnly ? ['Service / Product Category','Room / Area & Surface','Service / Product details','Quantity','MOU','Rate','Amount','Discount','Net','Actions'] : ['Service / Product Category','Room / Area & Surface','Description','Brand / Product','Coats','Sqft','Rate','Total','Actions']).map(label=><th key={label} scope="col" data-no-sort="true">{label}</th>)}</tr></thead>
-    <tbody>{entries.map(({ item, index }) => popupOnly ? renderRow(item, index, editable) : renderEditableRow(item,index))}</tbody>
-  </table></div>;
+  const columnCount = popupOnly ? 10 : 9;
+  const renderTable = (entries, editable = true) => {
+    const grouped = groupQuotationItems(entries.map((entry) => entry.item), masters, form, groupBy);
+    return <div className="qp-table-region" role="region" aria-label="Quotation item details and pricing" tabIndex={0}><table className={`qp-table qp-complete-table${popupOnly ? '' : ' qp-ordered-table'}`} aria-label="Quotation work-item pricing" data-mobile-table="keep">
+      <colgroup>{(popupOnly ? [10,11,20,7,5,8,10,13,10,6] : [14,15,15,13,6,8,8,12,9]).map((width,index)=><col key={index} style={{width:`${width}%`}} />)}</colgroup>
+      <thead><tr>{(popupOnly ? ['Service / Product Category','Room / Area & Surface','Service / Product details','Quantity','MOU','Rate','Amount','Discount','Net','Actions'] : ['Service / Product Category','Room / Area & Surface','Description','Brand / Product','Coats','Sqft','Rate','Total','Actions']).map(label=><th key={label} scope="col" data-no-sort="true">{label}</th>)}</tr></thead>
+      <tbody>{grouped.map((group) => <Fragment key={group.heading}>
+        <tr className="qp-heading-group-row"><th colSpan={columnCount} scope="colgroup"><div className="qp-heading-banner"><span>{group.heading}</span><small>{group.entries.length} {group.entries.length === 1 ? 'item' : 'items'} · {money(group.netTotal)}</small></div></th></tr>
+        {group.entries.map(({ item, index }) => popupOnly ? renderRow(item, index, editable) : renderEditableRow(item, index))}
+      </Fragment>)}</tbody>
+    </table></div>;
+  };
   return <section className={`qp-pricing${popupOnly ? ' qp-pricing-popup-only' : ''}`} aria-labelledby="quotation-pricing-title">
-    <h2 className="bp-ui-section-heading" id="quotation-pricing-title">{popupOnly ? 'Work-item pricing' : 'Editable Pricing'}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><h2 className="bp-ui-section-heading" id="quotation-pricing-title">{popupOnly ? 'Work-item pricing' : 'Editable Pricing'}</h2><QuotationGroupingToggle mode={groupBy} onChange={setGroupBy} compact /></div>
     {mobile ? <>
-      <QuotationDocumentItems mobileOnly items={items} masters={{...masters,units}} form={form} onView={(item,index)=>setSelection({key:quotationLineKey(item,index),count:items.length})} />
+      <QuotationDocumentItems mobileOnly groupBy={groupBy} onGroupByChange={setGroupBy} items={items} masters={{...masters,units}} form={form} onView={(item,index)=>setSelection({key:quotationLineKey(item,index),count:items.length})} />
     </> : renderTable(items.map((item, index) => ({ item, index })), !popupOnly)}
       {selectedIndex >= 0 && <QuotationLineItemPopup className="qp-pricing-popup" index={selectedIndex} description={items[selectedIndex].description || items[selectedIndex].specification_details?.name} editable onClose={() => setSelection(null)}>{renderPopup(items[selectedIndex], selectedIndex)}</QuotationLineItemPopup>}
   </section>;

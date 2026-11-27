@@ -82,7 +82,17 @@ function summarize(surfaces) {
 
 const blankSurface = { surfaceLabel: "Wall", name: "", length: "", breadth: "", quantity: 1 };
 const blankDeduction = { type: "Window", name: "", width: "", height: "", quantity: 1, target: "", deduct: true };
-const blankArea = { painting_area: "", name: "", section: "", description: "", isCustom: false, saveForFuture: false };
+const blankArea = { painting_area: "INTERIOR", name: "", section: "", description: "", isCustom: true, saveForFuture: false };
+const QUICK_ROOM_PRESETS = [
+  { name: "Living Room", painting_area: "INTERIOR" },
+  { name: "Master Bedroom", painting_area: "INTERIOR" },
+  { name: "Bedroom", painting_area: "INTERIOR" },
+  { name: "Kitchen", painting_area: "INTERIOR" },
+  { name: "Bathroom", painting_area: "INTERIOR" },
+  { name: "Balcony", painting_area: "EXTERIOR" },
+  { name: "Exterior Wall", painting_area: "EXTERIOR" },
+];
+const QUICK_SURFACE_PILLS = ["Wall", "Ceiling", "Texture Walls", "Floor", "Wood Work", "Metal", "Waterproofing"];
 
 export default function MeasurementCalculator() {
   const { user } = useAuth();
@@ -153,7 +163,7 @@ export default function MeasurementCalculator() {
       if (!measurementId && loadedRecordId) setSearchParams({ measurement: String(loadedRecordId) }, { replace: true });
       setError("");
     } catch {
-      setError("Area Calculation could not be loaded.");
+      setError("Room Measurements could not be loaded.");
     }
   }, [id, measurementId, query, refreshPendingRoom, setSearchParams]);
 
@@ -226,7 +236,7 @@ export default function MeasurementCalculator() {
       setRecord(data);
       if (!measurementId) setSearchParams({ measurement: String(recordId) }, { replace: true });
     } catch (requestError) {
-      setError(requestError.response?.data?.detail || "Area Calculation could not be submitted.");
+      setError(requestError.response?.data?.detail || "Room Measurements could not be submitted.");
     } finally {
       setSaving(false);
     }
@@ -234,7 +244,7 @@ export default function MeasurementCalculator() {
 
   async function downloadPdf() {
     if (isNew && !measurementId) {
-      setError("Add and save the first room before viewing the Area Calculation PDF.");
+      setError("Add and measure the first room before viewing the PDF.");
       return;
     }
     try {
@@ -242,8 +252,87 @@ export default function MeasurementCalculator() {
         params: measurementId ? { measurement: measurementId } : {},
         responseType: "blob",
       });
-      previewPdf(response.data, `${record?.reference_no || property?.name || "area-calculation"}.pdf`);
-    } catch { setError("Area Calculation PDF could not be previewed."); }
+      previewPdf(response.data, `${record?.reference_no || property?.name || "room-measurements"}.pdf`);
+    } catch { setError("Room Measurements PDF could not be previewed."); }
+  }
+
+  function nextAvailableRoomName(baseName) {
+    const trimmed = baseName.trim();
+    const existing = new Set(rooms.map((room) => room.name.trim().toLowerCase()));
+    if (!existing.has(trimmed.toLowerCase())) return trimmed;
+    let index = 2;
+    while (existing.has(`${trimmed} ${index}`.toLowerCase())) index += 1;
+    return `${trimmed} ${index}`;
+  }
+
+  async function createOrUpdateArea({ name, painting_area, section = "", description = "", isCustom = true, isEditing = null }) {
+    if (!allowMeasurementEdit()) return false;
+    const cleanName = name.trim();
+    if (!cleanName) return false;
+    const classification = ROOM_CATEGORIES.some(([value]) => value === painting_area)
+      ? painting_area
+      : roomTypes.find((type) => type.name.trim().toLowerCase() === cleanName.toLowerCase())?.painting_area || "INTERIOR";
+    setSaving(true);
+    let payload = null;
+    try {
+      let roomType = (isEditing?.name === cleanName ? isEditing.room_type : null)
+        || roomTypes.find((item) => item.name.toLowerCase() === cleanName.toLowerCase())?.id
+        || null;
+      if (!isEditing) createRoomKey.current = createRoomKey.current || globalThis.crypto?.randomUUID?.() || `room-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      if ((isCustom || !roomType) && !roomType && globalThis.navigator?.onLine !== false) {
+        try {
+          const savedType = (await api.post("/quotations/areas/", { name: cleanName, painting_area: classification })).data;
+          roomType = savedType.id;
+        } catch { /* Proceed cleanly even if type creation fails or already exists */ }
+      }
+      payload = {
+        name: cleanName,
+        painting_area: classification,
+        section,
+        description,
+        room_type: roomType,
+      };
+      if (!isEditing) payload.idempotency_key = createRoomKey.current;
+      const saved = isEditing
+        ? (await api.patch(`/quotations/rooms/${isEditing.id}/`, payload)).data
+        : (await api.post(`/quotations/properties/${id}/rooms/`, payload, { params: query })).data;
+      if (!measurementId && saved.measurement_record) setSearchParams({ measurement: String(saved.measurement_record) });
+      else await load();
+      setActiveAreaId(String(saved.id));
+      setPaintingArea(saved.painting_area === "EXTERIOR" ? "EXTERIOR" : "INTERIOR");
+      setTab("surfaces");
+      setDialog("");
+      setEditing(null);
+      if (!isEditing) createRoomKey.current = "";
+      setError("");
+      return true;
+    } catch (requestError) {
+      if (!isEditing && payload && user?.id && !requestError.response) {
+        try {
+          const endpoint = `/quotations/properties/${id}/rooms/${measurementId ? `?measurement=${measurementId}` : isNew ? "?new=1" : ""}`;
+          await enqueueOfflineOperation({
+            actorId: user.id, kind: "measurement", endpoint, method: "POST", payload,
+            dedupeKey: `room-create:${createRoomKey.current}`,
+            reviewPath: `/properties/${id}/measurements${measurementId ? `?measurement=${measurementId}` : ""}`,
+          });
+          setPendingRoomName(payload.name);
+          setNotice("Room saved offline as Pending Sync. Refresh once online to start adding surfaces.");
+          setDialog(""); setEditing(null); setError(""); createRoomKey.current = "";
+          await refreshPendingRoom();
+          return true;
+        } catch (queueError) { setError(queueError.message || "Room could not be saved offline."); }
+      } else setError(requestMessage(requestError, "Room could not be saved."));
+      return false;
+    } finally { setSaving(false); }
+  }
+
+  async function quickAddRoom(preset) {
+    if (saving || pendingRoomName) return;
+    await createOrUpdateArea({
+      name: nextAvailableRoomName(preset.name),
+      painting_area: preset.painting_area,
+      isCustom: true,
+    });
   }
 
   async function openAreaDialog(area = null) {
@@ -266,52 +355,14 @@ export default function MeasurementCalculator() {
   }
   async function saveArea(event) {
     event.preventDefault();
-    if (!allowMeasurementEdit()) return;
-    if (!areaDraft.name.trim() || !ROOM_CATEGORIES.some(([value]) => value === areaDraft.painting_area)) return;
-    const classification = ROOM_CATEGORIES.some(([value]) => value === areaDraft.painting_area) ? areaDraft.painting_area : roomTypes.find(type => type.name.trim().toLowerCase() === areaDraft.name.trim().toLowerCase())?.painting_area || "OTHER";
-    setSaving(true);
-    let payload = null;
-    try {
-      let roomType = (editing?.name === areaDraft.name.trim() ? editing.room_type : null) || roomTypes.find((item) => item.name.toLowerCase() === areaDraft.name.trim().toLowerCase())?.id || null;
-      if (!editing) createRoomKey.current = createRoomKey.current || globalThis.crypto?.randomUUID?.() || `room-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-      if (areaDraft.isCustom && !roomType && globalThis.navigator?.onLine !== false) {
-        const savedType = (await api.post("/quotations/areas/", { name: areaDraft.name.trim(), painting_area:classification })).data;
-        roomType = savedType.id;
-      }
-      payload = {
-        name: areaDraft.name.trim(), painting_area:classification, section: areaDraft.section,
-        description: areaDraft.description, room_type: roomType,
-      };
-      if (!editing) payload.idempotency_key = createRoomKey.current;
-      const saved = editing
-        ? (await api.patch(`/quotations/rooms/${editing.id}/`, payload)).data
-        : (await api.post(`/quotations/properties/${id}/rooms/`, payload, { params: query })).data;
-      if (!measurementId && saved.measurement_record) setSearchParams({ measurement: String(saved.measurement_record) });
-      else await load();
-      setActiveAreaId(String(saved.id));
-      setPaintingArea(saved.painting_area === "EXTERIOR" ? "EXTERIOR" : "INTERIOR");
-      setDialog("");
-      setEditing(null);
-      if (!editing) createRoomKey.current = "";
-      setError("");
-    } catch (requestError) {
-      if (!editing && payload && user?.id && !requestError.response) {
-        try {
-          const endpoint = `/quotations/properties/${id}/rooms/${measurementId ? `?measurement=${measurementId}` : isNew ? "?new=1" : ""}`;
-          await enqueueOfflineOperation({
-            actorId: user.id, kind: "measurement", endpoint, method: "POST", payload,
-            dedupeKey: `room-create:${createRoomKey.current}`,
-            reviewPath: `/properties/${id}/measurements${measurementId ? `?measurement=${measurementId}` : ""}`,
-          });
-          setPendingRoomName(payload.name);
-          setNotice("Room saved on this device as Pending Sync. Sync it and refresh this property before adding surfaces; the server assigns the room ID needed by those measurements.");
-          setDialog(""); setEditing(null); setError(""); createRoomKey.current = "";
-          await refreshPendingRoom();
-          return;
-        } catch (queueError) { setError(queueError.message || "Room could not be saved offline."); }
-      } else setError(requestMessage(requestError, "Area could not be saved."));
-    }
-    finally { setSaving(false); }
+    await createOrUpdateArea({
+      name: areaDraft.name,
+      painting_area: areaDraft.painting_area || "INTERIOR",
+      section: areaDraft.section,
+      description: areaDraft.description,
+      isCustom: areaDraft.isCustom,
+      isEditing: editing,
+    });
   }
   async function deleteArea(area) {
     if (!allowMeasurementEdit()) return;
@@ -505,54 +556,56 @@ export default function MeasurementCalculator() {
     catch (requestError) { setError(requestMessage(requestError, "Deduction could not be deleted.")); }
   }
 
-  if (!property) return error ? <ErrorState message={error} onRetry={load} /> : <LoadingState label="Loading Area Calculation..." />;
+  if (!property) return error ? <ErrorState message={error} onRetry={load} /> : <LoadingState label="Loading Room Measurements..." />;
   const linearUnit = property.linear_unit_label || (property.measurement_unit === "METRES" ? "m" : "ft");
   const liveMultiplier = property.measurement_unit === "METRES" ? 10.7639104167 : 1;
   const liveSurfaceArea = (number(surfaceDraft.manual_area) || number(surfaceDraft.length) * number(surfaceDraft.breadth)) * Math.max(1, number(surfaceDraft.quantity)) * (editing?.paintable_sides || 1) * liveMultiplier;
   const liveDeductionArea = number(deductionDraft.width) * number(deductionDraft.height) * Math.max(1, number(deductionDraft.quantity)) * liveMultiplier;
 
-  const savedTotals = (
+  const savedTotals = categoryTotals.overall > 0 ? (
     <section className="measurement-saved-totals" aria-label="Saved measurement totals">
       <div className="measurement-category-totals">
         {categoryTotals.categories.map(entry => <div key={entry.surface} className="measurement-category-total">
           <span>{surfaceLabel(entry.surface)}</span>
-          <strong>{entry.quantity.toLocaleString("en-IN")} sqft</strong>
+          <strong>{entry.quantity.toLocaleString("en-IN")} sq.ft</strong>
         </div>)}
       </div>
-      <p className="mt-3 text-sm font-semibold">Overall saved net area: {categoryTotals.overall.toLocaleString("en-IN")} sqft</p>
+      <p className="mt-3 text-sm font-semibold">Overall saved net area: {categoryTotals.overall.toLocaleString("en-IN")} sq.ft</p>
     </section>
-  );
+  ) : null;
 
   return (
-    <main className="bp-calculator quotation-measurement-page bp-measurement-calculator -m-4 min-h-screen bg-[#f4f6f9] pb-24 text-[#12345b] sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
+    <main className="bp-calculator quotation-measurement-page bp-measurement-calculator -m-4 min-h-screen bg-[var(--bp-canvas,#F8FAFC)] pb-24 text-[var(--bp-ink,#0F172A)] sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
       <div className="mx-auto max-w-7xl p-4 sm:p-0">
         <OfflineQueueStatus actorId={user?.id} />
-        {property?.measurement_editing_available === false && <p role="status" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">Saved calculations are available to view. Editing is temporarily unavailable.</p>}
-        {record?.status === "LOCKED" && property?.measurement_editing_available !== false && <p role="status" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">This Area Calculation is used in a quotation and cannot be changed.</p>}
-        {notice && <p role="status" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
+        {property?.measurement_editing_available === false && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Saved measurements are view-only right now.</p>}
+        {record?.status === "LOCKED" && property?.measurement_editing_available !== false && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">These Room Measurements are linked to a quotation and cannot be edited.</p>}
+        {notice && <p role="status" className="mb-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-950">{notice}</p>}
         {pendingRoomName && <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><span><b>Room pending sync:</b> {pendingRoomName}. Sync and refresh this property before adding surfaces.</span><button type="button" onClick={() => void load()} className="min-h-10 rounded-lg border border-amber-300 bg-white px-3 font-semibold">Refresh property</button></div>}
         {!activeArea ? (
           <AreaList property={property} record={record} areas={areas} summaries={areaSummaries}
             pendingRoomName={pendingRoomName}
-            totals={totals} openArea={openAreaDialog} deleteArea={deleteArea}
+            totals={totals} openArea={openAreaDialog} quickAddRoom={quickAddRoom} deleteArea={deleteArea}
             viewArea={setViewingArea} editArea={(area) => { setActiveAreaId(String(area.id)); if (area.legacy) setPaintingArea("EXTERIOR"); setTab("surfaces"); }}
             downloadPdf={downloadPdf} submitMeasurement={submitMeasurement} submitting={saving} measurementId={measurementId} isNew={isNew} savedTotals={savedTotals} />
         ) : (
-          <AreaDetail area={activeArea} property={property} record={record} groups={activeGroups} summary={activeSummary} tab={tab}
+          <AreaDetail area={activeArea} areas={areas} summaries={areaSummaries} property={property} record={record} groups={activeGroups} summary={activeSummary} tab={tab}
             setTab={setTab} back={() => setActiveAreaId("")}
+            selectArea={(nextArea) => { setActiveAreaId(String(nextArea.id)); if (nextArea.legacy) setPaintingArea("EXTERIOR"); }}
+            addRoom={() => openAreaDialog()}
             editRoom={() => openAreaDialog(activeArea)}
             editSurface={openSurfaceDialog}
             deleteSurface={deleteSurface} addDeduction={(group) => openDeductionDialog(null, group)}
             editDeduction={openDeductionDialog} deleteDeduction={deleteDeduction}
             surfaceTypes={surfaceTypes} saveSurfaceBatch={saveSurfaceBatch}
-            saving={saving} unit={linearUnit} multiplier={liveMultiplier} savedTotals={savedTotals} />
+            saving={saving} unit={linearUnit} multiplier={liveMultiplier} />
         )}
         {error && <div className="fixed inset-x-4 top-4 z-[80] mx-auto flex max-w-xl items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-xl"><span>{error}</span><button className="bp-ui-icon-action" onClick={() => setError("")}><X className="h-4 w-4" /></button></div>}
       </div>
-      {activeArea && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#dbe4ef] bg-white px-4 py-3 shadow-[0_-8px_25px_rgba(15,23,42,.10)] md:hidden">
-        <button onClick={() => setActiveAreaId("")} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#176b9b] px-6 font-bold text-white bp-ui-action"><Check className="h-5 w-5" />Save Area</button>
+      {activeArea && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-[var(--bp-card,#ffffff)] px-4 py-3 shadow-[0_-8px_25px_rgba(15,23,42,.10)] md:hidden">
+        <button onClick={() => setActiveAreaId("")} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] px-6 font-bold text-white bp-ui-action"><Check className="h-5 w-5" />Done — All Rooms</button>
       </div>}
-      {dialog === "area" && <AreaDialog draft={areaDraft} setDraft={setAreaDraft} editing={editing} save={saveArea} close={() => setDialog("")} saving={saving} roomTypes={selectableRoomTypes} />}
+      {dialog === "area" && <AreaDialog draft={areaDraft} setDraft={setAreaDraft} editing={editing} save={saveArea} quickAddRoom={quickAddRoom} pendingRoomName={pendingRoomName} close={() => setDialog("")} saving={saving} roomTypes={selectableRoomTypes} />}
       {dialog === "surface" && <SurfaceDialog draft={surfaceDraft} setDraft={setSurfaceDraft} save={saveSurface} close={() => setDialog("")} saving={saving} unit={linearUnit} liveArea={liveSurfaceArea} editing={editing} />}
       {dialog === "deduction" && <DeductionDialog draft={deductionDraft} setDraft={setDeductionDraft} groups={activeGroups} save={saveDeduction} close={() => setDialog("")} saving={saving} unit={linearUnit} liveArea={liveDeductionArea} editing={editing} />}
       {viewingArea && <AreaViewDialog area={viewingArea} summary={areaSummaries.get(String(viewingArea.id))} readOnly={measurementEditState(property, record).readOnly} close={() => setViewingArea(null)} edit={() => { setViewingArea(null); setActiveAreaId(String(viewingArea.id)); setTab("surfaces"); }} />}
@@ -597,14 +650,50 @@ function AreaActions({ area, viewArea, editArea, deleteArea, readOnly = false })
   </details>;
 }
 
-function AreaList({ property, record, areas, summaries, totals, openArea, deleteArea, viewArea, editArea, downloadPdf, submitMeasurement, submitting, measurementId, isNew, savedTotals, pendingRoomName }) {
+function MeasurementStepBar({ step = 1 }) {
+  const steps = [
+    { num: 1, label: "Add rooms" },
+    { num: 2, label: "Measure walls & openings" },
+    { num: 3, label: "Save & create quote" },
+  ];
+  return (
+    <ol className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] p-3 text-xs font-semibold shadow-sm" aria-label="Measurement steps">
+      {steps.map((item) => {
+        const done = item.num < step;
+        const active = item.num === step;
+        return (
+          <li
+            key={item.num}
+            aria-current={active ? "step" : undefined}
+            className={`flex min-h-10 items-center gap-2 rounded-xl border px-3 py-1.5 ${
+              done
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : active
+                  ? "border-[var(--bp-brand,#EA580C)] bg-orange-50 text-[var(--bp-brand-dark,#C2410C)]"
+                  : "border-slate-200 bg-slate-50 text-slate-500"
+            }`}
+          >
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+              done ? "bg-emerald-600 text-white" : active ? "bg-[var(--bp-brand,#EA580C)] text-white" : "bg-slate-200 text-slate-600"
+            }`}>
+              {done ? <Check className="h-3 w-3" /> : item.num}
+            </span>
+            <span>{item.label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function AreaList({ property, record, areas, summaries, totals, openArea, quickAddRoom, deleteArea, viewArea, editArea, downloadPdf, submitMeasurement, submitting, measurementId, isNew, savedTotals, pendingRoomName }) {
   const editState = measurementEditState(property, record);
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileTab, setMobileTab] = useState("rooms");
-  const [expandedAreaId, setExpandedAreaId] = useState("");
   const waitingForFirstSave = isNew && !measurementId;
   const roomTable = measurementRoomTable(areas, summaries);
+  const step = totals.surfaces > 0 ? (editState.status === "SUBMITTED" || editState.status === "LOCKED" ? 3 : 2) : areas.length > 0 ? 2 : 1;
   const goBack = () => {
     if (location.key && location.key !== "default") navigate(-1);
     else navigate(`/properties/${property.id}`);
@@ -614,73 +703,108 @@ function AreaList({ property, record, areas, summaries, totals, openArea, delete
       <button type="button" onClick={goBack} className="measurement-back bp-ui-action"><ArrowLeft aria-hidden="true" />Properties</button>
       <div className="measurement-header-main">
         <div className="measurement-heading">
-          <div className="measurement-title-row"><h1 className="bp-ui-page-title">Measurements</h1><StatusBadge status={editState.status} tone={editState.tone} /></div>
+          <div className="measurement-title-row"><h1 className="bp-ui-page-title">Room Measurements</h1><StatusBadge status={editState.status} tone={editState.tone} /></div>
           <p className="measurement-property">{property.name || property.property_type}</p>
           <p className="measurement-meta">{[record?.reference_no, property.property_type, property.city].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="measurement-area-meter"><div><p>Total measured area</p><strong className="measurement-area-value">{areaText(totals.net)}</strong><p>{areas.length} rooms · {totals.surfaces} surfaces · {totals.deductions} deductions</p></div><Ruler aria-hidden="true" /></div>
       </div>
-      <div className="measurement-actions">
-        <button type="button" onClick={submitMeasurement} disabled={!editState.canSubmit || submitting || !totals.surfaces} aria-busy={submitting} className="measurement-action measurement-action-primary measurement-submit bp-ui-action"><Check aria-hidden="true" />{submitting ? "Submitting..." : editState.submitLabel}</button>
-        <button type="button" disabled={waitingForFirstSave} onClick={downloadPdf} className="measurement-action bp-ui-action"><Download aria-hidden="true" />View PDF</button>
-        {(waitingForFirstSave || property?.measurement_editing_available === false)
-          ? <button type="button" disabled className="measurement-action bp-ui-action"><FilePlus2 aria-hidden="true" />New quotation</button>
-          : <Link to={`/quotations/new?customer=${property.customer}&property=${property.id}${measurementId ? `&measurement=${measurementId}` : ""}`} className="measurement-action"><FilePlus2 aria-hidden="true" />New quotation</Link>}
-      </div>
+      {totals.surfaces > 0 ? (
+        <div className="measurement-actions">
+          <button type="button" onClick={submitMeasurement} disabled={!editState.canSubmit || submitting} aria-busy={submitting} className="measurement-action measurement-action-primary measurement-submit bp-ui-action"><Check aria-hidden="true" />{submitting ? "Submitting..." : editState.submitLabel}</button>
+          <button type="button" disabled={waitingForFirstSave} onClick={downloadPdf} className="measurement-action bp-ui-action"><Download aria-hidden="true" />View PDF</button>
+          {(waitingForFirstSave || property?.measurement_editing_available === false)
+            ? <button type="button" disabled className="measurement-action bp-ui-action"><FilePlus2 aria-hidden="true" />Create Quote from Sizes</button>
+            : <Link to={`/quotations/new?customer=${property.customer}&property=${property.id}${measurementId ? `&measurement=${measurementId}` : ""}`} className="measurement-action"><FilePlus2 aria-hidden="true" />Create Quote from Sizes</Link>}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600">Step 1: Tap any room below to add it, then enter wall length and height.</p>
+      )}
     </header>
+    <MeasurementStepBar step={step} />
     {savedTotals}
-    <section className="md:hidden">
-      <nav className="grid grid-cols-2 rounded-xl bg-[#e6edf2] p-1" aria-label="Calculation view">
-        {[["rooms", "Rooms"], ["summary", "Summary"]].map(([key, label]) => <button key={key} type="button" onClick={() => setMobileTab(key)} aria-pressed={mobileTab === key} className={(`min-h-10 rounded-lg text-xs font-bold ${mobileTab === key ? "bg-[#176b9b] text-white shadow-sm" : "text-slate-500"}`) + " bp-ui-action"}>{label}</button>)}
-      </nav>
-      {mobileTab === "rooms" ? <div className="mt-5 space-y-2">
-        <div className="flex items-center justify-between"><h2 className="text-base font-extrabold bp-ui-section-heading">Rooms & areas</h2><span className="text-xs text-slate-500">{areas.length} rooms</span></div>
-        {areas.map((area) => {
-          const summary = summaries.get(String(area.id)) || { groups: [], surfaceCount: 0, deductions: 0, net: 0 };
-          const expanded = expandedAreaId === String(area.id);
-          return <article key={area.id} className="relative rounded-2xl border border-[#e1e7ef] bg-white shadow-sm">
-            <div className="measurement-area-mobile-row">
-            <button type="button" onClick={() => setExpandedAreaId(expanded ? "" : String(area.id))} aria-expanded={expanded} className="flex min-h-[70px] w-full items-center gap-3 p-3 text-left bp-ui-action">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eaf4f8] text-[#31728b]"><Layers3 className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{area.name}</strong><small className="mt-1 block text-xs text-slate-500">{summary.surfaceCount ? `${summary.surfaceCount} surfaces · ${summary.deductions} deductions` : "No measurements yet"}</small></span>
-              <span className="shrink-0 text-right text-xs font-extrabold">{summary.surfaceCount > 0 && areaText(summary.net)}<ChevronRight className={`ml-auto mt-1 h-4 w-4 text-slate-400 transition-transform ${expanded ? "rotate-90" : ""}`} /></span>
+
+    {!areas.length ? (
+      <section className="rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] p-5 shadow-sm sm:p-6">
+        <h2 className="text-lg font-extrabold bp-ui-section-heading">Start by adding a room or exterior area</h2>
+        <p className="mt-1 text-sm text-slate-500">Pick a common room below to jump straight into measuring, or add a custom room.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {QUICK_ROOM_PRESETS.map((preset) => (
+            <button
+              key={preset.name}
+              type="button"
+              disabled={submitting || !!pendingRoomName || editState.readOnly}
+              onClick={() => quickAddRoom(preset)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-800 hover:border-[var(--bp-brand,#EA580C)] hover:bg-orange-50 hover:text-[var(--bp-brand-dark,#C2410C)] disabled:opacity-50 bp-ui-action"
+            >
+              <Plus className="h-4 w-4 text-[var(--bp-brand,#EA580C)]" />
+              {preset.name}
             </button>
-            <AreaActions area={area} viewArea={viewArea} editArea={editArea} deleteArea={deleteArea} readOnly={editState.readOnly} />
-            </div>
-            {expanded && <div className="border-t border-[#e7edf1] px-4 pb-4 pt-3">
-              {summary.groups?.length ? <div className="space-y-1 text-xs text-slate-600">{summary.groups.map((group) => <div key={group.key} className="flex justify-between gap-2"><span>{group.label}</span><b className="text-[#193750]">{areaText(group.net)}</b></div>)}</div> : null}
-            </div>}
-          </article>;
-        })}
-        {!areas.length && <div className="rounded-2xl border border-dashed border-[#cbdce6] bg-white p-8 text-center text-sm text-slate-500">No rooms added.</div>}
-      </div> : <RoomTotalsTable data={roomTable} />}
-    </section>
-    <div className="hidden md:block"><RoomTotalsTable data={roomTable} /></div>
-    <section className="hidden rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-6 md:block">
-      <div className="flex items-center justify-between gap-3">
-        <div><h2 className="text-lg font-extrabold bp-ui-section-heading">Areas</h2></div>
-        <button disabled={!!pendingRoomName || editState.readOnly} onClick={() => openArea()} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#176b9b] px-4 font-bold text-white disabled:opacity-50 bp-ui-action"><Plus className="h-4 w-4" />Add Room</button>
-      </div>
-      <div className="measurement-area-cards mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        {areas.map((area) => {
-          const summary = summaries.get(String(area.id)) || { surfaceCount: 0, deductions: 0, net: 0 };
-          return <article key={area.id} className="measurement-area-card group rounded-xl border border-[#e1e7ef] bg-white p-3 transition hover:border-blue-300 hover:shadow-md">
-            <button onClick={() => viewArea(area)} className="flex w-full min-w-0 items-center gap-3 text-left bp-ui-action">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#e8f3f8] text-[#176b9b]"><Layers3 className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 font-extrabold"><span className="min-w-0 break-words">{area.name}</span>{summary.surfaceCount > 0 && <Check className="h-4 w-4 shrink-0 rounded-full bg-emerald-600 p-0.5 text-white" />}</span>
-                <span className="mt-0.5 block text-xs text-slate-500">{summary.surfaceCount ? `${summary.surfaceCount} Surfaces · ${summary.deductions} Deductions` : "Not measured yet"}</span>
-                {summary.surfaceCount > 0 && <b className="mt-1 block text-sm">{areaText(summary.net)}</b>}
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
-            </button>
-            <AreaActions area={area} viewArea={viewArea} editArea={editArea} deleteArea={deleteArea} readOnly={editState.readOnly} />
-          </article>;
-        })}
-        {!areas.length && <div className="rounded-xl border border-dashed p-10 text-center text-slate-500 md:col-span-2 lg:col-span-4"><Ruler className="mx-auto mb-3 h-8 w-8" />No rooms added.</div>}
-      </div>
-    </section>
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#dbe4ef] bg-white px-4 py-3 shadow-[0_-8px_25px_rgba(15,23,42,.10)] md:hidden"><button type="button" disabled={!!pendingRoomName || editState.readOnly} onClick={() => openArea()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#176b9b] text-sm font-bold text-white disabled:opacity-50 bp-ui-action"><Plus className="h-4 w-4" />Add Room</button></div>
+          ))}
+          <button
+            type="button"
+            disabled={!!pendingRoomName || editState.readOnly}
+            onClick={() => openArea()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] px-4 text-sm font-bold text-white disabled:opacity-50 bp-ui-action"
+          >
+            <Plus className="h-4 w-4" /> Custom room
+          </button>
+        </div>
+      </section>
+    ) : (
+      <>
+        <section className="md:hidden">
+          {totals.surfaces > 0 && (
+            <nav className="grid grid-cols-2 rounded-xl bg-slate-200/70 p-1" aria-label="Calculation view">
+              {[["rooms", "Rooms"], ["summary", "All Totals"]].map(([key, label]) => <button key={key} type="button" onClick={() => setMobileTab(key)} aria-pressed={mobileTab === key} className={(`min-h-10 rounded-lg text-xs font-bold ${mobileTab === key ? "bg-[var(--bp-brand,#EA580C)] text-white shadow-sm" : "text-slate-600"}`) + " bp-ui-action"}>{label}</button>)}
+            </nav>
+          )}
+          {mobileTab === "rooms" || totals.surfaces === 0 ? <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between"><h2 className="text-base font-extrabold bp-ui-section-heading">Rooms & areas</h2><span className="text-xs text-slate-500">Tap a room to measure</span></div>
+            {areas.map((area) => {
+              const summary = summaries.get(String(area.id)) || { groups: [], surfaceCount: 0, deductions: 0, net: 0 };
+              return <article key={area.id} className="relative rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] shadow-sm">
+                <div className="measurement-area-mobile-row">
+                  <button type="button" onClick={() => editArea(area)} className="flex min-h-[70px] w-full items-center gap-3 p-3 text-left bp-ui-action">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-[var(--bp-brand,#EA580C)]"><Layers3 className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{area.name}</strong><small className="mt-1 block text-xs text-slate-500">{summary.surfaceCount ? `${summary.surfaceCount} surfaces · ${summary.deductions} deductions` : "Tap to add walls & ceiling"}</small></span>
+                    <span className="shrink-0 text-right text-xs font-extrabold">{summary.surfaceCount > 0 ? areaText(summary.net) : "Measure"}<ChevronRight className="ml-auto mt-1 h-4 w-4 text-slate-400" /></span>
+                  </button>
+                  <AreaActions area={area} viewArea={viewArea} editArea={editArea} deleteArea={deleteArea} readOnly={editState.readOnly} />
+                </div>
+              </article>;
+            })}
+          </div> : <RoomTotalsTable data={roomTable} />}
+        </section>
+
+        <section className="hidden rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] p-4 shadow-sm sm:p-6 md:block">
+          <div className="flex items-center justify-between gap-3">
+            <div><h2 className="text-lg font-extrabold bp-ui-section-heading">Rooms & areas</h2><p className="text-xs text-slate-500">Click any room to measure surfaces or deduct windows and doors.</p></div>
+            <button disabled={!!pendingRoomName || editState.readOnly} onClick={() => openArea()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] px-4 font-bold text-white disabled:opacity-50 bp-ui-action"><Plus className="h-4 w-4" />Add Room</button>
+          </div>
+          <div className="measurement-area-cards mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+            {areas.map((area) => {
+              const summary = summaries.get(String(area.id)) || { surfaceCount: 0, deductions: 0, net: 0 };
+              return <article key={area.id} className="measurement-area-card group rounded-xl border border-slate-200 bg-[var(--bp-card,#fff)] p-3 transition hover:border-[var(--bp-brand,#EA580C)] hover:shadow-md">
+                <button onClick={() => editArea(area)} className="flex w-full min-w-0 items-center gap-3 text-left bp-ui-action">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-50 text-[var(--bp-brand,#EA580C)]"><Layers3 className="h-5 w-5" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-extrabold"><span className="min-w-0 break-words">{area.name}</span>{summary.surfaceCount > 0 && <Check className="h-4 w-4 shrink-0 rounded-full bg-emerald-600 p-0.5 text-white" />}</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">{summary.surfaceCount ? `${summary.surfaceCount} Surfaces · ${summary.deductions} Deductions` : "Click to measure"}</span>
+                    {summary.surfaceCount > 0 && <b className="mt-1 block text-sm">{areaText(summary.net)}</b>}
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                </button>
+                <AreaActions area={area} viewArea={viewArea} editArea={editArea} deleteArea={deleteArea} readOnly={editState.readOnly} />
+              </article>;
+            })}
+          </div>
+        </section>
+
+        {totals.surfaces > 0 && <div className="hidden md:block"><RoomTotalsTable data={roomTable} /></div>}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-[var(--bp-card,#fff)] px-4 py-3 shadow-[0_-8px_25px_rgba(15,23,42,.10)] md:hidden"><button type="button" disabled={!!pendingRoomName || editState.readOnly} onClick={() => openArea()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] text-sm font-bold text-white disabled:opacity-50 bp-ui-action"><Plus className="h-4 w-4" />Add Another Room</button></div>
+      </>
+    )}
   </div>;
 }
 
@@ -698,153 +822,255 @@ function RoomTotalsTable({ data }) {
   </section>;
 }
 
-function AreaDetail({ area, property, record, groups, summary, tab, setTab, back, editRoom, editSurface, deleteSurface, addDeduction, editDeduction, deleteDeduction, surfaceTypes, saveSurfaceBatch, saving, unit, multiplier, savedTotals }) {
+function AreaDetail({ area, areas = [], summaries, property, record, groups, summary, tab, setTab, back, selectArea, addRoom, editRoom, editSurface, deleteSurface, addDeduction, editDeduction, deleteDeduction, surfaceTypes, saveSurfaceBatch, saving, unit, multiplier }) {
   const editState = measurementEditState(property, record);
   const adjustments = groups.flatMap((group) => [
     ...group.deductions.map((item) => ({ ...item, targetLabel: group.label })),
     ...group.additions.map((item) => ({ ...item, targetLabel: group.label })),
   ]);
-  return <div className="space-y-4">
-    <header className="measurement-header">
-      <button type="button" onClick={back} className="measurement-back bp-ui-action"><ArrowLeft aria-hidden="true" />All rooms</button>
-      <div className="measurement-header-main">
-        <div className="measurement-heading">
-          <div className="measurement-title-row"><h1 className="bp-ui-page-title">{area.name}</h1><StatusBadge status={editState.status} tone={editState.tone} /></div>
-          <p className="measurement-property">{property?.name || property?.property_type}</p>
-          <p className="measurement-meta">{[area.section || "Area measurement", record?.reference_no].filter(Boolean).join(" · ")}</p>
+  return <div className="space-y-3">
+    <header className="measurement-header !p-4 sm:!p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={back} className="measurement-back !min-h-10 bp-ui-action"><ArrowLeft aria-hidden="true" />All rooms</button>
+        <div className="flex items-center gap-2">
+          <StatusBadge status={editState.status} tone={editState.tone} />
+          {!area.legacy && (
+            <button type="button" disabled={editState.readOnly} onClick={editRoom} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[var(--bp-brand,#EA580C)] disabled:opacity-50 bp-ui-action">
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />Rename
+            </button>
+          )}
         </div>
-        <div className="measurement-area-meter"><div><p>Net measured area</p><strong className="measurement-area-value">{areaText(summary.net)}</strong></div><Ruler aria-hidden="true" /></div>
       </div>
-      {!area.legacy && <div className="measurement-actions">
-        {!area.legacy && <button type="button" disabled={editState.readOnly} onClick={editRoom} className="measurement-action bp-ui-action"><Pencil aria-hidden="true" />Change Room</button>}
-      </div>}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-extrabold bp-ui-page-title">{area.name}</h1>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{[property?.name || property?.property_type, record?.reference_no].filter(Boolean).join(" · ")}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] px-3.5 py-2 text-white">
+          <Ruler className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="text-right">
+            <span className="block text-[10px] font-semibold leading-tight opacity-90">Room area</span>
+            <strong className="text-base font-extrabold tabular-nums leading-tight">{areaText(summary.net)}</strong>
+          </div>
+        </div>
+      </div>
+
+      {areas.length > 0 && (
+        <nav aria-label="Switch room" className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1">
+          {areas.map((roomItem) => {
+            const activeRoom = String(roomItem.id) === String(area.id);
+            const roomSummary = summaries?.get(String(roomItem.id));
+            return (
+              <button
+                key={roomItem.id}
+                type="button"
+                onClick={() => selectArea?.(roomItem)}
+                aria-current={activeRoom ? "page" : undefined}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold bp-ui-action ${
+                  activeRoom
+                    ? "border-[var(--bp-brand,#EA580C)] bg-orange-50 text-[var(--bp-brand-dark,#C2410C)]"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-[var(--bp-brand,#EA580C)]"
+                }`}
+              >
+                <span>{roomItem.name}</span>
+                {roomSummary?.surfaceCount > 0 && (
+                  <span className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-slate-600">
+                    {Math.round(roomSummary.net)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          {!editState.readOnly && addRoom && (
+            <button
+              type="button"
+              onClick={addRoom}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-dashed border-slate-300 bg-white px-3 text-xs font-bold text-slate-600 hover:border-[var(--bp-brand,#EA580C)] hover:text-[var(--bp-brand-dark,#C2410C)] bp-ui-action"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />Room
+            </button>
+          )}
+        </nav>
+      )}
+
       <nav className="measurement-tabs" aria-label="Room measurement view">
-        {[["surfaces", "Surfaces", Layers3], ["deductions", "Deduct / Add", Plus], ["summary", "Summary", Ruler]].map(([key, label, Icon]) =>
+        {[["surfaces", "Surfaces", Layers3], ["deductions", "Openings", Plus], ["summary", "Summary", Ruler]].map(([key, label, Icon]) =>
           <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="bp-ui-action"><Icon aria-hidden="true" /><span>{label}</span></button>)}
       </nav>
     </header>
-    {savedTotals}
-    {tab === "surfaces" && <fieldset disabled={editState.readOnly} className="contents"><SurfaceTab groups={groups} editSurface={editSurface} deleteSurface={deleteSurface} surfaceTypes={surfaceTypes} saveBatch={saveSurfaceBatch} saving={saving} unit={unit} multiplier={multiplier} /></fieldset>}
+    {tab === "surfaces" && <fieldset disabled={editState.readOnly} className="contents"><SurfaceTab groups={groups} editSurface={editSurface} deleteSurface={deleteSurface} addDeduction={addDeduction} surfaceTypes={surfaceTypes} saveBatch={saveSurfaceBatch} saving={saving} unit={unit} multiplier={multiplier} /></fieldset>}
     {tab === "deductions" && <fieldset disabled={editState.readOnly} className="contents"><DeductionTab groups={groups} deductions={adjustments} addDeduction={addDeduction} editDeduction={editDeduction} deleteDeduction={deleteDeduction} /></fieldset>}
     {tab === "summary" && <SummaryTab groups={groups} summary={summary} deductions={adjustments} />}
   </div>;
 }
 
-function SurfaceTab({ groups, editSurface, deleteSurface, surfaceTypes, saveBatch, saving, unit, multiplier }) {
+function SurfaceTab({ groups, editSurface, deleteSurface, addDeduction, surfaceTypes, saveBatch, saving, unit, multiplier }) {
   const catalog = [...new Set([...SURFACE_TYPES.filter(([key]) => key !== "OTHER").map(([, label]) => label), "Texture Walls", ...surfaceTypes.map((item) => item.name)])];
   const [selected, setSelected] = useState("");
   const [surfaceSearch, setSurfaceSearch] = useState("");
   const [surfaceMenuOpen, setSurfaceMenuOpen] = useState(false);
-  const [showCustomSurfaceEntry, setShowCustomSurfaceEntry] = useState(false);
   const [rows, setRows] = useState([]);
   const [saveForFuture, setSaveForFuture] = useState(false);
   const [editorRequest, setEditorRequest] = useState(0);
   const editorRef = useRef(null);
   useEffect(() => {
-    if (!selected || !editorRequest || !window.matchMedia("(max-width: 767px)").matches) return;
-    editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!selected || !editorRequest) return;
+    editorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [editorRequest, selected]);
   const known = catalog.some((name) => name.toLowerCase() === selected.trim().toLowerCase());
   const filteredSurfaces = catalog.filter((name) => name.toLowerCase().includes(surfaceSearch.trim().toLowerCase()));
   const choose = (value) => {
     setSelected(value);
-    setSurfaceSearch(value);
+    setSurfaceSearch("");
     setSurfaceMenuOpen(false);
-    setShowCustomSurfaceEntry(false);
     const count = groups.find((group) => group.label.toLowerCase() === value.toLowerCase())?.surfaces.length || 0;
     setRows(value ? [{ name: `${value} ${count + 1}`, length: "", breadth: "", quantity: 1 }] : []);
     setSaveForFuture(false);
     if (value) setEditorRequest((current) => current + 1);
   };
   const updateRow = (index, key, value) => setRows((current) => current.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row));
-  const addRow = () => setRows((current) => [...current, { name: `${selected} ${current.length + (groups.find((group) => group.label.toLowerCase() === selected.toLowerCase())?.surfaces.length || 0) + 1}`, length: "", breadth: "", quantity: 1 }]);
+  const addRow = () => setRows((current) => {
+    const prevBreadth = current[current.length - 1]?.breadth || "";
+    const countOffset = groups.find((group) => group.label.toLowerCase() === selected.toLowerCase())?.surfaces.length || 0;
+    return [...current, { name: `${selected} ${current.length + countOffset + 1}`, length: "", breadth: prevBreadth, quantity: 1 }];
+  });
+  const syncHeight = () => {
+    const firstBreadth = rows[0]?.breadth;
+    if (!firstBreadth) return;
+    setRows((current) => current.map((row) => ({ ...row, breadth: firstBreadth })));
+  };
   const total = rows.reduce((sum, row) => sum + number(row.length) * number(row.breadth) * Math.max(1, number(row.quantity)) * multiplier, 0);
   const submit = async () => { if (await saveBatch(selected, rows, saveForFuture)) { setSelected(""); setSurfaceSearch(""); setRows([]); } };
-  return <section className="flex flex-col rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-6">
-    <div><h2 className="text-lg font-extrabold bp-ui-section-heading"><span className="md:hidden">Start measuring</span><span className="hidden md:inline">Select surface</span></h2></div>
-    <div className="mt-4 md:hidden">
-      {!groups.length && <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#dce7ed] bg-[#f7fafb] p-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e8f2f7] text-[#2e7091]"><Layers3 className="h-5 w-5" /></span><div><p className="text-sm font-bold">No surfaces added yet</p></div></div>}
-      <button type="button" onClick={() => choose("Wall")} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#176b9b] text-sm font-bold text-white bp-ui-action"><Plus className="h-4 w-4" />Add Wall</button>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {["Ceiling", "Texture Walls", "Floor"].map((name) => <button key={name} type="button" onClick={() => choose(name)} className="min-h-11 rounded-xl border border-[#dce6ed] bg-white px-1 text-xs font-bold text-[#2a506a] bp-ui-action">{name}</button>)}
-        <select aria-label="Other surface type" value="" onChange={(event) => { if (event.target.value === "__custom__") { setShowCustomSurfaceEntry(true); setSurfaceSearch(""); } else if (event.target.value) choose(event.target.value); }} className="col-span-3 min-h-11 min-w-0 rounded-xl border border-[#dce6ed] bg-white px-2 text-xs font-bold text-[#2a506a] bp-ui-control"><option value="">Other surfaces</option>{[...new Set(surfaceTypes.map((item) => item.name?.trim()).filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}<option value="__custom__">New surface type</option></select>
-      </div>
-      {showCustomSurfaceEntry && <div className="mt-3 rounded-xl border border-[#dce6ed] bg-[#f7fafb] p-3">
-        <label htmlFor="mobile-custom-surface-type" className="text-xs font-bold text-[#2a506a]">New surface type</label>
-        <div className="mt-2 flex gap-2"><input id="mobile-custom-surface-type" value={surfaceSearch} onChange={(event) => setSurfaceSearch(event.target.value)} placeholder="Enter surface type" className="min-h-11 min-w-0 flex-1 rounded-lg border border-[#cbdce6] bg-white px-3 text-sm bp-ui-control" /><button type="button" disabled={!surfaceSearch.trim()} onClick={() => choose(surfaceSearch.trim())} className="rounded-lg bg-[#176b9b] px-3 text-xs font-bold text-white disabled:opacity-40 bp-ui-action">Use type</button></div>
-      </div>}
+  return <section className="flex flex-col rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] p-3.5 shadow-sm sm:p-5">
+    <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1" role="region" aria-label="Surface types">
+      {QUICK_SURFACE_PILLS.map((name) => {
+        const active = selected.toLowerCase() === name.toLowerCase();
+        return (
+          <button
+            key={name}
+            type="button"
+            onClick={() => choose(name)}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-sm font-semibold bp-ui-action ${
+              active
+                ? "border-[var(--bp-brand,#EA580C)] bg-[var(--bp-brand,#EA580C)] text-white"
+                : "border-slate-200 bg-slate-50 text-slate-800 hover:border-[var(--bp-brand,#EA580C)] hover:bg-orange-50 hover:text-[var(--bp-brand-dark,#C2410C)]"
+            }`}
+          >
+            <Plus className="h-4 w-4 shrink-0" />{name}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => setSurfaceMenuOpen((open) => !open)}
+        aria-expanded={surfaceMenuOpen}
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 bp-ui-action"
+      >
+        <Search className="h-4 w-4 shrink-0" /> More
+      </button>
     </div>
-    <div className="relative mt-4 hidden md:block">
-      <div className="relative measurement-surface-search">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          value={surfaceSearch}
-          onFocus={() => setSurfaceMenuOpen(true)}
-          onChange={(event) => { setSurfaceSearch(event.target.value); setSelected(""); setRows([]); setSurfaceMenuOpen(true); }}
-          placeholder="Search surface"
-          aria-label="Search surface"
-          className={(`${inputClass} pl-10 pr-10 bp-control-leading-icon bp-control-trailing-icon`) + " bp-ui-control"}
-          role="combobox"
-          aria-expanded={surfaceMenuOpen}
-        />
-        <button type="button" onClick={() => setSurfaceMenuOpen((open) => !open)} className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 bp-ui-icon-action" aria-label="Show surface choices"><ChevronRight className={`h-4 w-4 transition-transform ${surfaceMenuOpen ? "rotate-90" : ""}`} /></button>
+    {surfaceMenuOpen && (
+      <div className="relative mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="relative measurement-surface-search">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={surfaceSearch}
+            onChange={(event) => setSurfaceSearch(event.target.value)}
+            placeholder="Type surface name (e.g. Door, Grill, Texture)"
+            aria-label="Search or add custom surface"
+            className={(`${inputClass} pl-10`) + " bp-ui-control"}
+          />
+        </div>
+        <div className="mt-2 flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+          {filteredSurfaces.map((name) => (
+            <button key={name} type="button" onClick={() => choose(name)} className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[var(--bp-brand,#EA580C)] bp-ui-action">{name}</button>
+          ))}
+          {surfaceSearch.trim() && !catalog.some((name) => name.toLowerCase() === surfaceSearch.trim().toLowerCase()) && (
+            <button type="button" onClick={() => choose(surfaceSearch.trim())} className="min-h-10 rounded-lg bg-[var(--bp-brand,#EA580C)] px-3 text-xs font-bold text-white bp-ui-action">+ Use "{surfaceSearch.trim()}"</button>
+          )}
+        </div>
       </div>
-      {surfaceMenuOpen && <div className="measurement-surface-options absolute z-30 mt-3 max-h-64 w-full space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-        {filteredSurfaces.map((name) => <button key={name} type="button" onClick={() => choose(name)} className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-blue-50 hover:text-[#176b9b] bp-ui-action"><span>{name}</span>{selected.toLowerCase() === name.toLowerCase() && <Check className="h-4 w-4" />}</button>)}
-        {surfaceSearch.trim() && !catalog.some((name) => name.toLowerCase() === surfaceSearch.trim().toLowerCase()) && <button type="button" onClick={() => choose(surfaceSearch.trim())} className="flex w-full items-center gap-2 rounded-lg border-t px-3 py-3 text-left text-sm font-bold text-[#176b9b] bp-ui-action"><Plus className="h-4 w-4" />Use new surface "{surfaceSearch.trim()}"</button>}
-        {!filteredSurfaces.length && !surfaceSearch.trim() && <p className="px-3 py-4 text-sm text-slate-500">No saved surfaces.</p>}
-      </div>}
-    </div>
-    {selected && <div ref={editorRef} className="order-1 mt-4 scroll-mt-4 rounded-xl border border-blue-200 bg-blue-50/40 p-3 md:order-none sm:p-4">
-      <div><h3 className="font-extrabold">{selected} measurements</h3></div>
-      <div className="mt-3 space-y-3">
-        {rows.map((row, index) => (
-          <div key={index} className="rounded-xl border bg-white p-3">
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              <input value={row.name} onChange={(event) => updateRow(index, "name", event.target.value)} placeholder="Name" aria-label="Surface name" className={(inputClass) + " bp-ui-control"} />
-              <button type="button" onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="mt-1.5 h-12 rounded-lg border border-red-200 px-3 text-red-600 bp-ui-icon-action" aria-label={`Delete ${row.name || "surface"}`}><Trash2 className="h-4 w-4" /></button>
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
-              <label className="min-w-0 text-xs font-semibold text-slate-600">L ({unit})<input type="number" inputMode="decimal" min="0.01" step="0.01" value={row.length} onChange={(event) => updateRow(index, "length", event.target.value)} placeholder="0.00" aria-label={`Length in ${unit}`} className={(`${inputClass} !mt-1 min-w-0 !px-1.5 !text-sm sm:!px-3 sm:!text-base`) + " bp-ui-control"} /></label>
-              <label className="min-w-0 text-xs font-semibold text-slate-600">W / H ({unit})<input type="number" inputMode="decimal" min="0.01" step="0.01" value={row.breadth} onChange={(event) => updateRow(index, "breadth", event.target.value)} placeholder="0.00" aria-label={`Width or height in ${unit}`} className={(`${inputClass} !mt-1 min-w-0 !px-1.5 !text-sm sm:!px-3 sm:!text-base`) + " bp-ui-control"} /></label>
-              <label className="min-w-0 text-xs font-semibold text-slate-600">Quantity<input type="number" inputMode="numeric" min="1" value={row.quantity} onChange={(event) => updateRow(index, "quantity", event.target.value)} placeholder="1" aria-label="Quantity" className={(`${inputClass} !mt-1 min-w-0 !px-1.5 !text-sm sm:!px-3 sm:!text-base`) + " bp-ui-control"} /></label>
-            </div>
-          </div>
-        ))}
+    )}
+    {selected && <div ref={editorRef} className="mt-4 scroll-mt-4 rounded-xl border border-orange-200 bg-orange-50/40 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="font-extrabold">Measure {selected}</h3>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[var(--bp-brand-dark,#C2410C)]">Auto-keeps H</span>
+        </div>
+        <button type="button" onClick={() => { setSelected(""); setRows([]); }} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-500 hover:bg-white">Cancel</button>
       </div>
-      <button type="button" onClick={addRow} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#176b9b] bg-white px-3 text-sm font-bold text-[#176b9b] sm:w-auto bp-ui-action"><Plus className="h-4 w-4" />Add line</button>
-      {!known && <label className="mt-3 flex items-center gap-2 rounded-lg bg-white p-3 text-sm font-semibold"><input type="checkbox" checked={saveForFuture} onChange={(event) => setSaveForFuture(event.target.checked)} />Save "{selected}" for future calculations</label>}
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white p-3"><div><small className="block text-slate-500">{selected} total</small><b className="text-xl text-[#064a9b]">{areaText(total)}</b></div><button type="button" disabled={saving || !rows.length} onClick={submit} className="min-h-12 rounded-lg bg-[#176b9b] px-5 font-bold text-white disabled:opacity-40 bp-ui-action">{saving ? "Saving..." : `Save ${selected}`}</button></div>
+      {rows.length > 0 && (
+        <div className="mt-3 grid grid-cols-[1fr_1fr_0.65fr_40px] gap-2 border-b border-orange-200/70 px-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+          <span className="whitespace-nowrap">L ({unit})</span>
+          <span className="whitespace-nowrap">H / W ({unit})</span>
+          <span className="whitespace-nowrap">Qty</span>
+          <span aria-hidden="true" />
+        </div>
+      )}
+      <div className="mt-2 space-y-2">
+        {rows.map((row, index) => {
+          const rowArea = number(row.length) * number(row.breadth) * Math.max(1, number(row.quantity)) * multiplier;
+          return (
+            <div key={index} className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <input value={row.name} onChange={(event) => updateRow(index, "name", event.target.value)} placeholder="Name" aria-label="Surface name" className="min-h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-xs font-bold text-slate-800 outline-none focus:border-b focus:border-[var(--bp-brand,#EA580C)]" />
+                <span className="shrink-0 text-xs font-extrabold tabular-nums text-[var(--bp-brand-dark,#C2410C)]">= {areaText(rowArea)}</span>
+              </div>
+              <div className="grid grid-cols-[1fr_1fr_0.65fr_40px] items-center gap-2">
+                <input type="number" inputMode="decimal" min="0.01" step="0.01" value={row.length} onChange={(event) => updateRow(index, "length", event.target.value)} placeholder="L" aria-label={`Length in ${unit}`} className="h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] focus:ring-2 focus:ring-orange-100 bp-ui-control sm:text-base" />
+                <input type="number" inputMode="decimal" min="0.01" step="0.01" value={row.breadth} onChange={(event) => updateRow(index, "breadth", event.target.value)} placeholder="H" aria-label={`Width or height in ${unit}`} className="h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] focus:ring-2 focus:ring-orange-100 bp-ui-control sm:text-base" />
+                <input type="number" inputMode="numeric" min="1" value={row.quantity} onChange={(event) => updateRow(index, "quantity", event.target.value)} placeholder="1" aria-label="Quantity" className="h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] focus:ring-2 focus:ring-orange-100 bp-ui-control sm:text-base" />
+                <button type="button" onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))} className="grid h-11 w-10 place-items-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50 bp-ui-icon-action" aria-label={`Delete ${row.name || "surface"}`}><Trash2 className="h-4 w-4" /></button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={addRow} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--bp-brand,#EA580C)] bg-white px-3 text-sm font-bold text-[var(--bp-brand-dark,#C2410C)] sm:flex-none bp-ui-action"><Plus className="h-4 w-4" />Add another {selected}</button>
+        {rows.length > 1 && rows[0]?.breadth && (
+          <button type="button" onClick={syncHeight} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[var(--bp-brand,#EA580C)] bp-ui-action">Apply H1 to all</button>
+        )}
+      </div>
+      {!known && <label className="mt-3 flex items-center gap-2 rounded-lg bg-white p-3 text-sm font-semibold"><input type="checkbox" checked={saveForFuture} onChange={(event) => setSaveForFuture(event.target.checked)} />Save "{selected}" for future measurements</label>}
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white p-3"><div><small className="block text-slate-500">{selected} area</small><b className="text-xl text-[var(--bp-brand-dark,#C2410C)]">{areaText(total)}</b></div><button type="button" disabled={saving || !rows.length} onClick={submit} className="min-h-12 rounded-xl bg-[var(--bp-brand,#EA580C)] px-5 font-bold text-white disabled:opacity-40 bp-ui-action">{saving ? "Saving..." : `Save ${selected}`}</button></div>
     </div>}
-    <h3 className="mt-6 font-extrabold">Saved surfaces</h3>
+    <h3 className="mt-6 font-extrabold">Saved in this room</h3>
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
-      {groups.filter((group) => group.surfaces.length > 0).map((group) => <article key={group.key} className="overflow-hidden rounded-xl border border-[#e1e7ef]">
-        <header className="flex items-center justify-between bg-[#f5f8fc] px-4 py-3"><div><h3 className="font-extrabold uppercase tracking-wide">{group.label}</h3><p className="text-xs text-slate-500">{group.surfaces.length} measurement{group.surfaces.length === 1 ? "" : "s"}</p></div><button onClick={() => choose(group.label)} className="rounded-lg border bg-white px-3 py-2 text-xs font-bold text-[#176b9b] bp-ui-action"><Plus className="mr-1 inline h-3.5 w-3.5" />Add</button></header>
-        <div className="divide-y divide-[#e1e7ef]">
+      {groups.filter((group) => group.surfaces.length > 0).map((group) => <article key={group.key} className="overflow-hidden rounded-xl border border-slate-200">
+        <header className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-3">
+          <div><h3 className="font-extrabold uppercase tracking-wide">{group.label}</h3><p className="text-xs text-slate-500">{group.surfaces.length} measurement{group.surfaces.length === 1 ? "" : "s"}{group.deduction > 0 ? ` · -${group.deduction.toFixed(0)} deducted` : ""}</p></div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {addDeduction && <button type="button" onClick={() => addDeduction(group)} className="min-h-10 rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-[var(--bp-brand-dark,#C2410C)] bp-ui-action">− Deduct door / window</button>}
+            <button type="button" onClick={() => choose(group.label)} className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 bp-ui-action"><Plus className="mr-1 inline h-3.5 w-3.5" />Add</button>
+          </div>
+        </header>
+        <div className="divide-y divide-slate-200">
           {group.surfaces.map((surface) => <div key={surface.id} className="measurement-surface-row">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#e8f3f8] text-[#176b9b]"><Layers3 className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-orange-50 text-[var(--bp-brand,#EA580C)]"><Layers3 className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1"><b className="measurement-surface-name">{surface.name}</b><p className="text-xs text-slate-500">{surface.length} x {surface.breadth} x {surface.quantity}</p></div>
             <b className="shrink-0 text-sm">{areaText(surface.gross_area)}</b>
             <div className="measurement-surface-actions"><button type="button" aria-label={`Edit ${surface.name}`} onClick={() => editSurface(surface)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 bp-ui-icon-action"><Pencil className="h-4 w-4" /></button>
             <button type="button" aria-label={`Delete ${surface.name}`} onClick={() => deleteSurface(surface)} className="rounded-lg p-2 text-red-500 hover:bg-red-50 bp-ui-icon-action"><Trash2 className="h-4 w-4" /></button></div>
           </div>)}
         </div>
-        <footer className="flex justify-between bg-blue-50 px-4 py-3 text-sm"><span>Gross {group.label}</span><b>{areaText(group.gross)}</b></footer>
+        <footer className="flex justify-between bg-orange-50/60 px-4 py-3 text-sm"><span>Net {group.label}</span><b>{areaText(group.net)}</b></footer>
       </article>)}
-      {!groups.length && <div className="hidden rounded-xl border border-dashed p-10 text-center text-slate-500 md:block lg:col-span-2">No surfaces added.</div>}
+      {!groups.length && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500 lg:col-span-2">Pick any surface button above (like Wall or Ceiling) to save your first measurement.</div>}
     </div>
   </section>;
 }
 
 function DeductionTab({ groups, deductions, addDeduction, editDeduction, deleteDeduction }) {
-  return <section className="rounded-2xl border border-[#e1e7ef] bg-white p-4 shadow-sm sm:p-6">
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-extrabold bp-ui-section-heading">Deductions / Additions</h2></div><button disabled={!groups.length} onClick={() => addDeduction(groups[0])} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#176b9b] px-4 font-bold text-white disabled:opacity-40 sm:w-auto bp-ui-action"><Plus className="h-4 w-4" />Add item</button></div>
+  return <section className="rounded-2xl border border-slate-200 bg-[var(--bp-card,#fff)] p-4 shadow-sm sm:p-6">
+    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-extrabold bp-ui-section-heading">Doors, Windows &amp; Deductions</h2></div><button disabled={!groups.length} onClick={() => addDeduction(groups[0])} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--bp-brand,#EA580C)] px-4 font-bold text-white disabled:opacity-40 sm:w-auto bp-ui-action"><Plus className="h-4 w-4" />Add deduction / addition</button></div>
     <div className="mt-4 grid gap-3 lg:grid-cols-2">
-      {deductions.map((item) => <article key={item.id} className="rounded-xl border border-[#e1e7ef] p-4">
-        <div className="flex items-start gap-3"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg font-extrabold ${item.effect === "ADD" ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-[#f58220]"}`}>{item.effect === "ADD" ? "+" : "-"}</span><div className="min-w-0 flex-1"><b>{item.name || item.opening_type.replaceAll("_", " ")}</b><p className="mt-1 text-xs text-slate-500">{item.width} x {item.height} x {item.quantity}</p><p className="mt-1 text-xs font-semibold text-[#176b9b]">{item.effect === "ADD" ? "Add to" : "Deduct from"}: {item.targetLabel}</p></div><b className={`text-sm ${item.effect === "ADD" ? "text-emerald-700" : "text-orange-700"}`}>{item.effect === "ADD" ? "+" : "-"}{areaText(item.effect === "ADD" ? item.area : item.effective_deduction)}</b></div>
+      {deductions.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4">
+        <div className="flex items-start gap-3"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg font-extrabold ${item.effect === "ADD" ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-[var(--bp-brand,#EA580C)]"}`}>{item.effect === "ADD" ? "+" : "-"}</span><div className="min-w-0 flex-1"><b>{item.name || item.opening_type.replaceAll("_", " ")}</b><p className="mt-1 text-xs text-slate-500">{item.width} x {item.height} x {item.quantity}</p><p className="mt-1 text-xs font-semibold text-[var(--bp-brand-dark,#C2410C)]">{item.effect === "ADD" ? "Add to" : "Deduct from"}: {item.targetLabel}</p></div><b className={`text-sm ${item.effect === "ADD" ? "text-emerald-700" : "text-orange-700"}`}>{item.effect === "ADD" ? "+" : "-"}{areaText(item.effect === "ADD" ? item.area : item.effective_deduction)}</b></div>
         <div className="mt-3 flex justify-end gap-2 border-t pt-3"><button onClick={() => editDeduction(item)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-bold bp-ui-action"><Pencil className="h-3.5 w-3.5" />Edit</button><button onClick={() => deleteDeduction(item)} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 bp-ui-action"><Trash2 className="h-3.5 w-3.5" />Delete</button></div>
       </article>)}
-      {!deductions.length && <div className="rounded-xl border border-dashed p-10 text-center text-slate-500 lg:col-span-2">No deductions added.</div>}
+      {!deductions.length && <div className="rounded-xl border border-dashed p-10 text-center text-slate-500 lg:col-span-2">No doors, windows, or openings deducted yet.</div>}
     </div>
   </section>;
 }
@@ -897,33 +1123,75 @@ function AreaViewDialog({ area, summary, close, edit, readOnly = false }) {
         })}
         {!groups.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">No measurements saved for this room.</p>}
       </div>
-      <button onClick={edit} className="min-h-12 w-full rounded-lg bg-[#176b9b] font-bold text-white bp-ui-action">{readOnly ? <Eye className="mr-2 inline h-4 w-4" /> : <Pencil className="mr-2 inline h-4 w-4" />}{readOnly ? "View Measurements" : "Edit Measurements"}</button>
+      <button onClick={edit} className="min-h-12 w-full rounded-xl bg-[var(--bp-brand,#EA580C)] font-bold text-white bp-ui-action">{readOnly ? <Eye className="mr-2 inline h-4 w-4" /> : <Pencil className="mr-2 inline h-4 w-4" />}{readOnly ? "View Measurements" : "Measure / Edit Room"}</button>
     </div>
   </DialogShell>;
 }
 
-const inputClass = "mt-1.5 h-12 w-full rounded-lg border border-[#d6e0eb] bg-white px-3 text-base outline-none focus:border-[#176b9b] focus:ring-2 focus:ring-blue-100";
+const inputClass = "mt-1.5 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base outline-none focus:border-[var(--bp-brand,#EA580C)] focus:ring-2 focus:ring-orange-100";
 function DialogShell({ title, close, children }) {
   return <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/55 sm:items-center sm:p-5" onMouseDown={close}>
-    <section role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()} className="max-h-[94vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-4 py-4 sm:px-6"><h2 className="text-xl font-extrabold bp-ui-section-heading">{title}</h2><button type="button" onClick={close} aria-label="Close dialog" className="rounded-lg p-2 hover:bg-slate-100 bp-ui-icon-action"><X className="h-5 w-5" /></button></header>
+    <section role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()} className="max-h-[94vh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-[var(--bp-card,#fff)] pb-[max(12px,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-2xl sm:rounded-2xl sm:pb-0">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-[var(--bp-card,#fff)] px-4 py-4 sm:px-6"><h2 className="text-xl font-extrabold bp-ui-section-heading">{title}</h2><button type="button" onClick={close} aria-label="Close dialog" className="rounded-lg p-2 hover:bg-slate-100 bp-ui-icon-action"><X className="h-5 w-5" /></button></header>
       {children}
     </section>
   </div>;
 }
-function AreaDialog({ draft, setDraft, editing, save, close, saving, roomTypes }) {
+function AreaDialog({ draft, setDraft, editing, save, quickAddRoom, pendingRoomName, close, saving, roomTypes }) {
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
-  const sectionRooms = roomTypes.filter(type => (type.painting_area || "OTHER") === draft.painting_area);
-  return <DialogShell title={editing ? "Change Room" : "Add Room"} close={close}><form onSubmit={save} className="space-y-4 p-4 sm:p-6">
-    <label className="block text-sm font-bold">Select Section *<select required aria-label="Select Section" value={draft.painting_area || ""} onChange={event => setDraft(current => ({...current, painting_area:event.target.value, name:"", isCustom:false, saveForFuture:false}))} className={(inputClass) + " bp-ui-control"}><option value="">Choose section</option>{ROOM_CATEGORIES.map(([value,label]) => <option key={value} value={value}>{value === "OTHER" ? "Other" : label}</option>)}</select></label>
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-      <label className="block min-w-0 text-sm font-bold">Select Room / Area *<select aria-label="Select Room / Area" required={!draft.isCustom} disabled={!draft.painting_area || draft.isCustom} value={draft.isCustom ? "" : draft.name} onChange={event => setDraft(current => ({...current, name:event.target.value, isCustom:false}))} className={(inputClass) + " bp-ui-control"}><option value="">{!draft.painting_area ? "Select section first" : "Choose room / area"}</option>{sectionRooms.map(type => <option key={type.id} value={type.name}>{type.name}</option>)}</select></label>
-      <button type="button" disabled={!draft.painting_area} onClick={() => setDraft(current => ({...current, name:"", isCustom:true}))} className={(`mb-0.5 min-h-12 rounded-lg border px-4 text-sm font-bold disabled:opacity-50 ${draft.isCustom ? "border-[#176b9b] bg-[#e8f3f8] text-[#176b9b]" : "border-slate-300 bg-white text-slate-800"}`) + " bp-ui-action"}><Plus className="mr-1 inline h-4 w-4" />New Room</button>
+  const areaKind = draft.painting_area || "INTERIOR";
+  return <DialogShell title={editing ? "Rename Room" : "Add Room"} close={close}><form onSubmit={save} className="space-y-4 p-4 sm:p-6">
+    {!editing && (
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Quick 1-tap room</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {QUICK_ROOM_PRESETS.map((preset) => (
+            <button
+              key={preset.name}
+              type="button"
+              disabled={saving || !!pendingRoomName}
+              onClick={() => quickAddRoom(preset)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:border-[var(--bp-brand,#EA580C)] hover:bg-orange-50 disabled:opacity-50 bp-ui-action"
+            >
+              <Plus className="h-3.5 w-3.5 text-[var(--bp-brand,#EA580C)]" />{preset.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+    <div>
+      <p className="text-sm font-bold">Area type</p>
+      <div className="mt-1.5 grid grid-cols-3 gap-2">
+        {ROOM_CATEGORIES.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setDraft((current) => ({ ...current, painting_area: value, isCustom: true }))}
+            className={`min-h-11 rounded-xl border px-3 text-xs font-bold bp-ui-action ${
+              areaKind === value
+                ? "border-[var(--bp-brand,#EA580C)] bg-orange-50 text-[var(--bp-brand-dark,#C2410C)]"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {value === "OTHER" ? "Other" : label}
+          </button>
+        ))}
+      </div>
     </div>
-    {draft.painting_area && !sectionRooms.length && !draft.isCustom && <p className="text-sm text-slate-600">No rooms or areas created under this section yet.</p>}
-    {draft.isCustom && <><label className="block text-sm font-bold">Room / Area Name *<input required value={draft.name} onChange={event => update("name",event.target.value)} placeholder="Enter room or area name" className={(inputClass) + " bp-ui-control"} /></label></>}
-    <Link to="/master-services" className="inline-flex min-h-11 items-center font-bold text-[#176b9b]">Manage room types in Services &amp; Rates</Link>
-    <button disabled={saving || !draft.painting_area} className="min-h-12 w-full rounded-lg bg-[#176b9b] font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : editing ? "Save and Continue" : "Next"}</button>
+    <label className="block text-sm font-bold">Room / Area Name *
+      <input
+        required
+        list="saved-room-type-names"
+        value={draft.name}
+        onChange={event => update("name", event.target.value)}
+        placeholder="e.g. Dining Room, Kid's Bedroom, Compound Wall"
+        className={(inputClass) + " bp-ui-control"}
+      />
+      <datalist id="saved-room-type-names">
+        {roomTypes.map(type => <option key={type.id} value={type.name} />)}
+      </datalist>
+    </label>
+    <button disabled={saving || !draft.name.trim()} className="min-h-12 w-full rounded-xl bg-[var(--bp-brand,#EA580C)] font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : editing ? "Save Room" : "Create & Start Measuring"}</button>
   </form></DialogShell>;
 }
 
@@ -931,25 +1199,112 @@ function SurfaceDialog({ draft, setDraft, save, close, saving, unit, liveArea, e
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
   return <DialogShell title={editing ? "Edit Surface" : "Add Surface"} close={close}><form onSubmit={save} className="space-y-4 p-4 sm:p-6">
     <label className="block text-sm font-bold">Painting Area<select className={(inputClass) + " bp-ui-control"} aria-label="Surface Painting Area" value={draft.work_area || "INTERIOR"} onChange={event => update("work_area", event.target.value)}><option value="INTERIOR">Interior</option><option value="EXTERIOR">Exterior</option></select></label>
-    <label className="block text-sm font-bold">Surface Type *<div className="relative"><Search className="absolute left-3 top-5 h-4 w-4 text-slate-400" /><input required list="surface-types" value={draft.surfaceLabel} onChange={(event) => update("surfaceLabel", event.target.value)} placeholder="Search or enter a custom surface" className={(`${inputClass} pl-10 bp-control-leading-icon`) + " bp-ui-control"} /></div><datalist id="surface-types"><option value="Texture Walls" />{SURFACE_TYPES.filter(([key]) => key !== "OTHER").map(([, label]) => <option key={label} value={label} />)}</datalist></label>
-    <label className="block text-sm font-bold">Label / Name *<input required value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder="Floor 1" className={(inputClass) + " bp-ui-control"} /></label>
+    <label className="block text-sm font-bold">Surface Type *<div className="relative mt-1.5"><Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" /><input required list="surface-types" value={draft.surfaceLabel} onChange={(event) => update("surfaceLabel", event.target.value)} placeholder="Search or enter a custom surface" className={(`${inputClass} !mt-0 pl-10 bp-control-leading-icon`) + " bp-ui-control"} /></div><datalist id="surface-types"><option value="Texture Walls" />{SURFACE_TYPES.filter(([key]) => key !== "OTHER").map(([, label]) => <option key={label} value={label} />)}</datalist></label>
+    <label className="block text-sm font-bold">Label / Name *<input required value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder="Wall 1" className={(inputClass) + " bp-ui-control"} /></label>
     <label className="block text-sm font-bold">Direct Area ({unit === "m" ? "sq. m." : "sq. ft."})<input aria-label="Direct Area" type="number" min="0" step="0.01" inputMode="decimal" value={draft.manual_area || ""} onChange={event => update("manual_area", event.target.value)} placeholder="Optional direct measured area" className={(inputClass) + " bp-ui-control"} /></label>
-    <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">L ({unit}) *<input required={!number(draft.manual_area)} type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.length} onChange={(event) => update("length", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label><label className="block text-sm font-bold">W / H ({unit}) *<input required={!number(draft.manual_area)} type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.breadth} onChange={(event) => update("breadth", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label></div>
-    <label className="block text-sm font-bold">Quantity<input type="number" inputMode="numeric" min="1" step="1" value={draft.quantity} onChange={(event) => update("quantity", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label>
-    <div className="flex items-end justify-between rounded-xl bg-blue-50 p-4"><div><p className="text-xs font-bold uppercase text-blue-700">Calculated area</p><small>{draft.length || 0} x {draft.breadth || 0} x {draft.quantity || 1}</small></div><b className="text-xl text-[#064a9b]">{areaText(liveArea)}</b></div>
-    <button disabled={saving} className="min-h-12 w-full rounded-lg bg-[#176b9b] font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : "Save Surface"}</button>
+    <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">Length ({unit}) *<input required={!number(draft.manual_area)} type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.length} onChange={(event) => update("length", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label><label className="block text-sm font-bold">Height / Width ({unit}) *<input required={!number(draft.manual_area)} type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.breadth} onChange={(event) => update("breadth", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label></div>
+    <label className="block text-sm font-bold">Count<input type="number" inputMode="numeric" min="1" step="1" value={draft.quantity} onChange={(event) => update("quantity", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label>
+    <div className="flex items-end justify-between rounded-xl bg-orange-50 p-4"><div><p className="text-xs font-bold uppercase text-[var(--bp-brand-dark,#C2410C)]">Calculated area</p><small>{draft.length || 0} x {draft.breadth || 0} x {draft.quantity || 1}</small></div><b className="text-xl text-[var(--bp-brand-dark,#C2410C)]">{areaText(liveArea)}</b></div>
+    <button disabled={saving} className="min-h-12 w-full rounded-xl bg-[var(--bp-brand,#EA580C)] font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : "Save Surface"}</button>
   </form></DialogShell>;
 }
+const QUICK_DEDUCTION_SIZES = [
+  { label: "Door 3×7", type: "Door", w: "3", h: "7" },
+  { label: "Window 4×4", type: "Window", w: "4", h: "4" },
+  { label: "Win 5×4", type: "Window", w: "5", h: "4" },
+  { label: "Vent 2×2", type: "Vent", w: "2", h: "2" },
+];
+
 function DeductionDialog({ draft, setDraft, groups, save, close, saving, unit, liveArea, editing }) {
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
-  return <DialogShell title={editing ? "Edit Deduction / Addition" : "Add Deduction / Addition"} close={close}><form onSubmit={save} className="space-y-4 p-4 sm:p-6">
-    <label className="block text-sm font-bold">Apply To *<select required value={draft.target} onChange={(event) => update("target", event.target.value)} className={(inputClass) + " bp-ui-control"}><option value="">Select Walls, Ceiling, Floor...</option>{groups.filter((group) => group.surfaces.length).map((group) => <option key={group.key} value={group.key}>{group.label} ({areaText(group.gross)})</option>)}</select></label>
-    <label className="block text-sm font-bold">Item Type *<select required value={draft.type} onChange={(event) => update("type", event.target.value)} className={(inputClass) + " bp-ui-control"}>{DEDUCTION_TYPES.map((type) => <option key={type}>{type}</option>)}</select></label>
-    <label className="block text-sm font-bold">Label / Name<input value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder={draft.type} className={(inputClass) + " bp-ui-control"} /></label>
-    <div className="grid grid-cols-2 gap-3"><label className="block text-sm font-bold">W / L ({unit}) *<input required type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.width} onChange={(event) => update("width", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label><label className="block text-sm font-bold">H / W ({unit}) *<input required type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.height} onChange={(event) => update("height", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label></div>
-    <label className="block text-sm font-bold">Quantity<input type="number" inputMode="numeric" min="1" step="1" value={draft.quantity} onChange={(event) => update("quantity", event.target.value)} className={(inputClass) + " bp-ui-control"} /></label>
-    <label className="flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4"><input type="checkbox" checked={draft.deduct} onChange={(event) => update("deduct", event.target.checked)} className="mt-1 h-5 w-5" /><span><b className="block">Deduct from selected surface total</b></span></label>
-    <div className={`flex items-end justify-between rounded-xl p-4 ${draft.deduct ? "bg-orange-50" : "bg-emerald-50"}`}><div><p className={`text-xs font-bold uppercase ${draft.deduct ? "text-orange-700" : "text-emerald-700"}`}>{draft.deduct ? "Deduction area" : "Addition area"}</p><small>{draft.width || 0} x {draft.height || 0} x {draft.quantity || 1}</small></div><b className={`text-xl ${draft.deduct ? "text-orange-700" : "text-emerald-700"}`}>{areaText(liveArea)}</b></div>
-    <button disabled={saving} className="min-h-12 w-full rounded-lg bg-[#176b9b] font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : draft.deduct ? "Save Deduction" : "Save Addition"}</button>
+  const targetGroups = groups.filter((group) => group.surfaces.length);
+  const pickType = (type) => {
+    setDraft((current) => ({
+      ...current,
+      type,
+      name: !current.name || DEDUCTION_TYPES.includes(current.name) ? type : current.name,
+    }));
+  };
+  const applyPresetSize = (preset) => {
+    setDraft((current) => ({
+      ...current,
+      type: preset.type,
+      width: preset.w,
+      height: preset.h,
+      name: !current.name || DEDUCTION_TYPES.includes(current.name) ? preset.type : current.name,
+    }));
+  };
+  return <DialogShell title={editing ? "Edit Opening" : "Deduct / Add Opening"} close={close}><form onSubmit={save} className="space-y-3 p-4 sm:p-5">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <label className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Applies to *
+        <select required value={draft.target} onChange={(event) => update("target", event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold outline-none focus:border-[var(--bp-brand,#EA580C)] bp-ui-control">
+          <option value="">Select surface...</option>
+          {targetGroups.map((group) => <option key={group.key} value={group.key}>{group.label} ({areaText(group.gross)})</option>)}
+        </select>
+      </label>
+      <div>
+        <span className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Mode</span>
+        <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+          <button type="button" onClick={() => update("deduct", true)} aria-pressed={draft.deduct} className={`min-h-9 rounded-lg text-xs font-bold bp-ui-action ${draft.deduct ? "bg-[var(--bp-brand,#EA580C)] text-white" : "text-slate-600"}`}>− Deduct</button>
+          <button type="button" onClick={() => update("deduct", false)} aria-pressed={!draft.deduct} className={`min-h-9 rounded-lg text-xs font-bold bp-ui-action ${!draft.deduct ? "bg-emerald-600 text-white" : "text-slate-600"}`}>+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <span className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">1-Tap Type</span>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {DEDUCTION_TYPES.map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => pickType(type)}
+            aria-pressed={draft.type === type}
+            className={`min-h-9 rounded-lg border px-2.5 text-xs font-bold bp-ui-action ${
+              draft.type === type
+                ? "border-[var(--bp-brand,#EA580C)] bg-orange-50 text-[var(--bp-brand-dark,#C2410C)]"
+                : "border-slate-200 bg-white text-slate-700"
+            }`}
+          >
+            {type}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <span className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Quick sizes (optional)</span>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {QUICK_DEDUCTION_SIZES.map((preset) => (
+          <button key={preset.label} type="button" onClick={() => applyPresetSize(preset)} className="min-h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:border-[var(--bp-brand,#EA580C)] hover:text-[var(--bp-brand-dark,#C2410C)] bp-ui-action">
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div className="grid grid-cols-[1fr_1fr_0.7fr] items-end gap-2">
+      <label className="min-w-0 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">W ({unit}) *
+        <input required type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.width} onChange={(event) => update("width", event.target.value)} placeholder="0" className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] bp-ui-control sm:text-base" />
+      </label>
+      <label className="min-w-0 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">H ({unit}) *
+        <input required type="number" inputMode="decimal" min="0.01" step="0.01" value={draft.height} onChange={(event) => update("height", event.target.value)} placeholder="0" className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] bp-ui-control sm:text-base" />
+      </label>
+      <label className="min-w-0 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Qty
+        <input type="number" inputMode="numeric" min="1" step="1" value={draft.quantity} onChange={(event) => update("quantity", event.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-[var(--bp-brand,#EA580C)] bp-ui-control sm:text-base" />
+      </label>
+    </div>
+
+    <label className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Label (optional)
+      <input value={draft.name} onChange={(event) => update("name", event.target.value)} placeholder={`e.g. Main ${draft.type}`} className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--bp-brand,#EA580C)] bp-ui-control" />
+    </label>
+
+    <div className={`flex items-center justify-between gap-3 rounded-xl p-3 ${draft.deduct ? "bg-orange-50" : "bg-emerald-50"}`}>
+      <div>
+        <p className={`text-[11px] font-extrabold uppercase ${draft.deduct ? "text-orange-700" : "text-emerald-700"}`}>{draft.deduct ? "Deduction area" : "Addition area"}</p>
+        <b className={`text-lg tabular-nums ${draft.deduct ? "text-orange-700" : "text-emerald-700"}`}>{draft.deduct ? "− " : "+ "}{areaText(liveArea)}</b>
+      </div>
+      <button disabled={saving} className="min-h-11 rounded-xl bg-[var(--bp-brand,#EA580C)] px-5 font-bold text-white disabled:opacity-50 bp-ui-action">{saving ? "Saving..." : draft.deduct ? "Save Deduction" : "Save Addition"}</button>
+    </div>
   </form></DialogShell>;
 }

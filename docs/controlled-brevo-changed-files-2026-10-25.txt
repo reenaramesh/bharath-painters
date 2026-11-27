@@ -1,0 +1,24 @@
+Controlled Brevo preparation: exact source/config/test/document files touched in this task (15).
+Relative to the Phase 5 working-tree baseline, not to Git HEAD.
+Pre-existing uncommitted auth/business changes were preserved.
+
+backend/.env.example
+backend/config/settings.py
+backend/accounts/email_setup.py
+backend/accounts/checks.py
+backend/accounts/views.py
+backend/accounts/controlled_email_backend.py
+backend/accounts/management/commands/send_controlled_brevo_test.py
+backend/accounts/test_controlled_brevo.py
+backend/qa/auth_email_tests.py
+backend/qa/auth_deployment_checks.py
+backend/qa/auth_email_browser_server.py
+docs/plans/2026-10-25-controlled-brevo.md
+docs/controlled-brevo-delivery-2026-10-25.md
+docs/controlled-brevo-verification-2026-10-25.md
+docs/controlled-brevo-changed-files-2026-10-25.txt
+
+Generated evidence: output/controlled-brevo-*; fresh stopped QA PostgreSQL clusters
+under backend/.qa-temp/phase5-pg-*; rebuilt frontend/dist.
+No environment secret file, production setting, existing account/role/password,
+database migration, business-module source, Git commit, push or deployment changed.

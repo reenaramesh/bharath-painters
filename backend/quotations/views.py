@@ -58,7 +58,7 @@ from .models import (
     MasterDataSortPreference, SiteVisit,
     WorkPhoto,
     Property, ApartmentCommunity,
-    Quotation, QuotationRoom, PropertyRoom, PropertyMeasurement, MeasurementSurface, MeasurementOpening, ActivityLog, Invoice, InvoiceNumberSequence, InvoicePayment, ProjectReceipt, WorkChange, WorkChangeItem,
+    Quotation, QuotationItem, QuotationRoom, PropertyRoom, PropertyMeasurement, MeasurementSurface, MeasurementOpening, ActivityLog, Invoice, InvoiceNumberSequence, InvoicePayment, ProjectReceipt, WorkChange, WorkChangeItem,
     ProjectScope, ContractorConnection,
 )
 
@@ -1633,6 +1633,7 @@ def save_existing_customer_contact(request, customer, partial=False):
             connection.save(update_fields=tuple(scoped_values) + ("updated_at",))
     payload = CustomerSerializer(customer, context={"request": request}).data
     payload["already_saved"] = not created
+    payload["connection_status"] = connection.status
     if connection.status == ContractorCustomerConnection.Status.CONNECTED and not customer.portal_user.has_usable_password():
         payload.update(issue_customer_share_link(connection, CustomerShareLink.Purpose.ACTIVATION))
         payload["contractor_name"] = contractor_public_data(request.user)["business_name"]
@@ -3062,7 +3063,15 @@ def validate_chat_files(files):
 
 
 def contractor_can_message_painter(contractor, painter):
-    from jobs.models import ApplicatorBooking, ContractorApplicatorTeam, JobApplication
+    from django.db.models import Q
+    from jobs.models import (
+        ApplicatorBooking,
+        ContractorApplicatorTeam,
+        JobApplication,
+        NetworkFollowConnection,
+        NetworkPost,
+        PainterSeekingPost,
+    )
     return (
         ContractorApplicatorTeam.objects.filter(
             contractor=contractor, painter=painter, is_active=True,
@@ -3073,6 +3082,13 @@ def contractor_can_message_painter(contractor, painter):
         or ApplicatorBooking.objects.filter(
             contractor=contractor, applicator=painter,
         ).exists()
+        or NetworkFollowConnection.objects.filter(
+            status=NetworkFollowConnection.Status.ACCEPTED,
+        ).filter(
+            Q(requester=contractor, recipient=painter) | Q(requester=painter, recipient=contractor)
+        ).exists()
+        or PainterSeekingPost.objects.filter(painter=painter, status="OPEN").exists()
+        or NetworkPost.objects.filter(author=painter, is_active=True).exists()
         # An eligible Painter may initiate contact about a public hiring post.
         # Replies stay limited to that exact participant pair.
         or ChatConversation.objects.filter(contractor=contractor, painter=painter, customer__isnull=True).exists()
@@ -4122,23 +4138,52 @@ class SiteVisitListCreateView(APIView):
     def post(self, request):
         if request.user.role != BharathUser.Roles.CONTRACTOR:
             return Response({"detail": "Contractor access only."}, status=status.HTTP_403_FORBIDDEN)
-        opportunity = Lead.objects.filter(pk=request.data.get("opportunity"), contractor=request.user).first()
-        if not opportunity:
-            return Response({"opportunity": "Select one of your opportunities."}, status=status.HTTP_400_BAD_REQUEST)
+        opportunity = None
+        if request.data.get("opportunity"):
+            opportunity = Lead.objects.filter(pk=request.data.get("opportunity"), contractor=request.user).first()
+            if not opportunity:
+                return Response({"opportunity": "Select one of your opportunities."}, status=status.HTTP_400_BAD_REQUEST)
+            customer = opportunity.customer
+            property_obj = opportunity.property
+        else:
+            customer = Customer.objects.filter(
+                pk=request.data.get("customer"),
+                contractor_connections__contractor=request.user,
+                contractor_connections__status=ContractorCustomerConnection.Status.CONNECTED,
+            ).distinct().first()
+            if not customer:
+                return Response({"customer": "Select a connected customer or an opportunity."}, status=status.HTTP_400_BAD_REQUEST)
+            property_obj = None
+            if request.data.get("property"):
+                property_obj = Property.objects.filter(
+                    pk=request.data.get("property"), customer=customer,
+                ).filter(contractor_property_scope(request.user)).first()
+                if not property_obj:
+                    return Response({"property": "The selected property does not belong to this customer."}, status=status.HTTP_400_BAD_REQUEST)
         scheduled_date = parse_date(str(request.data.get("scheduled_date") or ""))
         if not scheduled_date:
             return Response({"scheduled_date": "Enter a valid visit date."}, status=status.HTTP_400_BAD_REQUEST)
         scheduled_time = str(request.data.get("scheduled_time") or "").strip() or None
         visit = SiteVisit.objects.create(
-            contractor=request.user, opportunity=opportunity, customer=opportunity.customer,
-            property=opportunity.property,
+            contractor=request.user, opportunity=opportunity, customer=customer,
+            property=property_obj,
             scheduled_date=scheduled_date, scheduled_time=scheduled_time,
             contact_person=str(request.data.get("contact_person") or "").strip(),
             contact_mobile=str(request.data.get("contact_mobile") or "").strip(),
             notes=str(request.data.get("notes") or "").strip(),
             created_by=request.user,
         )
-        LeadStageHistory.objects.create(lead=opportunity, to_stage=opportunity.stage, note=f"Site visit scheduled for {scheduled_date}", changed_by=request.user)
+        if opportunity:
+            LeadStageHistory.objects.create(lead=opportunity, to_stage=opportunity.stage, note=f"Site visit scheduled for {scheduled_date}", changed_by=request.user)
+        if customer.portal_user_id:
+            create_notification(
+                customer.portal_user,
+                "SITE_VISIT_SCHEDULED",
+                "Site visit scheduled",
+                f"Visit {visit.reference_no} scheduled for {scheduled_date}" + (f" at {scheduled_time}" if scheduled_time else ""),
+                f"/customer/properties/{property_obj.id}" if property_obj else "/customer-dashboard",
+                request.user,
+            )
         return Response(site_visit_data(visit), status=status.HTTP_201_CREATED)
 
 
@@ -4147,8 +4192,10 @@ def site_visit_data(item):
     contact = contractor_customer_details(item.customer, item.contractor)
     return {
         "id": item.id, "reference_no": item.reference_no,
-        "opportunity": item.opportunity_id, "opportunity_reference": item.opportunity.reference_no,
-        "opportunity_title": item.opportunity.title, "stage": item.opportunity.stage,
+        "opportunity": item.opportunity_id,
+        "opportunity_reference": item.opportunity.reference_no if item.opportunity else "",
+        "opportunity_title": item.opportunity.title if item.opportunity else ((item.property.name or item.property.property_type) if item.property else "Site Visit"),
+        "stage": item.opportunity.stage if item.opportunity else "",
         "customer": item.customer_id, "customer_name": contact["name"], "customer_mobile": contact["mobile"],
         "property": item.property_id,
         "property_name": (item.property.name or item.property.property_type) if item.property else "",
@@ -4186,9 +4233,51 @@ class SiteVisitDetailView(APIView):
             SiteVisit.Status.CANCELLED: "Site visit cancelled",
             SiteVisit.Status.NO_SHOW: "Customer did not show up",
         }
-        if new_status in note_by_status:
+        if new_status in note_by_status and visit.opportunity_id:
             LeadStageHistory.objects.create(lead=visit.opportunity, to_stage=visit.opportunity.stage, note=note_by_status[new_status], changed_by=request.user)
+        if visit.customer.portal_user_id and new_status in {SiteVisit.Status.RESCHEDULED, SiteVisit.Status.CANCELLED, SiteVisit.Status.COMPLETED}:
+            create_notification(
+                visit.customer.portal_user,
+                "SITE_VISIT_UPDATED",
+                f"Site visit {new_status.lower()}",
+                f"Visit {visit.reference_no} on {visit.scheduled_date} is now {new_status.lower()}.",
+                f"/customer/properties/{visit.property_id}" if visit.property_id else "/customer-dashboard",
+                request.user,
+            )
         return Response(site_visit_data(visit))
+
+
+class CustomerSiteVisitListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != BharathUser.Roles.CUSTOMER:
+            return Response({"detail": "Customer access only."}, status=status.HTTP_403_FORBIDDEN)
+        visits = SiteVisit.objects.filter(
+            customer__portal_user=request.user,
+        ).select_related("contractor", "contractor__contractor_profile", "property").order_by("-scheduled_date", "-created_at")
+        if request.query_params.get("property"):
+            visits = visits.filter(property_id=request.query_params["property"])
+        rows = []
+        for item in visits:
+            profile = getattr(item.contractor, "contractor_profile", None)
+            contractor_name = (profile.company_name if profile and profile.company_name else "") or item.contractor.get_full_name() or item.contractor.mobile
+            rows.append({
+                "id": item.id,
+                "reference_no": item.reference_no,
+                "contractor": item.contractor_id,
+                "contractor_name": contractor_name,
+                "property": item.property_id,
+                "property_name": (item.property.name or item.property.property_type) if item.property else "",
+                "scheduled_date": item.scheduled_date,
+                "scheduled_time": item.scheduled_time,
+                "status": item.status,
+                "contact_person": item.contact_person,
+                "contact_mobile": item.contact_mobile,
+                "notes": item.notes,
+                "created_at": item.created_at,
+            })
+        return Response(rows)
 
 
 class LeadConvertView(APIView):
@@ -5028,8 +5117,16 @@ class CustomerPortalDashboardView(APIView):
         ).select_related("customer", "contractor", "contractor__contractor_profile")
         pending_connections = ContractorCustomerConnection.objects.filter(
             customer__portal_user=request.user,
-            status=ContractorCustomerConnection.Status.PENDING,
+            status__in=(
+                ContractorCustomerConnection.Status.PENDING,
+                ContractorCustomerConnection.Status.RECONNECT_PENDING,
+            ),
         )
+        site_visits = SiteVisit.objects.filter(
+            customer__portal_user=request.user,
+            status__in=(SiteVisit.Status.SCHEDULED, SiteVisit.Status.RESCHEDULED),
+            scheduled_date__gte=timezone.localdate(),
+        ).select_related("contractor", "contractor__contractor_profile", "property").order_by("scheduled_date", "scheduled_time")
         conversations = ChatConversation.objects.filter(customer_id__in=customer_ids)
         requests = ServiceRequest.objects.filter(customer_id__in=customer_ids).select_related("customer", "customer__contractor", "service_type")
         tickets = SupportTicket.objects.filter(customer_id__in=customer_ids).select_related("customer", "customer__contractor")
@@ -5062,6 +5159,16 @@ class CustomerPortalDashboardView(APIView):
                 "quotation_date": item.quotation_date,
             } for item in quotations.order_by("-created_at")[:5]],
             "my_contractors": [connection_data(item, request.user.role) for item in connections[:5]],
+            "upcoming_site_visits": [{
+                "id": item.id,
+                "reference_no": item.reference_no,
+                "scheduled_date": item.scheduled_date,
+                "scheduled_time": item.scheduled_time,
+                "status": item.status,
+                "property": item.property_id,
+                "property_name": (item.property.name or item.property.property_type) if item.property else "",
+                "contractor_name": (getattr(getattr(item.contractor, "contractor_profile", None), "company_name", "") or item.contractor.get_full_name() or item.contractor.mobile),
+            } for item in site_visits[:5]],
             "pending_connection_count": pending_connections.count(),
         })
 
@@ -5142,7 +5249,7 @@ class ContractorCrmDashboardView(APIView):
                 "comment": item.comment, "next_follow_up": item.next_follow_up,
                 "overdue": item.next_follow_up <= now,
             } for item in tasks[:6]],
-            "site_visits": [{"id": visit.id, "customer_name": contractor_customer_details(visit.customer, request.user)["name"], "property_name": visit.property.name if visit.property else "", "opportunity_title": visit.opportunity.title, "scheduled_date": visit.scheduled_date, "scheduled_time": visit.scheduled_time, "status": visit.status} for visit in visits[:6]] + [{"id": f"followup-{visit.id}", "customer_name": contractor_customer_details(visit.customer, request.user)["name"], "customer_id": visit.customer_id, "property_name": "", "opportunity_title": visit.comment, "scheduled_date": timezone.localtime(visit.next_follow_up).date(), "scheduled_time": timezone.localtime(visit.next_follow_up).time(), "status": "SCHEDULED"} for visit in visit_followups[:6]],
+            "site_visits": [{"id": visit.id, "customer_id": visit.customer_id, "customer_name": contractor_customer_details(visit.customer, request.user)["name"] if visit.customer else "Customer", "property_name": visit.property.name if visit.property else "", "opportunity_title": visit.opportunity.title if visit.opportunity else "", "scheduled_date": visit.scheduled_date, "scheduled_time": visit.scheduled_time, "status": visit.status} for visit in visits[:6]] + [{"id": f"followup-{visit.id}", "customer_name": contractor_customer_details(visit.customer, request.user)["name"] if visit.customer else "Customer", "customer_id": visit.customer_id, "property_name": "", "opportunity_title": visit.comment, "scheduled_date": timezone.localtime(visit.next_follow_up).date(), "scheduled_time": timezone.localtime(visit.next_follow_up).time(), "status": "SCHEDULED"} for visit in visit_followups[:6]],
             "recent_customers": [CustomerSerializer(item, context={"request": request}).data for item in recent_customers],
             "recent_quotations": [{
                 "id": item.id, "number": item.quotation_number, "customer": contractor_customer_details(item.customer, request.user)["name"], "customer_bharath_id": item.customer.bharath_id,
@@ -5541,6 +5648,7 @@ class CustomerQuotationView(APIView):
         from .document_identity import quotation_party_details
         from .quotation_pdf_labels import quotation_room_area_label
         from .revision_utils import quotation_revision_history
+        from .pricing import cost_split_breakdown
         customer_details, property_details = quotation_party_details(quotation)
         response = Response({
             "id": quotation.id, "quotation_number": quotation.quotation_number,
@@ -5565,6 +5673,10 @@ class CustomerQuotationView(APIView):
             "discount_mode": quotation.discount_mode, "discount_type": quotation.discount_type, "discount_value": quotation.discount_value,
             "gst_amount": quotation.gst_amount, "grand_total": quotation.grand_total,
             "gst_mode": quotation.gst_mode, "gst_percentage": quotation.gst_percentage,
+            "group_by_mode": quotation.group_by_mode,
+            "inspection_fee_credit": quotation.inspection_fee_credit,
+            "linked_site_visit": quotation.linked_site_visit_id,
+            "cost_split": cost_split_breakdown(quotation.items.all(), quotation),
             "terms": quotation.notes,
             "notes": quotation.notes, "terms_conditions": quotation.terms_conditions,
             "payment_terms": quotation.payment_terms, "work_procedures": quotation.work_procedures,
@@ -5577,7 +5689,11 @@ class CustomerQuotationView(APIView):
             "items": [{
                 "id": item.id, "serial": index,
                 "room": quotation_room_area_label(item) or "General",
-                "specification_details": {key: value for key, value in (item.specification_details or {}).items() if key in {"painting_process", "surface", "surfaces", "base_description"}},
+                "area_tag": item.area_tag,
+                "is_optional": item.is_optional,
+                "customer_selected": item.customer_selected,
+                "paid_by": item.paid_by,
+                "specification_details": {key: value for key, value in (item.specification_details or {}).items() if key in {"painting_process", "surface", "surfaces", "base_description", "single_line_heading", "area_tag"}},
                 "included_areas": item.included_areas or [],
                 "room_type": (
                     item.room.room_type_name_snapshot
@@ -5740,10 +5856,33 @@ class CustomerQuotationActionView(APIView):
                 "revision_number": revised.quotation_number,
                 "revision_version": revised.version_number,
             })
+        if action == "APPROVE":
+            from .models import QuotationItem
+            from .pricing import calculate_pricing, cost_split_breakdown, is_item_included
+            selected_optional_ids = request.data.get("selected_optional_item_ids")
+            if selected_optional_ids is not None:
+                if not isinstance(selected_optional_ids, list) or any(not isinstance(pk, int) or isinstance(pk, bool) for pk in selected_optional_ids):
+                    return Response({"selected_optional_item_ids": "Provide valid optional item IDs."}, status=status.HTTP_400_BAD_REQUEST)
+                optional_items = list(quotation.items.filter(is_optional=True))
+                allowed_optional_ids = {item.id for item in optional_items}
+                if set(selected_optional_ids) - allowed_optional_ids:
+                    return Response({"selected_optional_item_ids": "Selected optional items do not belong to this quotation."}, status=status.HTTP_400_BAD_REQUEST)
+                selected_set = set(selected_optional_ids)
+                for opt_item in optional_items:
+                    opt_item.customer_selected = opt_item.id in selected_set
+                if optional_items:
+                    QuotationItem.objects.bulk_update(optional_items, ["customer_selected"])
+                if not any(is_item_included(entry) for entry in quotation.items.all()):
+                    return Response({"detail": "Select at least one work item before approving."}, status=status.HTTP_400_BAD_REQUEST)
+                recalculated = calculate_pricing(quotation.items.all(), quotation)
+                quotation.subtotal = recalculated["subtotal"]
+                quotation.discount = recalculated["discount"]
+                quotation.gst_amount = recalculated["gst_amount"]
+                quotation.grand_total = recalculated["grand_total"]
         quotation.status = statuses[action]
         quotation.customer_response_note = note
         quotation.customer_responded_at = responded_at
-        quotation.save(update_fields=("status", "customer_response_note", "customer_responded_at", "updated_at"))
+        quotation.save(update_fields=("status", "customer_response_note", "customer_responded_at", "subtotal", "discount", "gst_amount", "grand_total", "updated_at"))
         # When an edited version is approved after scheduling/work start, keep
         # the existing project record and payments attached to the newly
         # approved commercial version.  The older quotation remains preserved.
@@ -5772,8 +5911,20 @@ class CustomerQuotationActionView(APIView):
         title = "Quotation accepted" if action == "APPROVE" else "Quotation rejected"
         notification_link = f"/work-schedules?quotation={quotation.id}" if action == "APPROVE" else f"/quotations/{quotation.id}"
         create_notification(quotation.contractor, "QUOTATION_RESPONSE", title, f"{quotation.quotation_number}: {quotation.get_status_display()}", notification_link, request.user)
-        payload = {"id": quotation.id, "status": quotation.status, "customer_response_note": quotation.customer_response_note, "customer_responded_at": quotation.customer_responded_at}
+        payload = {
+            "id": quotation.id,
+            "status": quotation.status,
+            "customer_response_note": quotation.customer_response_note,
+            "customer_responded_at": quotation.customer_responded_at,
+            "subtotal": quotation.subtotal,
+            "discount": quotation.discount,
+            "gst_amount": quotation.gst_amount,
+            "grand_total": quotation.grand_total,
+        }
         if action == "APPROVE":
+            from .pricing import cost_split_breakdown
+            payload["cost_split"] = cost_split_breakdown(quotation.items.all(), quotation)
+            payload["selected_optional_item_ids"] = [item.id for item in quotation.items.all() if item.is_optional and item.customer_selected]
             if quotation.status == Quotation.Status.IN_PROGRESS:
                 payload.update({"next_step": "WORK_IN_PROGRESS", "schedule_url": "/work-schedules"})
             elif quotation.status == Quotation.Status.SCHEDULED:
@@ -5800,7 +5951,14 @@ class CustomerQuotationPdfView(APIView):
         ).exclude(status=Quotation.Status.DRAFT).first()
         if not quotation:
             return Response({"detail": "Quotation not found."}, status=status.HTTP_404_NOT_FOUND)
-        response = HttpResponse(build_quotation_pdf(quotation, language=document_language(request)), content_type="application/pdf")
+        response = HttpResponse(
+            build_quotation_pdf(
+                quotation,
+                language=document_language(request),
+                group_by=request.query_params.get("group_by"),
+            ),
+            content_type="application/pdf",
+        )
         response["Content-Disposition"] = f'attachment; filename="{quotation.quotation_number}.pdf"'
         return response
 
@@ -5844,6 +6002,28 @@ class CustomerPropertyListView(APIView):
         return Response(data)
 
 
+def _measurement_snapshot_payload(property_obj, record):
+    rooms = PropertyRoom.objects.filter(property=property_obj, measurement_record=record).order_by("id")
+    surfaces = MeasurementSurface.objects.filter(property=property_obj, measurement_record=record).select_related("room").prefetch_related("openings").order_by("room_id", "id")
+    return {
+        "rooms": [{"id": room.id, "name": room.name} for room in rooms],
+        "surfaces": [{
+            "id": surface.id, "room": surface.room_id,
+            "room_name": surface.room.name if surface.room else "Exterior",
+            "name": surface.name, "surface_type": surface.surface_type,
+            "length": str(surface.length), "breadth": str(surface.breadth),
+            "gross_area": str(surface.gross_area), "deduction_area": str(surface.deduction_area),
+            "addition_area": str(surface.addition_area), "net_area": str(surface.net_area),
+            "openings": [{
+                "type": opening.opening_type, "name": opening.name,
+                "quantity": opening.quantity, "width": str(opening.width),
+                "height": str(opening.height), "effect": opening.effect,
+                "deduction_mode": opening.deduction_mode,
+            } for opening in surface.openings.all()],
+        } for surface in surfaces],
+    }
+
+
 class CustomerPropertyDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -5871,8 +6051,16 @@ class CustomerPropertyDetailView(APIView):
         record = records.filter(id=record_id).first() if record_id else records.first()
         if record_id and not record:
             return Response({"detail": "Area Calculation record not found."}, status=status.HTTP_404_NOT_FOUND)
-        rooms = PropertyRoom.objects.filter(property=property_obj, measurement_record=record).order_by("id") if record and can_view_measurements else PropertyRoom.objects.none()
-        surfaces = MeasurementSurface.objects.filter(property=property_obj, measurement_record=record).select_related("room").prefetch_related("openings").order_by("room_id", "id") if record and can_view_measurements else MeasurementSurface.objects.none()
+        if record and can_view_measurements and record.has_unpublished_changes and isinstance(record.last_submitted_snapshot, dict):
+            snapshot_rooms = record.last_submitted_snapshot.get("rooms", [])
+            snapshot_surfaces = record.last_submitted_snapshot.get("surfaces", [])
+        elif record and can_view_measurements:
+            live = _measurement_snapshot_payload(property_obj, record)
+            snapshot_rooms = live["rooms"]
+            snapshot_surfaces = live["surfaces"]
+        else:
+            snapshot_rooms = []
+            snapshot_surfaces = []
         return Response({
             "property": {
                 "id": property_obj.id, "name": property_obj.name or property_obj.property_type,
@@ -5897,21 +6085,8 @@ class CustomerPropertyDetailView(APIView):
             "measurement_records": PropertyMeasurementSerializer(
                 records, many=True, context={"request": request}
             ).data,
-            "rooms": [{"id": room.id, "name": room.name} for room in rooms],
-            "surfaces": [{
-                "id": surface.id, "room": surface.room_id,
-                "room_name": surface.room.name if surface.room else "Exterior",
-                "name": surface.name, "surface_type": surface.surface_type,
-                "length": surface.length, "breadth": surface.breadth,
-                "gross_area": surface.gross_area, "deduction_area": surface.deduction_area,
-                "addition_area": surface.addition_area, "net_area": surface.net_area,
-                "openings": [{
-                    "type": opening.opening_type, "name": opening.name,
-                    "quantity": opening.quantity, "width": opening.width,
-                    "height": opening.height, "effect": opening.effect,
-                    "deduction_mode": opening.deduction_mode,
-                } for opening in surface.openings.all()],
-            } for surface in surfaces],
+            "rooms": snapshot_rooms,
+            "surfaces": snapshot_surfaces,
         })
 
 
@@ -6140,7 +6315,15 @@ class QuotationPdfView(APIView):
                 for section in request.query_params.get("sections", "").split(",")
                 if section.strip()
             }
-        response = HttpResponse(build_quotation_pdf(quotation, included_sections=included_sections, language=document_language(request)), content_type="application/pdf")
+        response = HttpResponse(
+            build_quotation_pdf(
+                quotation,
+                included_sections=included_sections,
+                language=document_language(request),
+                group_by=request.query_params.get("group_by"),
+            ),
+            content_type="application/pdf",
+        )
         response["Content-Disposition"] = f'attachment; filename="{quotation.quotation_number}.pdf"'
         return response
 
@@ -6663,11 +6846,13 @@ class PropertyMeasurementSubmitView(MeasurementMutationMixin, APIView):
                 return Response({"detail": "Area Calculation not found."}, status=status.HTTP_404_NOT_FOUND)
             if not record.surfaces.exists():
                 return Response({"detail": "Add at least one surface before submitting."}, status=status.HTTP_400_BAD_REQUEST)
-            if not record.submitted_at:
+            if not record.submitted_at or record.has_unpublished_changes:
                 record.submitted_at = timezone.now()
+                record.has_unpublished_changes = False
+                record.last_submitted_snapshot = _measurement_snapshot_payload(record.property, record)
                 if record.status != PropertyMeasurement.Status.LOCKED:
                     record.status = PropertyMeasurement.Status.COMPLETED
-                record.save(update_fields=("submitted_at", "status", "updated_at"))
+                record.save(update_fields=("submitted_at", "has_unpublished_changes", "last_submitted_snapshot", "status", "updated_at"))
                 bump_revision(record)
             return Response(PropertyMeasurementSerializer(record, context={"request": request}).data)
         except Exception:
@@ -6699,7 +6884,10 @@ class PropertyMeasurementDetailView(MeasurementMutationMixin, generics.RetrieveU
         return readable_measurement_records(queryset, self.request)
 
     def perform_update(self, serializer):
-        self.save_measurement(serializer, submitted_at=None)
+        if serializer.instance.submitted_at:
+            self.save_measurement(serializer, has_unpublished_changes=True)
+        else:
+            self.save_measurement(serializer)
 
     def perform_destroy(self, instance):
         if instance.status == PropertyMeasurement.Status.LOCKED:
@@ -7435,6 +7623,15 @@ class InvoiceListCreateView(APIView):
             )
             recalculate_invoice(invoice, supplied_items, [])
             invoice.save()
+            if invoice.customer_id and invoice.customer.portal_user_id:
+                create_notification(
+                    invoice.customer.portal_user,
+                    "INVOICE_ISSUED",
+                    "New invoice issued",
+                    f"Invoice {invoice.invoice_number} is ready to view.",
+                    "/customer-invoices",
+                    request.user,
+                )
             return Response(invoice_payload(invoice), status=status.HTTP_201_CREATED)
         # Lock the quotation so repeated clicks cannot create two invoices for it.
         quotation = Quotation.objects.select_for_update().select_related("customer", "property").prefetch_related("items__room", "items__service_category", "items__paint_type", "items__paint_brand", "items__unit").filter(pk=request.data.get("quotation"), contractor=request.user, deleted_at__isnull=True).first()
@@ -7445,6 +7642,15 @@ class InvoiceListCreateView(APIView):
             request.data.get("hsn_codes") or [],
         )
         created = getattr(invoice, "created_flag", False)
+        if created and invoice.customer_id and invoice.customer.portal_user_id:
+            create_notification(
+                invoice.customer.portal_user,
+                "INVOICE_ISSUED",
+                "Final invoice issued",
+                f"Invoice {invoice.invoice_number} for {quotation.quotation_number} is ready.",
+                "/customer-invoices",
+                request.user,
+            )
         return Response(invoice_payload(invoice), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
@@ -7453,6 +7659,8 @@ def ensure_invoice_for_quotation(quotation, contractor, hsn_codes=None):
     schedule = getattr(quotation, "work_schedule", None)
     if not schedule or schedule.status != "COMPLETED":
         raise ValidationError({"quotation": "The final invoice can be created only after the project is completed."})
+    if schedule.customer_signoff_status in {"PENDING", "REWORK_REQUESTED"}:
+        raise ValidationError({"quotation": "Waiting for customer completion sign-off before issuing the final invoice."})
     existing = Invoice.objects.filter(quotation=quotation).first()
     if existing:
         if schedule.payment_status == "CONFIRMED" and schedule.advance_amount:

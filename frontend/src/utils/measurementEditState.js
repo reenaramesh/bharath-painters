@@ -13,9 +13,9 @@ export function measurementEditState(property, record) {
     submitLabel: record?.submitted_at ? 'Submitted' : 'Submit',
     tone: locked || record?.submitted_at || status === 'COMPLETED' ? 'success' : 'neutral',
     reason: locked
-      ? 'This Area Calculation is used in a quotation and cannot be changed.'
+      ? 'This Room Measurement sheet is used in a quotation and cannot be changed.'
       : schemaUnavailable
-        ? 'Measurement editing is temporarily unavailable. Saved calculations can still be viewed.'
+        ? 'Measurement editing is temporarily unavailable. Saved measurements can still be viewed.'
         : '',
   };
 }

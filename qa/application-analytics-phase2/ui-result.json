@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "actual_csv_download": true,
+  "selected_session_timeline": true,
+  "module_detail_url": true,
+  "device_empty_state": true,
+  "behavior_error_retry": true,
+  "responsive_widths": [
+    1440,
+    768,
+    430,
+    390,
+    360
+  ],
+  "browser_errors": []
+}

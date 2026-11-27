@@ -1,5 +1,5 @@
-﻿const defaults = { primary: "#5740EC", accent: "#FB4B8B" };
-const legacyDefaults = [["#176B9B", "#508398"], ["#2563EB", "#F59E0B"]];
+﻿const defaults = { primary: "#EA580C", accent: "#0F172A" };
+const legacyDefaults = [["#176B9B", "#508398"], ["#2563EB", "#F59E0B"], ["#5740EC", "#FB4B8B"]];
 const isHexColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 
 export function resolveAppTheme(colors = {}) {

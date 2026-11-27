@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { GROUPS, visibleNavigation } from './navigation.js';
+import { GROUPS, activeNavigation, visibleNavigation } from './navigation.js';
+import { consolidateSidebarNavigation } from '../utils/hiringNavigation.js';
 
 test('customer work navigation excludes contractor-only rescheduling', () => {
   const customer = visibleNavigation('CUSTOMER').map(entry => entry.route);
@@ -46,29 +47,29 @@ test('every visible deep link and alias has a declared React route', () => {
   }
 });
 
-test('contractor navigation separates CRM, properties, quotations, work, portfolio, people and B2B', () => {
+test('contractor navigation consolidates into plain-language groups including Labour Feed', () => {
   const byId = Object.fromEntries(visibleNavigation('CONTRACTOR').map(entry => [entry.id, entry]));
-  assert.equal(byId.customers.group, 'Customers & CRM');
-  assert.equal(byId.tasks.group, 'Customers & CRM');
-  assert.equal(byId.properties.group, 'Properties & Measurements');
-  assert.equal(byId.quotations.group, 'Quotations');
-  assert.equal(byId.schedules.group, 'Work Management');
-  assert.equal(byId.completed.group, 'Work Management');
-  assert.equal(byId.projects.group, 'Portfolio / Showcase');
-  assert.equal(byId.employees.group, 'My Employees');
-  assert.equal(byId['painter-contacts'].group, 'Hiring & Network');
+  assert.equal(byId.customers.group, 'Clients & Sites');
+  assert.equal(byId.tasks.group, 'Clients & Sites');
+  assert.equal(byId.properties.group, 'Clients & Sites');
+  assert.equal(byId.quotations.group, 'Quotes & Money');
+  assert.equal(byId.schedules.group, 'Projects & Team');
+  assert.equal(byId.completed.group, 'Projects & Team');
+  assert.equal(byId.projects.group, 'Projects & Team');
+  assert.equal(byId.employees.group, 'Projects & Team');
+  assert.equal(byId['painter-contacts'].group, 'Jobs & Network');
+  assert.equal(byId['labour-feed'].group, 'Jobs & Network');
+  assert.ok(visibleNavigation('PAINTER').some(entry => entry.id === 'labour-feed'));
 });
 
 test('contractor hiring and B2B destinations stay separately discoverable', () => {
   const entries = visibleNavigation('CONTRACTOR');
-  for (const id of ['jobs', 'job-activity', 'bookings', 'painter-contacts', 'referrals']) {
-    assert.equal(entries.find(entry => entry.id === id)?.group, 'Hiring & Network', `${id} should be in Hiring & Network`);
+  for (const id of ['jobs', 'job-activity', 'bookings', 'painter-contacts', 'referrals', 'network', 'labour-feed']) {
+    assert.equal(entries.find(entry => entry.id === id)?.group, 'Jobs & Network', `${id} should be in Jobs & Network`);
   }
-  for (const id of ['subcontracts', 'network']) {
-    assert.equal(entries.find(entry => entry.id === id)?.group, 'B2B Subcontracting', `${id} should be in B2B Subcontracting`);
-  }
-  assert.equal(entries.find(entry => entry.id === 'invoices')?.group, 'Finance');
-  assert.equal(entries.find(entry => entry.id === 'receipts')?.group, 'Finance');
+  assert.equal(entries.find(entry => entry.id === 'subcontracts')?.group, 'Projects & Team');
+  assert.equal(entries.find(entry => entry.id === 'invoices')?.group, 'Quotes & Money');
+  assert.equal(entries.find(entry => entry.id === 'receipts')?.group, 'Quotes & Money');
 });
 
 test('painter navigation separates finding work from active work and keeps earnings', () => {
@@ -108,11 +109,33 @@ test('contractor CRM exposes one Leads menu item while preserving legacy lead ro
   assert.match(app, /path="\/leads"/);
 });
 
-test('account links remain available in the fixed footer without a duplicate Account group', () => {
+test('account links stay merged cleanly in the main sidebar menu without a duplicate Account group', () => {
   assert.ok(!GROUPS.includes('Account'));
   for (const role of ['CONTRACTOR', 'PAINTER', 'CUSTOMER', 'ADMIN', 'SUPPORT']) {
     assert.ok(visibleNavigation(role).some(entry => entry.group === 'Account'));
   }
   const sidebar = readFileSync(fileURLToPath(new URL('../components/Sidebar.jsx', import.meta.url)), 'utf8');
-  assert.match(sidebar, /<footer className="ws-nav-account">[\s\S]*account\.map/);
+  assert.match(sidebar, /account\.map\(\(entry\)\s*=>\s*renderLink\(entry,\s*rail\)\)/);
+  assert.ok(!sidebar.includes('ws-nav-account-row'));
+});
+
+test('sidebar hubs keep daily menus compact while highlighting sub-routes on their parent hub', () => {
+  const contractor = consolidateSidebarNavigation(visibleNavigation('CONTRACTOR'), 'CONTRACTOR').filter(e => e.group !== 'Account');
+  assert.ok(contractor.length <= 9, `Expected <= 9 contractor sidebar items, got ${contractor.length}`);
+  assert.equal(activeNavigation(contractor, '/site-visits')?.label, 'Customers & Visits');
+  assert.equal(activeNavigation(contractor, '/contractor-revenue')?.label, 'Payments');
+  assert.equal(activeNavigation(contractor, '/labour-feed')?.label, 'Team & Jobs');
+  assert.equal(activeNavigation(contractor, '/master-services')?.label, 'Settings');
+
+  const customer = consolidateSidebarNavigation(visibleNavigation('CUSTOMER'), 'CUSTOMER').filter(e => e.group !== 'Account');
+  assert.ok(customer.length <= 6, `Expected <= 6 customer sidebar items, got ${customer.length}`);
+  assert.equal(activeNavigation(customer, '/measurement-access')?.label, 'My Properties');
+
+  const painterFreelance = consolidateSidebarNavigation(visibleNavigation('PAINTER', 'freelance'), 'PAINTER').filter(e => e.group !== 'Account');
+  assert.ok(painterFreelance.length <= 6);
+  assert.ok(painterFreelance.some(e => e.route === '/labour-feed'));
+
+  const painterInHouse = consolidateSidebarNavigation(visibleNavigation('PAINTER', 'in-house'), 'PAINTER').filter(e => e.group !== 'Account');
+  assert.ok(painterInHouse.length <= 5);
+  assert.ok(!painterInHouse.some(e => e.route === '/jobs'));
 });

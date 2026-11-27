@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
-import { Button, Card, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Card, SegmentedButtons, Text, TextInput, useTheme } from 'react-native-paper';
 import { Stack, useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { DemoLabel, Heading, Screen, State, styles } from '../../../src/components/ui';
 import { useApp, api } from '../../../src/providers/AppProvider';
@@ -32,6 +32,7 @@ export default function RecordDetail() {
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerCity, setCustomerCity] = useState('');
   const [savingCustomer, setSavingCustomer] = useState(false);
+  const [groupMode, setGroupMode] = useState<'trade' | 'area' | null>(null);
 
   const load = useCallback(async () => {
     if (demo || !entry || !id || id === 'new' || !user) return;
@@ -131,6 +132,57 @@ export default function RecordDetail() {
         <ContactButtons phone={activeRecord.phone} />
       </Card.Content>
     </Card>
+    {moduleId === 'quotations' && !!activeRecord.groupedSections?.length && (() => {
+      const effectiveMode = groupMode ?? (activeRecord.groupByMode === 'AREA' ? 'area' : 'trade');
+      const sections = effectiveMode === 'area' ? (activeRecord.groupedSectionsByArea || activeRecord.groupedSections) : activeRecord.groupedSections;
+      const split = activeRecord.costSplit;
+      const showSplit = Boolean(split && (split.hasCostSplit || split.hasOptionalItems || Number(split.inspectionCreditApplied || 0) > 0));
+      return (
+        <Card mode="outlined" style={{ borderRadius: tokens.radius, borderColor: theme.colors.outlineVariant }}>
+          <Card.Content style={{ gap: tokens.space.md }}>
+            <Text variant="titleMedium" style={styles.bold}>
+              {effectiveMode === 'area' ? 'Work by Room / Area' : 'Work by Trade Heading'}
+            </Text>
+            <SegmentedButtons
+              value={effectiveMode}
+              onValueChange={value => setGroupMode(value as 'trade' | 'area')}
+              buttons={[
+                { value: 'trade', label: 'By Trade' },
+                { value: 'area', label: 'By Room / Area' },
+              ]}
+            />
+            {sections.map(section => (
+              <View key={section.heading} style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="titleSmall" style={[styles.bold, { color: theme.colors.primary }]}>{section.heading}</Text>
+                  <Text variant="labelLarge" style={styles.bold}>{formatINR(section.subtotal)}</Text>
+                </View>
+                {section.entries.map(entry => (
+                  <View key={`${section.heading}-${entry.index}`} style={{ gap: 2, paddingLeft: 4, opacity: entry.included ? 1 : 0.6 }}>
+                    <Text variant="bodyMedium">{entry.description}</Text>
+                    {!!entry.summary && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{entry.summary}</Text>}
+                  </View>
+                ))}
+              </View>
+            ))}
+            {showSplit && split && (
+              <View style={{ gap: 4, paddingTop: 8, borderTopWidth: 1, borderColor: theme.colors.outlineVariant }}>
+                <Text variant="labelLarge" style={styles.bold}>Property Management Breakdown</Text>
+                {Number(split.inspectionCreditApplied || 0) > 0 && (
+                  <Text variant="bodySmall" style={{ color: theme.colors.primary }}>Inspection Fee Credited: -{formatINR(split.inspectionCreditApplied)}</Text>
+                )}
+                {split.hasOptionalItems && (
+                  <Text variant="bodySmall">Core Scope: {formatINR(split.coreTotal)} · Optional Selected: {formatINR(split.optionalSelectedTotal)} / {formatINR(split.optionalAvailableTotal)}</Text>
+                )}
+                {split.hasCostSplit && (
+                  <Text variant="bodySmall" style={styles.bold}>Owner Share: {formatINR(split.ownerTotal)} · Tenant Share: {formatINR(split.tenantTotal)}</Text>
+                )}
+              </View>
+            )}
+          </Card.Content>
+        </Card>
+      );
+    })()}
     {moduleId === 'properties' && <Button mode="outlined" icon="ruler-square" contentStyle={styles.control} onPress={() => router.push({ pathname: '/record/[module]/[id]', params: { module: 'measurements', id: activeRecord.id } })}>View measurements</Button>}
     {moduleId === 'quotations' && activeRecord.customerId && <Button mode="outlined" icon="account-outline" contentStyle={styles.control} onPress={() => router.push({ pathname: '/record/[module]/[id]', params: { module: 'customers', id: String(activeRecord.customerId) } })}>View customer</Button>}
     {moduleId === 'quotations' && activeRecord.propertyId && <Button mode="outlined" icon="home-outline" contentStyle={styles.control} onPress={() => router.push({ pathname: '/record/[module]/[id]', params: { module: 'properties', id: String(activeRecord.propertyId) } })}>View property</Button>}

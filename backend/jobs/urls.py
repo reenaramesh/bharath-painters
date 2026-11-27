@@ -3,13 +3,22 @@ from .overtime import InHouseOvertimeSettingsView
 from .employee_accounts import EmployeeActivationLinkView, RegisteredEmployeeSearchView
 from .photo_delivery import WorkPhotoImageView
 from .schedule_work_items import ScheduleWorkItemsView
+from .social_feed import (
+    NetworkConnectionActionView,
+    NetworkConnectionListView,
+    NetworkFeedQuickBookView,
+    NetworkPostCommentView,
+    NetworkPostDetailView,
+    NetworkPostListCreateView,
+    NetworkPostReactView,
+)
 
 from .views import (
     JobCreateView, JobActivityView,
     JobListView,
     JobApplyView,ContractorApplicationListView, AcceptJobApplicationView, RejectJobApplicationView,
     JobApplicationCancellationView, JobApplicationReassignView, JobApplicationRatingView, JobTransferResponseView,
-    WorkScheduleListCreateView, WorkScheduleAcceptView, WorkSchedulePainterView, WorkSchedulePaymentView, WorkScheduleAdvanceReceiptView, WorkScheduleCancelView, WorkScheduleProgressView,
+    WorkScheduleListCreateView, WorkScheduleAcceptView, WorkSchedulePainterView, WorkSchedulePaymentView, WorkScheduleAdvanceReceiptView, WorkScheduleCancelView, WorkScheduleProgressView, WorkScheduleCustomerSignoffView,
     HiringOutcomeScheduleAssignmentView,
     PainterSeekingListCreateView, PainterSeekingDetailView,
     PainterAssignmentListView, PainterAssignmentProgressView, PainterDashboardView,
@@ -18,7 +27,7 @@ from .views import (
     InHouseEmployeeActivationView,
     ApplicatorBookingListCreateView, ApplicatorBookingSearchView, ApplicatorBookingActionView,
     ApplicatorAvailabilityBlockView, ApplicatorAvailabilityBlockDetailView,
-    InHouseApplicatorListView, InHouseApplicatorDetailView, InHouseAttendanceView, InHouseAttendanceReviewView, InHouseLedgerView,
+    InHouseApplicatorListView, InHouseApplicatorDetailView, InHouseAttendanceView, InHouseAttendanceReviewView, GlobalPendingAttendanceView, InHouseLedgerView,
     ContractorEmployeeFieldDefinitionView, InHouseEmployeeHistoryView,
     MyInHouseEmploymentView,
     MyInHouseEarningsView,
@@ -40,6 +49,7 @@ urlpatterns = [
     path("my-team/<int:pk>/", ContractorApplicatorTeamDetailView.as_view(), name="contractor-applicator-team-detail"),
     path("my-team/create-applicator/", ContractorApplicatorCreateView.as_view(), name="contractor-create-applicator"),
     path("in-house-applicators/", InHouseApplicatorListView.as_view(), name="in-house-applicator-list"),
+    path("in-house-applicators/pending-attendance/", GlobalPendingAttendanceView.as_view(), name="in-house-pending-attendance"),
     path("in-house-applicators/registered-search/", RegisteredEmployeeSearchView.as_view(), name="in-house-employee-registered-search"),
     path("in-house-applicators/<int:pk>/activation-link/", EmployeeActivationLinkView.as_view(), name="in-house-employee-activation-link"),
     path("in-house-employee-fields/", ContractorEmployeeFieldDefinitionView.as_view(), name="in-house-employee-field-list-create"),
@@ -74,6 +84,7 @@ path("my-in-house-earnings/", MyInHouseEarningsView.as_view(), name="my-in-house
     path("work-schedules/<int:pk>/advance-receipt/", WorkScheduleAdvanceReceiptView.as_view(), name="work-schedule-advance-receipt"),
     path("work-schedules/<int:pk>/cancel/", WorkScheduleCancelView.as_view(), name="work-schedule-cancel"),
     path("work-schedules/<int:pk>/progress/", WorkScheduleProgressView.as_view(), name="work-schedule-progress"),
+    path("work-schedules/<int:pk>/customer-signoff/", WorkScheduleCustomerSignoffView.as_view(), name="work-schedule-customer-signoff"),
 
     path(
         "create/",
@@ -114,5 +125,11 @@ path("my-in-house-earnings/", MyInHouseEarningsView.as_view(), name="my-in-house
     path("applications/<int:application_id>/reassign/", JobApplicationReassignView.as_view(), name="job-application-reassign"),
     path("transfers/<int:transfer_id>/respond/", JobTransferResponseView.as_view(), name="job-transfer-response"),
     path("applications/<int:application_id>/rating/", JobApplicationRatingView.as_view(), name="job-application-rating"),
-
+    path("network-feed/", NetworkPostListCreateView.as_view(), name="network-feed-list-create"),
+    path("network-feed/<int:pk>/", NetworkPostDetailView.as_view(), name="network-feed-detail"),
+    path("network-feed/<int:pk>/react/", NetworkPostReactView.as_view(), name="network-feed-react"),
+    path("network-feed/<int:pk>/comments/", NetworkPostCommentView.as_view(), name="network-feed-comments"),
+    path("network-feed/<int:pk>/quick-book/", NetworkFeedQuickBookView.as_view(), name="network-feed-quick-book"),
+    path("network-connections/", NetworkConnectionListView.as_view(), name="network-connections"),
+    path("network-connections/<int:pk>/respond/", NetworkConnectionActionView.as_view(), name="network-connections-respond"),
 ]

@@ -1,0 +1,38 @@
+{
+  "screens": [
+    {
+      "width": 360,
+      "horizontal_overflow": false
+    },
+    {
+      "width": 390,
+      "horizontal_overflow": false
+    },
+    {
+      "width": 430,
+      "horizontal_overflow": false
+    },
+    {
+      "width": 768,
+      "horizontal_overflow": false
+    }
+  ],
+  "page_errors": [],
+  "unexpected_mutations": [],
+  "api_calls_intercepted": {
+    "/api/quotations/portal-notifications/": 40,
+    "/api/jobs/applicator-bookings/": 14,
+    "/api/quotations/notifications/": 40,
+    "/api/accounts/contractor-profile/": 14,
+    "/api/accounts/me/": 18,
+    "/api/accounts/menu-visibility/": 16,
+    "/api/quotations/contractor-crm/dashboard/": 21,
+    "/api/billing/me/": 17,
+    "/api/quotations/invoices/": 17,
+    "/api/billing/contractor-revenue/": 17,
+    "/api/jobs/list/": 17,
+    "/api/quotations/activity-logs/": 16,
+    "/api/jobs/my-in-house-employment/": 2
+  },
+  "data_source": "Synthetic frontend-only QA fixtures; no Django/database contact"
+}

@@ -40,6 +40,14 @@
   --bp-color-danger: #b42318;
   --bp-color-danger-surface: #fef2f2;
 
+  /* Semantic trade accent tokens shared across Quote Pad, Detail & Dispatch */
+  --bp-trade-painting: #ea580c;
+  --bp-trade-cleaning: #0891b2;
+  --bp-trade-carpentry: #a16207;
+  --bp-trade-plumbing: #2563eb;
+  --bp-trade-repair: #7c3aed;
+  --bp-trade-other: #475569;
+
   --bp-space-1: 4px;
   --bp-space-2: 8px;
   --bp-space-3: 12px;

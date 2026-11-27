@@ -86,16 +86,40 @@ def company_name(record):
     return snapshot.get("company_name") or getattr(profile, "company_name", "") or "Bharath Apps"
 
 
-def quotation_pdf(quotation, language, included_sections=None):
+def quotation_pdf(quotation, language, included_sections=None, group_by=None):
     allowed = lambda key: included_sections is None or key in included_sections
     rows = []
     if allowed("quotation_items"):
-        for item in quotation.items.select_related("paint_type", "paint_brand", "service_type", "room", "unit"):
-            areas = quotation_room_area_label(item)
+        from .heading_classifier import heading_sort_key
+        from .pricing import is_item_included
+        effective_group_by = str(group_by or getattr(quotation, "group_by_mode", None) or "TRADE").strip().upper()
+        items = list(quotation.items.select_related("paint_type", "paint_brand", "service_category", "service_type", "room", "unit"))
+        def _item_heading(entry):
+            return (
+                entry.service_category_name_snapshot
+                or entry.custom_service_category
+                or (entry.service_category.name if entry.service_category else "")
+                or entry.service_name_snapshot
+                or entry.custom_service_type
+                or (entry.service_type.name if entry.service_type else "")
+                or "Basic Repair"
+            ).strip()
+        if effective_group_by == "AREA":
+            items.sort(key=lambda entry: (getattr(entry, "area_tag", "") or quotation_room_area_label(entry) or "General").lower())
+        else:
+            items.sort(key=lambda entry: heading_sort_key(_item_heading(entry)))
+        for item in items:
+            heading = _item_heading(item)
+            areas = getattr(item, "area_tag", "") or quotation_room_area_label(item)
             material = item.product_type_name_snapshot or item.custom_product_type or (item.paint_type.name if item.paint_type else "")
             brand = item.brand_name_snapshot or item.custom_brand or (item.paint_brand.name if item.paint_brand else "")
             service = item.service_name_snapshot or item.custom_service_type or (item.service_type.name if item.service_type else "")
-            details = [item.description, f"{label(language, 'included_areas')}: {areas}" if areas else "", f"{label(language, 'work')}: {service}" if service else "", f"{label(language, 'material')}: {material}" if material else "", f"{label(language, 'brand')}: {brand}" if brand else "", f"{label(language, 'coats')}: {item.coats}" if not item.is_additional_service else ""]
+            opt_tag = ""
+            if getattr(item, "is_optional", False):
+                opt_tag = "[Optional]" if is_item_included(item) else "[Optional - Excluded]"
+            paid_by = str(getattr(item, "paid_by", "OWNER") or "OWNER").upper()
+            paid_tag = "[Tenant]" if paid_by == "TENANT" else "[50/50]" if paid_by == "SHARED" else ""
+            details = [f"[{heading}]", item.description, opt_tag, paid_tag, f"{label(language, 'included_areas')}: {areas}" if areas else "", f"{label(language, 'work')}: {service}" if service else "", f"{label(language, 'material')}: {material}" if material else "", f"{label(language, 'brand')}: {brand}" if brand else "", f"{label(language, 'coats')}: {item.coats}" if not item.is_additional_service else ""]
             rows.append((" · ".join(value for value in details if value), item.quantity, item.rate, item.amount))
     metadata = []
     if allowed("customer_details"):

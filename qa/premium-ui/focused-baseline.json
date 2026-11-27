@@ -1,0 +1,1404 @@
+{
+  "fixture_source": "premiumAudit.mjs; HTTP-intercepted synthetic QA records only",
+  "backend_requests": 0,
+  "checks": [
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Namaste, QA Ravi"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "overview",
+      "role": "CONTRACTOR",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Operations dashboard"
+      ],
+      "ui_role": "ADMIN",
+      "module": "overview",
+      "role": "ADMIN",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Welcome back, QA Ravi"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "overview",
+      "role": "CUSTOMER",
+      "path": "/customer-dashboard",
+      "final_path": "/customer-dashboard",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "PAINTER",
+      "module": "overview",
+      "role": "PAINTER",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Welcome, QA Ravi"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "overview",
+      "role": "EMPLOYEE",
+      "path": "/dashboard",
+      "final_path": "/dashboard",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Recovery Center"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-workspace",
+      "final_path": "/support-workspace",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Manage every service project from lead to finish."
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Manage every service project from lead to finish."
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/login",
+      "final_path": "/login",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Create your account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/register",
+      "final_path": "/register",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Customer account"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/customer-register",
+      "final_path": "/customer-register",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Forgot password"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/forgot-password",
+      "final_path": "/forgot-password",
+      "passed": true
+    },
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 768,
+      "document_width": 768,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "document_width": 1024,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Verify your email"
+      ],
+      "ui_role": null,
+      "module": null,
+      "role": "PUBLIC",
+      "path": "/verify-email",
+      "final_path": "/verify-email",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Properties"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "properties",
+      "role": "CONTRACTOR",
+      "path": "/properties",
+      "final_path": "/properties",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Properties"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "properties",
+      "role": "CONTRACTOR",
+      "path": "/properties",
+      "final_path": "/properties",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Create quotation"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "quotations",
+      "role": "CONTRACTOR",
+      "path": "/quotations/new",
+      "final_path": "/quotations/new",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Create quotation"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "quotations",
+      "role": "CONTRACTOR",
+      "path": "/quotations/new",
+      "final_path": "/quotations/new",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Work schedules"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "work",
+      "role": "CONTRACTOR",
+      "path": "/work-schedules",
+      "final_path": "/work-schedules",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Work schedules"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "work",
+      "role": "CONTRACTOR",
+      "path": "/work-schedules",
+      "final_path": "/work-schedules",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Revenue & receipts"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "finance",
+      "role": "CONTRACTOR",
+      "path": "/contractor-revenue",
+      "final_path": "/contractor-revenue",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Revenue & receipts"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "finance",
+      "role": "CONTRACTOR",
+      "path": "/contractor-revenue",
+      "final_path": "/contractor-revenue",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Settings"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "settings",
+      "role": "CONTRACTOR",
+      "path": "/settings",
+      "final_path": "/settings",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Settings"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "settings",
+      "role": "CONTRACTOR",
+      "path": "/settings",
+      "final_path": "/settings",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "My attendance"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "employment",
+      "role": "EMPLOYEE",
+      "path": "/in-house-applicators",
+      "final_path": "/in-house-applicators",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "My attendance"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "employment",
+      "role": "EMPLOYEE",
+      "path": "/in-house-applicators",
+      "final_path": "/in-house-applicators",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "My Earnings"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "finance",
+      "role": "EMPLOYEE",
+      "path": "/in-house-earnings",
+      "final_path": "/in-house-earnings",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "My Earnings"
+      ],
+      "ui_role": "EMPLOYEE",
+      "module": "finance",
+      "role": "EMPLOYEE",
+      "path": "/in-house-earnings",
+      "final_path": "/in-house-earnings",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "My quotations"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "quotations",
+      "role": "CUSTOMER",
+      "path": "/customer-quotations",
+      "final_path": "/customer-quotations",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "My quotations"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "quotations",
+      "role": "CUSTOMER",
+      "path": "/customer-quotations",
+      "final_path": "/customer-quotations",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "QA Lakeview residence \u2014 North block"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "properties",
+      "role": "CUSTOMER",
+      "path": "/customer-properties/711",
+      "final_path": "/customer-properties/711",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "QA Lakeview residence \u2014 North block"
+      ],
+      "ui_role": "CUSTOMER",
+      "module": "properties",
+      "role": "CUSTOMER",
+      "path": "/customer-properties/711",
+      "final_path": "/customer-properties/711",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Application Analytics"
+      ],
+      "ui_role": "ADMIN",
+      "module": "analytics",
+      "role": "ADMIN",
+      "path": "/application-analytics",
+      "final_path": "/application-analytics",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Application Analytics"
+      ],
+      "ui_role": "ADMIN",
+      "module": "analytics",
+      "role": "ADMIN",
+      "path": "/application-analytics",
+      "final_path": "/application-analytics",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Billing"
+      ],
+      "ui_role": "ADMIN",
+      "module": "administration",
+      "role": "ADMIN",
+      "path": "/billing",
+      "final_path": "/billing",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Billing"
+      ],
+      "ui_role": "ADMIN",
+      "module": "administration",
+      "role": "ADMIN",
+      "path": "/billing",
+      "final_path": "/billing",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Support Desk"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-tickets",
+      "final_path": "/support-tickets",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Support Desk"
+      ],
+      "ui_role": "SUPPORT",
+      "module": "support",
+      "role": "SUPPORT",
+      "path": "/support-tickets",
+      "final_path": "/support-tickets",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers#dialog",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers#dialog",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Application Analytics"
+      ],
+      "ui_role": "ADMIN",
+      "module": "analytics",
+      "role": "ADMIN",
+      "path": "/application-analytics#timeline",
+      "final_path": "/application-analytics",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Application Analytics"
+      ],
+      "ui_role": "ADMIN",
+      "module": "analytics",
+      "role": "ADMIN",
+      "path": "/application-analytics#timeline",
+      "final_path": "/application-analytics",
+      "passed": true
+    }
+  ],
+  "coverage": [],
+  "browser_errors": [],
+  "blocked_mutations": [],
+  "fixture_limitations": {
+    "CONTRACTOR": [],
+    "ADMIN": [],
+    "CUSTOMER": [],
+    "PAINTER": [],
+    "EMPLOYEE": [],
+    "SUPPORT": [],
+    "PUBLIC": []
+  },
+  "screenshots": [
+    "admin-application-analytics-1440.png",
+    "admin-billing-1440.png",
+    "admin-dashboard-1440.png",
+    "admin-dashboard-390.png",
+    "analytics-fixture-timeline-1440.png",
+    "analytics-fixture-timeline-390.png",
+    "contractor-contractor-revenue-1440.png",
+    "contractor-customers-1440.png",
+    "contractor-dashboard-1440.png",
+    "contractor-dashboard-390.png",
+    "contractor-error.png",
+    "contractor-loading.png",
+    "contractor-properties-1440.png",
+    "contractor-quotations-new-1440.png",
+    "contractor-settings-1440.png",
+    "contractor-work-schedules-1440.png",
+    "customer-customer-properties-711-1440.png",
+    "customer-customer-quotations-1440.png",
+    "customer-dashboard-1440.png",
+    "customer-dashboard-390.png",
+    "customer-dialog-1440.png",
+    "customer-dialog-390.png",
+    "employee-dashboard-1440.png",
+    "employee-dashboard-390.png",
+    "employee-in-house-applicators-1440.png",
+    "employee-in-house-earnings-1440.png",
+    "painter-dashboard-1440.png",
+    "painter-dashboard-390.png",
+    "public-customer-register-1440.png",
+    "public-customer-register-390.png",
+    "public-forgot-password-1440.png",
+    "public-forgot-password-390.png",
+    "public-login-1440.png",
+    "public-login-390.png",
+    "public-register-1440.png",
+    "public-register-390.png",
+    "public-verify-email-1440.png",
+    "public-verify-email-390.png",
+    "support-dashboard-1440.png",
+    "support-dashboard-390.png",
+    "support-support-tickets-1440.png"
+  ],
+  "status": "PASS",
+  "summary": {
+    "responsive_checks": 96,
+    "geometry_failures": 0,
+    "routes": {},
+    "page_errors": 0
+  }
+}

@@ -1,0 +1,6 @@
+﻿PASS desktop and 360/390/430/768px layouts, labels, rail/search and successful refresh.
+PASS empty/error/retry, failed-refresh retention and independent feed recovery.
+PASS loading recovery and reduced/enabled motion.
+PASS Contractor pilot: responsive, navigation, refresh, empty/error/retry, reduced motion, privacy, role scope; all API traffic intercepted.
+Command: backend/venv/Scripts/python.exe qa/contractor_saas_pilot_check.py
+Exit code: 0

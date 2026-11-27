@@ -38,7 +38,7 @@ test('employee appearance derives only from resolved in-house painter membership
 
 test('saved custom appearance stays distinct from rebased default presentation', () => {
   assert.equal(hasCustomPresentationTheme(null), false);
-  assert.equal(hasCustomPresentationTheme({ '--app-primary': '#5740ec', '--app-accent': '#fb4b8b' }), false);
+  assert.equal(hasCustomPresentationTheme({ '--app-primary': '#ea580c', '--app-accent': '#0f172a' }), false);
   assert.equal(hasCustomPresentationTheme({ '--app-primary': '#245b75', '--app-accent': '#508398' }), true);
-  assert.equal(hasCustomPresentationTheme({ '--app-primary': '#5740EC', '--app-accent': '#10B981' }), true);
+  assert.equal(hasCustomPresentationTheme({ '--app-primary': '#EA580C', '--app-accent': '#10B981' }), true);
 });

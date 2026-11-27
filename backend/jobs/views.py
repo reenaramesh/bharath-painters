@@ -295,6 +295,9 @@ def schedule_data(item, viewer=None, authorization_ready=None):
                             "previous_completed_at": row.previous_completed_at}
                            for row in item.rework_entries.all()],
         "work_started_at": item.work_started_at, "work_completed_at": item.work_completed_at,
+        "customer_signoff_status": item.customer_signoff_status,
+        "customer_signoff_note": item.customer_signoff_note,
+        "customer_signoff_at": item.customer_signoff_at,
         "proposed_by": item.proposed_by.role, "customer_accepted": item.customer_accepted,
         "contractor_accepted": item.contractor_accepted, "status": item.status,
         "needs_reschedule": needs_reschedule,
@@ -706,8 +709,11 @@ class WorkSchedulePainterView(APIView):
 
     @transaction.atomic
     def put(self, request, pk):
-        if not WorkSchedule.objects.filter(pk=pk, quotation__contractor=request.user, status=WorkSchedule.Status.CONFIRMED).exists():
-            return Response({"detail": "A mutually confirmed schedule is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if not WorkSchedule.objects.filter(
+            pk=pk, quotation__contractor=request.user,
+            status__in=(WorkSchedule.Status.CONFIRMED, WorkSchedule.Status.IN_PROGRESS),
+        ).exists():
+            return Response({"detail": "A mutually confirmed or active schedule is required."}, status=status.HTTP_400_BAD_REQUEST)
         raw_painters = request.data.get("painters") or []
         try:
             painter_ids = list(dict.fromkeys(int(entry.get("id") if isinstance(entry, dict) else entry) for entry in raw_painters))
@@ -722,7 +728,8 @@ class WorkSchedulePainterView(APIView):
         item = WorkSchedule.objects.select_for_update(of=("self",)).select_related(
             "quotation", "quotation__customer", "quotation__property", "quotation__contractor", "proposed_by",
         ).prefetch_related("painter_assignments__painter").filter(
-            pk=pk, quotation__contractor=request.user, status=WorkSchedule.Status.CONFIRMED,
+            pk=pk, quotation__contractor=request.user,
+            status__in=(WorkSchedule.Status.CONFIRMED, WorkSchedule.Status.IN_PROGRESS),
         ).first()
         if not item:
             return Response({"detail": "A mutually confirmed schedule is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -1075,17 +1082,34 @@ class WorkScheduleProgressView(APIView):
                 return Response({"detail": "Only a pending or confirmed schedule can be started."}, status=status.HTTP_400_BAD_REQUEST)
             # Starting site work is the owning contractor's independent decision.
             # Keep customer/painter consent and financial records unchanged.
-            item.status = WorkSchedule.Status.IN_PROGRESS; item.work_started_at = timezone.now(); item.customer_seen_update_at = None
+            now = timezone.now()
+            item.status = WorkSchedule.Status.IN_PROGRESS; item.work_started_at = now; item.customer_seen_update_at = None
             item.quotation.status = Quotation.Status.IN_PROGRESS
             item.quotation.save(update_fields=("status", "updated_at"))
             item.save(update_fields=("status", "work_started_at", "customer_seen_update_at", "updated_at"))
+            WorkSchedulePainter.objects.filter(
+                schedule=item,
+                status__in=(WorkSchedulePainter.Status.ACCEPTED, WorkSchedulePainter.Status.ASSIGNED),
+            ).update(status=WorkSchedulePainter.Status.IN_PROGRESS, work_started_at=now)
         elif action == "COMPLETE":
             if item.status != WorkSchedule.Status.IN_PROGRESS:
                 return Response({"detail": "Start the work before marking it completed."}, status=status.HTTP_400_BAD_REQUEST)
             item.status = WorkSchedule.Status.COMPLETED; item.work_completed_at = timezone.now(); item.customer_seen_update_at = None
-            item.save(update_fields=("status", "work_completed_at", "customer_seen_update_at", "updated_at"))
+            item.customer_signoff_status = WorkSchedule.CustomerSignoffStatus.PENDING
+            item.customer_signoff_note = ""
+            item.customer_signoff_at = None
+            item.save(update_fields=("status", "work_completed_at", "customer_signoff_status", "customer_signoff_note", "customer_signoff_at", "customer_seen_update_at", "updated_at"))
             item.quotation.status = Quotation.Status.COMPLETED
             item.quotation.save(update_fields=("status", "updated_at"))
+            if item.quotation.customer_id and item.quotation.customer.portal_user_id:
+                PortalNotification.objects.create(
+                    recipient=item.quotation.customer.portal_user,
+                    actor=request.user,
+                    event_type="WORK_COMPLETED_SIGNOFF",
+                    title="Work completed — please review",
+                    message=f"{item.quotation.quotation_number} is marked completed. Approve completion or request rework.",
+                    link="/work-schedules",
+                )
         elif action == "REOPEN":
             if item.status != WorkSchedule.Status.COMPLETED:
                 return Response({"detail": "Only completed work can be reopened."}, status=400)
@@ -1098,12 +1122,94 @@ class WorkScheduleProgressView(APIView):
                                              previous_completed_at=item.work_completed_at)
             item.status = WorkSchedule.Status.IN_PROGRESS
             item.work_completed_at = None
+            item.customer_signoff_status = WorkSchedule.CustomerSignoffStatus.REWORK_REQUESTED
+            item.customer_signoff_note = note.strip()
             item.customer_seen_update_at = None
-            item.save(update_fields=("status", "work_completed_at", "customer_seen_update_at", "updated_at"))
+            item.save(update_fields=("status", "work_completed_at", "customer_signoff_status", "customer_signoff_note", "customer_seen_update_at", "updated_at"))
             item.quotation.status = Quotation.Status.IN_PROGRESS
             item.quotation.save(update_fields=("status", "updated_at"))
+            reopened = list(WorkSchedulePainter.objects.filter(
+                schedule=item,
+                status=WorkSchedulePainter.Status.COMPLETED,
+            ).select_related("painter"))
+            if reopened:
+                WorkSchedulePainter.objects.filter(pk__in=[row.pk for row in reopened]).update(
+                    status=WorkSchedulePainter.Status.IN_PROGRESS, work_completed_at=None,
+                )
+            for row in WorkSchedulePainter.objects.filter(
+                schedule=item, status__in=(WorkSchedulePainter.Status.IN_PROGRESS, WorkSchedulePainter.Status.ACCEPTED),
+            ).select_related("painter"):
+                PortalNotification.objects.create(
+                    recipient=row.painter,
+                    actor=request.user,
+                    event_type="SCHEDULE_REWORK",
+                    title="Rework requested on schedule",
+                    message=f"{item.quotation.quotation_number}: {note.strip()[:140]}",
+                    link="/painter-assignments",
+                )
         else:
             return Response({"action": "Select START, COMPLETE or REOPEN."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(schedule_data(item, request.user))
+
+
+class WorkScheduleCustomerSignoffView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        if request.user.role != BharathUser.Roles.CUSTOMER:
+            return Response({"detail": "Customer access only."}, status=status.HTTP_403_FORBIDDEN)
+        item = WorkSchedule.objects.select_for_update(of=("self",)).select_related(
+            "quotation", "quotation__customer", "quotation__property", "quotation__contractor", "proposed_by",
+        ).filter(pk=pk).first()
+        if not item or not schedule_access(request.user, item):
+            return Response({"detail": "Schedule not found."}, status=status.HTTP_404_NOT_FOUND)
+        if item.status != WorkSchedule.Status.COMPLETED:
+            return Response({"detail": "Completion sign-off is available once the contractor marks work completed."}, status=status.HTTP_400_BAD_REQUEST)
+        action = str(request.data.get("action") or "").upper()
+        note = str(request.data.get("note") or "").strip()
+        if action == "APPROVE":
+            item.customer_signoff_status = WorkSchedule.CustomerSignoffStatus.APPROVED
+            item.customer_signoff_note = note[:2000]
+            item.customer_signoff_at = timezone.now()
+            item.save(update_fields=("customer_signoff_status", "customer_signoff_note", "customer_signoff_at", "updated_at"))
+            PortalNotification.objects.create(
+                recipient=item.quotation.contractor,
+                actor=request.user,
+                event_type="CUSTOMER_SIGNOFF_APPROVED",
+                title="Customer approved work completion",
+                message=f"{item.quotation.quotation_number} completion was approved. You can now issue the final invoice.",
+                link="/work-schedules",
+            )
+        elif action == "REQUEST_REWORK":
+            if Invoice.objects.filter(quotation=item.quotation).exists():
+                return Response({"detail": "This project already has a final invoice."}, status=status.HTTP_409_CONFLICT)
+            if not note or len(note) > 4000:
+                return Response({"note": "Describe the rework needed (up to 4000 characters)."}, status=status.HTTP_400_BAD_REQUEST)
+            WorkScheduleRework.objects.create(
+                schedule=item, note=note, created_by=request.user, previous_completed_at=item.work_completed_at,
+            )
+            item.status = WorkSchedule.Status.IN_PROGRESS
+            item.work_completed_at = None
+            item.customer_signoff_status = WorkSchedule.CustomerSignoffStatus.REWORK_REQUESTED
+            item.customer_signoff_note = note
+            item.customer_signoff_at = timezone.now()
+            item.save(update_fields=("status", "work_completed_at", "customer_signoff_status", "customer_signoff_note", "customer_signoff_at", "updated_at"))
+            item.quotation.status = Quotation.Status.IN_PROGRESS
+            item.quotation.save(update_fields=("status", "updated_at"))
+            WorkSchedulePainter.objects.filter(
+                schedule=item, status=WorkSchedulePainter.Status.COMPLETED,
+            ).update(status=WorkSchedulePainter.Status.IN_PROGRESS, work_completed_at=None)
+            PortalNotification.objects.create(
+                recipient=item.quotation.contractor,
+                actor=request.user,
+                event_type="CUSTOMER_REWORK_REQUESTED",
+                title="Customer requested rework",
+                message=f"{item.quotation.quotation_number}: {note[:140]}",
+                link="/work-schedules",
+            )
+        else:
+            return Response({"action": "Select APPROVE or REQUEST_REWORK."}, status=status.HTTP_400_BAD_REQUEST)
         return Response(schedule_data(item, request.user))
 
 def verified_contractor(user):
@@ -2110,6 +2216,36 @@ class InHouseAttendanceReviewView(APIView):
             earning_amount = attendance_earning_amount(membership, attendance) if attendance.approval_status == ApplicatorAttendance.ApprovalStatus.APPROVED else Decimal("0.00")
             ot_amount = overtime_earning_amount(membership, attendance) if attendance.approval_status == ApplicatorAttendance.ApprovalStatus.APPROVED else Decimal("0.00")
         return Response({"id": attendance.id, "approval_status": attendance.approval_status, "earning_entry_id": posting.id, "earning_adjustment_entry_id": adjustment.id if adjustment else None, "earning_amount": earning_amount, "overtime_entry_id": ot_entry.id if ot_entry else None, "overtime_adjustment_entry_id": ot_adjustment.id if ot_adjustment else None, "overtime_amount": ot_amount})
+
+
+class GlobalPendingAttendanceView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not verified_contractor(request.user):
+            return Response({"detail": "Verified contractor access only."}, status=status.HTTP_403_FORBIDDEN)
+        rows = ApplicatorAttendance.objects.filter(
+            membership__contractor=request.user,
+            membership__employment_type=ContractorApplicatorTeam.EmploymentType.IN_HOUSE,
+            membership__is_active=True,
+            approval_status=ApplicatorAttendance.ApprovalStatus.PENDING,
+        ).select_related("membership__painter", "schedule__quotation").order_by("-date", "-marked_at")
+        return Response([{
+            "id": row.id,
+            "membership_id": row.membership_id,
+            "employee_id": row.membership.painter_id,
+            "employee_name": row.membership.painter.get_full_name() or row.membership.painter.mobile,
+            "employee_mobile": row.membership.painter.mobile,
+            "date": row.date,
+            "status": row.status,
+            "approval_status": row.approval_status,
+            "schedule": row.schedule_id,
+            "quotation_number": row.schedule.quotation.quotation_number if row.schedule_id else "",
+            "assignment": row.assignment_id,
+            "overtime_hours": row.overtime_hours,
+            "note": row.note,
+            "marked_at": row.marked_at,
+        } for row in rows])
 
 
 class MyInHouseEmploymentView(APIView):

@@ -47,10 +47,19 @@ def contractor(user, schedule):
     return user.role == "CONTRACTOR" and schedule.quotation.contractor_id == user.pk
 
 
+def assigned_painter(user, schedule):
+    from .models import WorkSchedulePainter
+    return user.role == "PAINTER" and WorkSchedulePainter.objects.filter(
+        schedule=schedule,
+        painter=user,
+        status__in=("ASSIGNED", "ACCEPTED", "IN_PROGRESS", "COMPLETED"),
+    ).exists()
+
+
 def accessible_schedule(user, pk):
     from .views import schedule_access
     schedule = WorkSchedule.objects.select_related("quotation__property", "quotation__customer").filter(pk=pk).first()
-    if not schedule or not (contractor(user, schedule) or (user.role == "CUSTOMER" and schedule_access(user, schedule))):
+    if not schedule or not (contractor(user, schedule) or assigned_painter(user, schedule) or (user.role == "CUSTOMER" and schedule_access(user, schedule))):
         return None
     if user.role == "CUSTOMER" and schedule.quotation.property_id and not has_property_access(user, schedule.quotation.property, PropertyPermission.VIEW_PROGRESS):
         return None
@@ -61,8 +70,9 @@ def line_data(schedule, item, progress, user):
     current = item is not None
     scope = scope_for(item) if current else progress.scope_snapshot
     owner = contractor(user, schedule)
+    painter = assigned_painter(user, schedule)
     data = {**scope, "item_id": item.pk if current else None, "progress_id": progress.pk if progress else None,
-            "is_current": current, "can_edit": owner and current and schedule.status not in LOCKED_STATES,
+            "is_current": current, "can_edit": (owner or painter) and current and schedule.status not in LOCKED_STATES,
             "steps": progress.steps if progress else [], "version": progress.version if progress else 0,
             "scope_token": scope_token(scope), "scope_changed": bool(progress and scope != progress.scope_snapshot),
             "updated_at": progress.updated_at if progress else None}
@@ -122,15 +132,15 @@ class ScheduleWorkItemsView(APIView):
                  for item in schedule.quotation.items.select_related("room", "service_type", "paint_type", "unit").order_by("pk")]
         items.extend(line_data(schedule, None, row, request.user) for row in progress if row.item_id is None)
         return Response({"schedule": schedule.pk, "schedule_status": schedule.status,
-                         "can_manage": contractor(request.user, schedule), "items": items})
+                         "can_manage": contractor(request.user, schedule) or assigned_painter(request.user, schedule), "items": items})
 
     @transaction.atomic
     def patch(self, request, pk, item_id):
         schedule = accessible_schedule(request.user, pk)
         if not schedule:
             return Response({"detail": "Schedule not found."}, status=404)
-        if not contractor(request.user, schedule):
-            return Response({"detail": "Only the issuing contractor can update work steps."}, status=403)
+        if not (contractor(request.user, schedule) or assigned_painter(request.user, schedule)):
+            return Response({"detail": "Only the issuing contractor or assigned applicator can update work steps."}, status=403)
         Quotation.objects.select_for_update(of=("self",)).get(pk=schedule.quotation_id)
         schedule = WorkSchedule.objects.select_for_update(of=("self",)).select_related("quotation").get(pk=pk)
         if schedule.status in LOCKED_STATES:

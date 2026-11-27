@@ -1,4 +1,7 @@
 import QuotationDocumentItems, { QuotationDocumentItemDetails } from "../components/QuotationDocumentItems.jsx";
+import QuotationCostSplitCard from "../components/QuotationCostSplitCard.jsx";
+import QuotationGroupingToggle from "../components/QuotationGroupingToggle.jsx";
+import { quotationTotals } from "../utils/quotationPricing.js";
 import { lockBodyScroll } from "../utils/bodyScrollLock.js";
 import { QuotationLineItemPopup } from "../components/QuotationLineItemPopup.jsx";
 import "./quotation-ui.css";
@@ -18,6 +21,7 @@ import api from "../api/client";
 import BackButton from "../components/BackButton";
 import { previewPdf } from "../components/PdfPreview";
 import { Button, ErrorState, LoadingState, PageHeader, SectionCard, StatCard, StatusBadge } from "../components/ui";
+import { confirmAction } from "../utils/confirmAction.js";
 import "./customer-portal.css";
 
 export default function CustomerQuotation() {
@@ -30,13 +34,20 @@ export default function CustomerQuotation() {
     [revisionNote, setRevisionNote] = useState(""),
     [revisionLines, setRevisionLines] = useState({});
   const [responding, setResponding] = useState(false);
+  const [groupBy, setGroupBy] = useState("trade");
+  const [selectedOptionalIds, setSelectedOptionalIds] = useState([]);
   const responseLock = useRef(false);
   const itemDialogRef = useRef(null);
   const revisionDialogRef = useRef(null);
   const load = useCallback(async () => {
     try {
-      setQuotation(
-        (await api.get(`/quotations/customer-portal/quotations/${id}/`)).data,
+      const loaded = (await api.get(`/quotations/customer-portal/quotations/${id}/`)).data;
+      setQuotation(loaded);
+      setGroupBy(String(loaded.group_by_mode || "trade").toLowerCase() === "area" ? "area" : "trade");
+      setSelectedOptionalIds(
+        (loaded.items || [])
+          .filter((item) => item.is_optional && item.customer_selected !== false)
+          .map((item) => item.id),
       );
       setError("");
     } catch {
@@ -83,13 +94,30 @@ export default function CustomerQuotation() {
     try {
       const response = await api.get(
           `/quotations/customer-portal/quotations/${id}/pdf/`,
-          { responseType: "blob" },
+          { responseType: "blob", params: { group_by: groupBy.toUpperCase() } },
         );
       previewPdf(response.data, `${quotation.quotation_number}.pdf`);
     } catch {
       setError("Quotation PDF could not be previewed.");
     }
   }
+  const canToggleOptional = Boolean(
+    quotation?.property_access?.permissions?.approve_quotations &&
+      ["SENT", "VIEWED"].includes(quotation?.status) &&
+      (quotation?.items || []).some((item) => item.is_optional),
+  );
+  const toggleOptionalItem = (itemId) => {
+    setSelectedOptionalIds((current) =>
+      current.includes(itemId) ? current.filter((idValue) => idValue !== itemId) : [...current, itemId],
+    );
+  };
+  const previewItems = quotation?.items
+    ? quotation.items.map((item) =>
+        item.is_optional ? { ...item, customer_selected: selectedOptionalIds.includes(item.id) } : item,
+      )
+    : [];
+  const previewTotals = quotation ? quotationTotals(previewItems, quotation) : null;
+
   async function respond(action, suppliedNote = "") {
     if (responseLock.current) return;
     let note = "";
@@ -97,17 +125,22 @@ export default function CustomerQuotation() {
       note = suppliedNote.trim();
       if (!note) return;
     } else if (
-      !window.confirm(
-        `Are you sure you want to ${action.toLowerCase()} this quotation?`,
-      )
+      !await confirmAction({
+        question: `Are you sure you want to ${action.toLowerCase()} this quotation?`,
+        detail: quotation?.quotation_number,
+      })
     )
       return;
     responseLock.current = true;
     setResponding(true);
     try {
+      const payload = { action, note };
+      if (action === "APPROVE" && (quotation?.items || []).some((item) => item.is_optional)) {
+        payload.selected_optional_item_ids = selectedOptionalIds;
+      }
       const { data } = await api.post(
         `/quotations/customer-portal/quotations/${id}/action/`,
-        { action, note },
+        payload,
       );
       setQuotation((current) => ({ ...current, ...data }));
       if (action === "REVISION") {
@@ -175,7 +208,12 @@ export default function CustomerQuotation() {
         actions={<StatusBadge status={quotation.status} label={readableStatus(quotation.status)} tone={quotationTone(quotation.status)} />}
       />
       <div className="customer-quotation-overview">
-        <StatCard label="Grand total" value={`₹${money(quotation.grand_total)}`}  tone="brand" className="customer-quotation-total" />
+        <StatCard
+          label={canToggleOptional ? "Estimated Grand Total (with selected add-ons)" : "Grand total"}
+          value={`₹${money(canToggleOptional && previewTotals ? previewTotals.total : quotation.grand_total)}`}
+          tone="brand"
+          className="customer-quotation-total"
+        />
         <div className="customer-quotation-overview-details">
           <span><strong>Property</strong>{quotation.property_name || "Property"}</span>
           <span><strong>Contractor</strong>{quotation.contractor_name || "Contractor"}</span>
@@ -184,19 +222,58 @@ export default function CustomerQuotation() {
       </div>
       <CustomerRevisionSummary changes={quotation.revision_changes} />
       <QuotationRevisionHistory versions={quotation.revision_history} currentId={quotation.id} customer />
-      <SectionCard title="Work included"  className="customer-quotation-scope" bodyClassName="p-0">
-        <QuotationDocumentItems items={quotation.items} form={quotation} onView={(item,index)=>setSelectedItem({item,index})} />
+      <SectionCard
+        title="Work included"
+        className="customer-quotation-scope"
+        bodyClassName="p-0"
+        actions={<QuotationGroupingToggle mode={groupBy} onChange={setGroupBy} compact />}
+      >
+        {canToggleOptional && (() => {
+          const optionalCount = (quotation?.items || []).filter((item) => item.is_optional).length;
+          const selectedCount = (quotation?.items || []).filter((item) => item.is_optional && selectedOptionalIds.includes(item.id)).length;
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/70 px-4 py-2.5 text-xs text-indigo-950">
+              <span className="font-medium">
+                Check or uncheck optional add-ons below to update your live estimate before accepting.
+              </span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 font-bold text-indigo-700 ring-1 ring-indigo-200 tabular-nums">
+                {selectedCount} of {optionalCount} optional selected
+              </span>
+            </div>
+          );
+        })()}
+        <QuotationDocumentItems
+          items={quotation.items}
+          form={quotation}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          optionalSelectable={canToggleOptional}
+          selectedOptionalIds={selectedOptionalIds}
+          onToggleOptional={toggleOptionalItem}
+          onView={(item,index)=>setSelectedItem({item,index})}
+        />
         {selectedItem && <CustomerQuotationItemDialog item={selectedItem.item} index={selectedItem.index} quotation={quotation} close={()=>setSelectedItem(null)} />}
       </SectionCard>
 
       <div className="customer-quotation-financial-grid">
         <SectionCard title="Price breakdown"  className="customer-quotation-price-card">
           <div className="customer-quotation-price-lines">
-            <Total label="Work subtotal" value={quotation.subtotal} />
-            <Total label="Discount" value={quotation.discount} />
-            <Total label="GST / taxes" value={quotation.gst_amount} />
-            <div className="customer-quotation-grand-total"><strong>Grand total</strong><strong>₹{money(quotation.grand_total)}</strong></div>
+            <Total label="Work subtotal" value={canToggleOptional && previewTotals ? previewTotals.subtotal : quotation.subtotal} />
+            <Total label="Discount" value={canToggleOptional && previewTotals ? previewTotals.discount : quotation.discount} />
+            {Number(quotation.inspection_fee_credit || 0) > 0 && (
+              <Total
+                label="Inspection fee credit"
+                value={-(canToggleOptional && previewTotals ? previewTotals.inspectionCredit : quotation.inspection_fee_credit)}
+              />
+            )}
+            <Total label="GST / taxes" value={canToggleOptional && previewTotals ? previewTotals.gst : quotation.gst_amount} />
+            <div className="customer-quotation-grand-total"><strong>Grand total</strong><strong>₹{money(canToggleOptional && previewTotals ? previewTotals.total : quotation.grand_total)}</strong></div>
           </div>
+          <QuotationCostSplitCard
+            items={previewItems}
+            quotation={quotation}
+            splitOverride={canToggleOptional ? null : quotation.cost_split}
+          />
         </SectionCard>
         <div className="customer-quotation-supporting-details">
           {quotation.product_details && <SectionCard title="Product details"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{quotation.product_details}</p></SectionCard>}

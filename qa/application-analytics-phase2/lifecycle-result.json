@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "real_unsaved_draft_abandonment": true,
+  "real_logout_end": true,
+  "mobile_attendance_view": true,
+  "mobile_sessions": 1,
+  "abandoned_attempts": 1,
+  "logout_events": 1
+}

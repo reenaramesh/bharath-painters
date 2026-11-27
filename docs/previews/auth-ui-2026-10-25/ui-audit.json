@@ -1,0 +1,62 @@
+{
+  "widths": [
+    360,
+    390,
+    768,
+    1440
+  ],
+  "page_errors": [],
+  "axe_enabled": true,
+  "styles": {
+    "register-verification": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "customer-register-verification": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "resume-verification": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "resume-verification-code": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "recovery-code": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "recovery-password": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "employee-activation-retry": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "employee-activation-password": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "employee-activation-success": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    },
+    "employee-activation-invalid": {
+      "font": "\"Plus Jakarta Sans\", Inter, sans-serif",
+      "size": "24px",
+      "color": "rgb(15, 23, 42)"
+    }
+  }
+}

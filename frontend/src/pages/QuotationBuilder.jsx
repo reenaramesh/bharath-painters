@@ -1,4 +1,4 @@
-﻿import QuotationDocumentItems from "../components/QuotationDocumentItems.jsx";
+import QuotationDocumentItems from "../components/QuotationDocumentItems.jsx";
 import { SERVICE_MASTER_LABELS } from "../utils/serviceMasterLabels.js";
 import useDraftUnsavedChanges from "../hooks/useDraftUnsavedChanges.js";
 import { confirmAction } from "../utils/confirmAction.js";
@@ -6,15 +6,16 @@ import { openRecovery, writeRecovery, clearRecovery } from "../utils/quotationRe
 import QuotationDiscountControls from "../components/QuotationDiscountControls.jsx";
 import QuotationPricingRows from "../components/QuotationPricingRows.jsx";
 import QuotationWorkItemSummary from "../components/QuotationWorkItemSummary.jsx";
+import SingleLineServiceQuickAdd from "../components/SingleLineServiceQuickAdd.jsx";
 import { QuotationLineItemPopup } from "../components/QuotationLineItemPopup.jsx";
-import { quotationUnitOptions } from "../utils/quotationUnits.js";
+import { findSqftUnit } from "../utils/quotationUnits.js";
 import { missingQuotationFields, missingLumpSumItemFields, isUnfinishedLumpSumItem, retainedItemValidationMessage, clearItemValidationMessage } from "../utils/quotationItemValidation.js";
 import { persistVersionedQuotation } from "../utils/versionedQuotation.js";
 import { builderDraftPayload, draftForm, restoredGroupedItems } from "../utils/unifiedQuotation.js";
 import { hasAssignment, isGroupedQuotation, restoreDraftAssignments } from "../utils/groupedQuotationDraft.js";
 import { quotationTotals } from "../utils/quotationPricing.js";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { goBackFromBuilder } from "../utils/navigation";
 import { ArrowLeft, ArrowRight, Building2, Check, Eye, IndianRupee, Pencil, Plus, Ruler, Search, Trash2, UserRoundPlus, X } from "lucide-react";
 import api from "../api/client";
@@ -58,9 +59,9 @@ const emptyItem = {
   included_areas: [],
 };
 const steps = [
-  "Customer, property and measurements",
-  "Surface, materials and specifications",
-  "Pricing and final review",
+  "1. Customer & Room Sizes",
+  "2. Paint & Rate per Sq.ft",
+  "3. Total & Send",
 ];
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
@@ -119,7 +120,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
   const sourceLead = searchParams.get("lead") ?? recovered?.sourceLead ?? initialQuotation?.lead ?? null;
   const [leadContext, setLeadContext] = useState(null);
   const [step, setStep] = useState(recovered?.step ?? (location.state?.resumeReview ? 2 : 0));
-  const [useMeasurements, setUseMeasurements] = useState(recovered?.useMeasurements ?? (initialQuotation ? initialQuotation.quotation_type === "MEASUREMENT" : !location.pathname.endsWith("new-manual")));
+  const [useMeasurements, setUseMeasurements] = useState(recovered?.useMeasurements ?? (initialQuotation ? initialQuotation.quotation_type === "MEASUREMENT" : (Boolean(searchParams.get("measurement")) || !location.pathname.endsWith("new-manual"))));
   const [customers, setCustomers] = useState([]);
   const [customerSearch, setCustomerSearch] = useState(recovered?.customerSearch || "");
   const [properties, setProperties] = useState([]);
@@ -305,7 +306,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
           setMeasurementRecords([]);
           setSelectedMeasurementId("");
         }
-        setError("Saved Area Calculations could not be loaded for this property. Your recovered inputs are retained. Refresh to retry loading.");
+        setError("Saved room measurements could not be loaded for this property. Your recovered inputs are retained. Refresh to retry loading.");
       }).finally(() => setMeasurementRecordsLoading(false));
   }, [form.property, searchParams, initialQuotation, recovered]);
   useEffect(() => {
@@ -344,7 +345,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
       setSavedRooms(rooms);
       setMeasurements(measurementResponse.data.results || measurementResponse.data);
       if (!restoring) setSelectedRoomIds(rooms.map((room) => room.id));
-    }).catch(() => { if (active) setError("The selected Area Calculation could not be loaded. Your recovered inputs are retained. Refresh to retry loading."); });
+    }).catch(() => { if (active) setError("The selected room measurement could not be loaded. Your recovered inputs are retained. Refresh to retry loading."); });
     return () => { active = false; };
   }, [form.property, selectedMeasurementId, initialQuotation, recovered, useMeasurements]);
   useEffect(()=>{
@@ -720,6 +721,18 @@ export default function QuotationBuilder({ initialQuotation = null }) {
     rooms: [...savedRooms, ...(measurements.some(surface => !surface.room && surface.work_area === "EXTERIOR") ? [{id:null, name:"Exterior"}] : [])],
     surfaces: measurements,
   }), [selectedMeasurementId, measurementRecords, savedRooms, measurements,savedQuotation]);
+  const measurementSummary = useMemo(() => {
+    const totals = { rooms: assignmentMeasurement.rooms.length, wall: 0, ceiling: 0, other: 0, total: 0 };
+    measurements.forEach((surface) => {
+      const net = Number(surface.net_area || 0);
+      if (net <= 0) return;
+      totals.total += net;
+      if (surface.surface_type === "WALL") totals.wall += net;
+      else if (surface.surface_type === "CEILING") totals.ceiling += net;
+      else totals.other += net;
+    });
+    return totals;
+  }, [assignmentMeasurement.rooms.length, measurements]);
   const assignedItems = useMemo(() => groupedMode && dataReady && sourceReady && assignmentMeasurement.rooms.length ? savedQuotation ? restoredGroupedItems(savedQuotation,assignmentMeasurement,groupAssignments,masters) : assignmentQuotationItems(assignmentMeasurement, groupAssignments, masters).map(line=>({...line,rate:groupAssignments.rates[line.specification_details.assignment_id] ?? line.rate})) : [], [groupedMode, dataReady, sourceReady, assignmentMeasurement, groupAssignments, masters,savedQuotation]);
   const submissionLock = useRef(false);
   const builderSnapshot=JSON.stringify({form,items,groupAssignments,selectedRoomIds,selectedFieldIds});
@@ -833,8 +846,14 @@ export default function QuotationBuilder({ initialQuotation = null }) {
     setError(clearItemValidationMessage);
     const pending = !useMeasurements ? items.findIndex(item => isUnfinishedLumpSumItem(item, masters)) : -1;
     if (pending >= 0) { setMobileItemIndex(pending); return; }
+    const sqftUnit = findSqftUnit(masters.units);
     setMobileItemIndex(items.length);
-    setItems((current) => [...current, { ...emptyItem, description: "", calculation_method: "MANUAL", is_additional_service: true, quantity: 1, coats: 1, ...(!useMeasurements ? {lumpsum_item_pending:true} : {}) }]);
+    setItems((current) => [...current, { ...emptyItem, description: "", calculation_method: "MANUAL", is_additional_service: true, quantity: 1, coats: 1, unit: sqftUnit?.id || "", custom_unit: sqftUnit ? "" : "Sq ft", ...(!useMeasurements ? {lumpsum_item_pending:true} : {}) }]);
+  };
+  const addQuickSingleLineItems = (lines) => {
+    if (!useMeasurements && !lumpEditable) return;
+    setError(clearItemValidationMessage);
+    setItems((current) => [...current, ...lines.map((line) => ({ ...emptyItem, ...line }))]);
   };
   async function removeWorkItem(item) {
     if (!lumpEditable) return false;
@@ -849,13 +868,13 @@ export default function QuotationBuilder({ initialQuotation = null }) {
     if (!dataReady || !sourceReady) return "Wait for the saved quotation data to load before continuing.";
     if (step === 0 && !form.customer) return "Select a customer.";
     if (step === 0 && !form.property) return "Select a property.";
-    if (step === 0 && useMeasurements && !editing && !selectedMeasurementId) return "Select a saved Area Calculation or choose Lump Sum Quotation.";
-    if (step === 0 && useMeasurements && !groupedMode && exteriorMode && !measurements.some(item=>item.work_area==="EXTERIOR")) return "Add an exterior Area Calculation to this property or choose Lump Sum Quotation.";
+    if (step === 0 && useMeasurements && !editing && !selectedMeasurementId) return "Pick a saved Room Measurement below, or switch to Quote Without Measurements.";
+    if (step === 0 && useMeasurements && !groupedMode && exteriorMode && !measurements.some(item=>item.work_area==="EXTERIOR")) return "Measure exterior areas for this property first, or switch to Quote Without Measurements.";
     if (step > 0 && !useMeasurements && retainedItemValidationMessage(items, masters)) return retainedItemValidationMessage(items, masters);
     if (step === 1 && !useMeasurements && !activeItems.length) return "Add at least one item before continuing.";
     if (step === 1 && !useMeasurements && activeItems.some(item=>missingQuotationFields(item).length)) return incompleteLineMessage(activeItems);
-    if (step === 1 && groupedMode && !activeItems.length) return "Add a painting item or general service before continuing.";
-    if (step === 1 && activeItems.some((item) => !Number.isInteger(item.id) && !item.service_category && !item.custom_service_category)) return "Select a Service / Product Category for every selected measured area.";
+    if (step === 1 && groupedMode && !activeItems.length) return "Pick a Quick Start paint button or add a painting item before continuing.";
+    if (step === 1 && activeItems.some((item) => !Number.isInteger(item.id) && !item.service_category && !item.custom_service_category)) return "Pick a work type / service for every measured area.";
     if (step === 1 && groupedMode && activeItems.some((item) => {
       if (item.is_additional_service || Number.isInteger(item.id)) return false;
       const category = masters.categories.find((entry) => String(entry.id) === String(item.service_category));
@@ -1221,10 +1240,10 @@ export default function QuotationBuilder({ initialQuotation = null }) {
     },
     { wall: 0, ceiling: 0, custom: 0, total: 0, count: 0 },
   );
-  const displaySteps = useMeasurements ? steps : ["Customer & Property", "Services & Products", "Review & Finalize"];
+  const displaySteps = useMeasurements ? steps : ["1. Customer & Direct Quote", "2. Work & Fixed Price", "3. Total & Send"];
   const step2Content = (
-    <div className="quotation-totals-workspace mt-8 border-t border-[#dce7ed] pt-6">
-      <h2 className="mb-5 text-lg font-extrabold text-[#193750] bp-ui-section-heading">Pricing summary and quotation details</h2>
+    <div className="quotation-totals-workspace mt-8 border-t border-slate-200 pt-6">
+      <h2 className="mb-5 text-lg font-extrabold text-slate-900 bp-ui-section-heading">Pricing summary, discounts &amp; GST</h2>
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="order-last grid gap-4 sm:grid-cols-2 xl:order-first">
           <QuotationDiscountControls pricing={preview} form={form} onChange={update} items={activeItems} showHelp={false} showLineControls={useMeasurements} onLineChange={(item,field,value)=>{
@@ -1232,33 +1251,8 @@ export default function QuotationBuilder({ initialQuotation = null }) {
             if (id) setGroupAssignments(current=>({...current,discounts:{...current.discounts,[id]:{...current.discounts?.[id],[field === "discount_type"?"type":"value"]:value}}}));
             else updateItem(items.indexOf(item),field,value);
           }} />
-          <label className="text-sm font-medium">
-            Valid until
-            <input
-              type="date"
-              value={form.valid_until}
-              onChange={(e) => update("valid_until", e.target.value)}
-              className={(input) + " bp-ui-control"}
-            />
-          </label>
-          <label className="text-sm sm:col-span-2">
-            Notes
-            <textarea
-              aria-label="Notes"
-              placeholder="Add notes for this quotation"
-              rows="3"
-              value={form.notes}
-              onChange={(e) => update("notes", e.target.value)}
-              className={(input) + " bp-ui-control"}
-            />
-          </label>
-          <label className="text-sm">Prepared by<input value={form.prepared_by} onChange={(e) => update("prepared_by", e.target.value)} className={(input) + " bp-ui-control"} placeholder="Name shown on quotation" /></label>
-          <label className="text-sm">Inspected by<input value={form.inspected_by} onChange={(e) => update("inspected_by", e.target.value)} className={(input) + " bp-ui-control"} placeholder="Site inspector name" /></label>
-          <label className="text-sm">Work duration<input value={form.work_duration} onChange={(e) => update("work_duration", e.target.value)} className={(input) + " bp-ui-control"} placeholder="e.g. 15–18 days" /></label>
-          {[["Product details","product_details"],["Terms and conditions","terms_conditions"]].map(([label,key])=><label key={key} className="text-sm sm:col-span-2">{label}<textarea placeholder={`Enter ${label.toLowerCase()}`} aria-label={label} rows={3} value={form[key]} onChange={event=>update(key,event.target.value)} className={(input) + " bp-ui-control"}/></label>)}
-          <label className="text-sm sm:col-span-2"><input type="checkbox" checked={form.show_product_key_features} onChange={event=>update('show_product_key_features',event.target.checked)}/> Show product key features</label>
         </div>
-        <div className="order-first h-fit rounded-xl bg-[#245b75] p-6 text-white xl:order-last">
+        <div className="order-first h-fit rounded-xl bg-[#0F172A] p-6 text-white xl:order-last">
           <h2 className="font-bold bp-ui-section-heading">Estimated total</h2>
           <div className="mt-5 space-y-3 text-sm">
             <Row label="Subtotal" value={preview.subtotal} />
@@ -1283,27 +1277,40 @@ export default function QuotationBuilder({ initialQuotation = null }) {
             ? setStep(step - 1)
             : goBackFromBuilder(location, navigate, initialQuotation ? `/quotations/${initialQuotation.id}` : "/quotations")
         }
-        className="inline-flex items-center gap-2 text-sm font-semibold text-[#176b9b] bp-ui-action"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-[#EA580C] bp-ui-action"
       >
         <ArrowLeft className="h-4 w-4" />
         {step ? "Previous step" : "Back to quotations"}
       </button>
       {recovered && !editing && (
-        <button type="button" disabled={saving || previewingPdf} className="ml-3 min-h-11 rounded-lg border border-[#dce7ed] bg-white px-4 py-2 text-sm font-semibold text-[#9b1c1c] hover:bg-[#fef2f2] hover:border-[#9b1c1c] bp-ui-action" onClick={async () => {
+        <button type="button" disabled={saving || previewingPdf} className="ml-3 min-h-11 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#9b1c1c] hover:bg-[#fef2f2] hover:border-[#9b1c1c] bp-ui-action" onClick={async () => {
           if (!await confirmAction({ question: "Are you sure you want to delete this local draft?" })) return;
           clearBrowserRecovery(); markBuilderSaved(); window.location.reload();
         }}>Discard Draft</button>
       )}
       {specialWallEditor?.parent && <SpecialWallSheet recovery={specialWallRecovery} onRecovery={setSpecialWallRecovery} parent={specialWallEditor.parent} wall={specialWallEditor.wall} walls={specialWalls} masters={masters} onClose={() => setSpecialWallEditor(null)} onSave={saveSpecialWall} onDelete={deleteSpecialWall} />}
-      <PageHeader eyebrow={editing ? "New quotation version" : "New quotation"} title={editing ? "Edit quotation" : "Create quotation"} actions={<StatusBadge status="IN_PROGRESS" label={`Step ${step + 1} of ${steps.length}`} />} />
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#dce7ed] bg-white p-3 sm:p-4">
+      <PageHeader
+        eyebrow={editing ? "New quotation version" : useMeasurements ? "With Measurements (Sq.ft)" : "Without Measurements (Direct Price)"}
+        title={editing ? "Edit quotation" : "Create quotation"}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {!editing && useMeasurements && (
+              <Link to="/quotations/quick" className="bp-button bp-button-secondary text-xs sm:text-sm">
+                Fast 1-Screen Quote Pad
+              </Link>
+            )}
+            <StatusBadge status="IN_PROGRESS" label={`Step ${step + 1} of ${steps.length}`} />
+          </div>
+        }
+      />
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
         {displaySteps.map((title, index) => (
           <div key={title}>
             <div
-              className={`h-1.5 rounded-full ${index <= step ? "bg-[#176b9b]" : "bg-slate-200"}`}
+              className={`h-1.5 rounded-full ${index <= step ? "bg-[#EA580C]" : "bg-slate-200"}`}
             />
             <p
-              className={`mt-2 hidden text-xs sm:block ${index === step ? "font-bold text-[#176b9b]" : "text-slate-400"}`}
+              className={`mt-2 hidden text-xs sm:block ${index === step ? "font-bold text-[#C2410C]" : "text-slate-400"}`}
             >
               {title}
             </p>
@@ -1317,63 +1324,135 @@ export default function QuotationBuilder({ initialQuotation = null }) {
       <fieldset disabled={saving || previewingPdf} className="min-w-0">
       <section className={`quotation-step-card min-w-0 rounded-2xl border border-[#dce7ed] bg-white p-4 shadow-sm sm:p-6 ${step === 1 && groupedMode ? "quotation-grouped-step" : ""}`}>
         {step === 0 && (
-          <div className="quotation-customer-fields grid gap-4 sm:gap-5 md:grid-cols-2">
-            <div className="md:col-span-2"><h2 className="text-lg font-extrabold text-[#193750] bp-ui-section-heading">Customer and property</h2></div>
-            <div className="quotation-selection-field text-sm font-medium">
-              <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-customer-search">Customer *</label><button disabled={sourceLocked} type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) setShowCustomerForm(true); }} className="inline-flex items-center gap-1 font-bold text-[#176b9b] bp-ui-action"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />New Customer</button></span>
-              <span className="quotation-customer-search mt-2 flex items-center gap-2 rounded-xl border border-[#cbdce6] px-3 py-2.5 focus-within:border-[#176b9b]">
-                <Search className="h-4 w-4 text-slate-400" />
-                <input id="quotation-customer-search" aria-label="Customer" readOnly={sourceLocked} value={quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer)} onChange={async (e) => { const value = e.target.value; if (form.customer) { e.target.value = quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer); if (!await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) return; setForm(current => ({ ...current, customer: "", property: "" })); } setCustomerSearch(value); }} placeholder="Search customers" className="w-full bg-transparent font-normal outline-none bp-ui-control" />
-              </span>
-              {!sourceLocked && !customerSearch && recentCustomers.length > 0 && <span className="mt-2 block"><span className="mb-1 block text-xs font-semibold text-slate-400">Recent customers</span><span className="flex flex-wrap gap-1.5">{recentCustomers.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 bp-ui-action">{item.name}</button>)}</span></span>}
-              {customerSearch && !form.customer && customerSearchResults.length > 0 && <span className="relative z-40 mt-2 block max-h-52 overflow-y-auto rounded-xl border bg-white p-1 shadow-xl">{customerSearchResults.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-normal hover:bg-slate-100 bp-ui-action"><b>{item.name}</b></button>)}</span>}
-              {customerSearch && !form.customer && customerSearchResults.length === 0 && <span className="mt-2 block text-xs font-normal text-red-600">No matching customers found.</span>}
-            </div>
-            <div className="quotation-selection-field text-sm font-medium">
-              <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-property">Property *</label><button type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change property and discard these draft selections?")) setShowPropertyForm(true); }} disabled={sourceLocked || !form.customer} className="inline-flex items-center gap-1 font-bold text-[#176b9b] disabled:cursor-not-allowed disabled:opacity-40 bp-ui-action"><Building2 className="h-4 w-4" aria-hidden="true" />Add Property</button></span>
-              <select
-                id="quotation-property"
-                aria-label="Property"
-                disabled={sourceLocked}
-                value={form.property}
-                onChange={async (e) => { const value = e.target.value; e.target.value = form.property; if (String(value) === String(form.property)) return; if (await confirmSourceChange("Are you sure you want to change property and discard these draft selections?")) update("property", value); }}
-                className={(input) + " bp-ui-control"}
-              >
-                <option value="">Select property</option>{sourceLocked && !availableProperties.some(entry=>String(entry.id)===String(form.property)) && <option value={form.property}>{selectedProperty?.name || form.property}</option>}
-                {availableProperties.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name || item.property_type} · {item.city}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {useMeasurements && <div className="text-sm font-medium md:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="quotation-area-calculation">Area Calculation *</label>
-                <button type="button" disabled={sourceLocked || !form.property || measurementRecordsLoading} onClick={() => navigate(continueMeasurementPath(form.property, measurementRecords, user?.id, selectedMeasurementId))} className="inline-flex items-center gap-1 font-bold text-[#176b9b] disabled:cursor-not-allowed disabled:opacity-40 bp-ui-action"><Plus className="h-4 w-4" />{selectedMeasurementId ? "Add / edit measured areas" : "Add measurement"}</button>
+          <div className="space-y-5">
+            {location.pathname.endsWith("new-manual") && !useMeasurements ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <IndianRupee className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
+                  Direct Quote (Without Measurements)
+                </span>
+                <button
+                  disabled={sourceLocked}
+                  type="button"
+                  onClick={() => changeQuotationType(true)}
+                  className="text-xs font-bold text-[#EA580C] hover:underline disabled:opacity-40"
+                >
+                  Use Room Measurements instead →
+                </button>
               </div>
-              <select id="quotation-area-calculation" value={selectedMeasurementId} onChange={async (event) => { const value = event.target.value; event.target.value = selectedMeasurementId; if (value === selectedMeasurementId) return; if ((groupAssignments.groups.length || groupAssignments.specials.length || groupAssignments.services?.length || items.length) && !await confirmAction({ question: "Are you sure you want to clear these draft items and change the Area Calculation?" })) return; setSelectedMeasurementId(value); }} disabled={sourceLocked || !form.property || measurementRecordsLoading} className={(input) + " bp-ui-control"}>
-                <option value="">{sourceLocked && !selectedMeasurementId ? "Saved scope - no measurement version recorded" : !form.property ? "Select a property first" : measurementRecordsLoading ? "Loading Area Calculations..." : "Select Area Calculation"}</option>
-                {sourceLocked && selectedMeasurementId && !measurementRecords.some(record=>String(record.id)===String(selectedMeasurementId)) && <option value={selectedMeasurementId}>Saved measurement {selectedMeasurementId}</option>}
-                {measurementRecords.map((record) => <option key={record.id} value={record.id}>{record.reference_no} · {record.measured_on} · {record.total_sqft} sq ft</option>)}
-              </select>
-              {sourceReady && selectedMeasurementId && <p className="mt-2 text-xs text-slate-500">Measurement version {assignmentMeasurement.version}. Interior and exterior share this measurement; choose either or add both as painting items in the next stage.</p>}
-              {form.property && !measurementRecordsLoading && !measurementRecords.length && <p className="mt-2 text-xs text-amber-700">No saved Area Calculations with measurements for this property. Add one to continue.</p>}
-            </div>}
-          </div>
-        )}
-        {step === 0 && (
-          <div className="mt-6 border-t border-[#dce7ed] pt-6">
-            <h2 className="text-lg font-extrabold text-[#193750] bp-ui-section-heading">Quotation type</h2>
-            
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              <button disabled={sourceLocked} type="button" onClick={()=>changeQuotationType(true)} className={(`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${useMeasurements?"border-[#176b9b] bg-[#176b9b] text-white shadow-sm":"border-[#dce7ed] bg-white hover:border-[#176b9b]"}`) + " bp-ui-action"}><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${useMeasurements?"bg-white/15":"bg-[#e8f3f8] text-[#176b9b]"}`}><Ruler className="h-5 w-5" /></span><p className="font-bold">Square Foot Quotation</p></button>
-              <button disabled={sourceLocked} type="button" onClick={()=>changeQuotationType(false)} className={(`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${!useMeasurements?"border-[#176b9b] bg-[#176b9b] text-white shadow-sm":"border-[#dce7ed] bg-white hover:border-[#176b9b]"}`) + " bp-ui-action"}><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${!useMeasurements?"bg-white/15":"bg-[#e8f3f8] text-[#176b9b]"}`}><IndianRupee className="h-5 w-5" /></span><p className="font-bold">Lump Sum Quotation</p></button>
+            ) : (
+            <div>
+              <h2 className="text-lg font-extrabold text-slate-900 bp-ui-section-heading">1. How do you want to make this quote?</h2>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <button
+                  disabled={sourceLocked}
+                  type="button"
+                  onClick={() => changeQuotationType(true)}
+                  className={(`flex min-h-[72px] items-center gap-3.5 rounded-2xl border p-4 text-left transition ${useMeasurements ? "border-[#EA580C] bg-[#EA580C] text-white shadow-sm" : "border-slate-200 bg-white hover:border-[#EA580C]"}`) + " bp-ui-action"}
+                >
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${useMeasurements ? "bg-white/20 text-white" : "bg-orange-50 text-[#EA580C]"}`}><Ruler className="h-5 w-5" /></span>
+                  <span>
+                    <span className="block font-extrabold">With Measurements</span>
+                    <span className={`mt-0.5 block text-xs ${useMeasurements ? "text-orange-50" : "text-slate-500"}`}>Auto-uses saved room walls, ceiling &amp; sq.ft</span>
+                  </span>
+                </button>
+                <button
+                  disabled={sourceLocked}
+                  type="button"
+                  onClick={() => changeQuotationType(false)}
+                  className={(`flex min-h-[72px] items-center gap-3.5 rounded-2xl border p-4 text-left transition ${!useMeasurements ? "border-[#EA580C] bg-[#EA580C] text-white shadow-sm" : "border-slate-200 bg-white hover:border-[#EA580C]"}`) + " bp-ui-action"}
+                >
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${!useMeasurements ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"}`}><IndianRupee className="h-5 w-5" /></span>
+                  <span>
+                    <span className="block font-extrabold">Without Measurements</span>
+                    <span className={`mt-0.5 block text-xs ${!useMeasurements ? "text-orange-50" : "text-slate-500"}`}>Write rooms &amp; fixed ₹ work prices directly</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+            )}
+
+            <div className="quotation-customer-fields grid gap-4 border-t border-[#dce7ed] pt-5 sm:gap-5 md:grid-cols-2">
+              <div className="md:col-span-2"><h2 className="text-lg font-extrabold text-[#193750] bp-ui-section-heading">2. Customer and property</h2></div>
+              <div className="quotation-selection-field text-sm font-medium">
+                <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-customer-search">Customer *</label><button disabled={sourceLocked} type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) setShowCustomerForm(true); }} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] bp-ui-action"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />New Customer</button></span>
+                <span className="quotation-customer-search mt-2 flex items-center gap-2 rounded-xl border border-[#cbdce6] px-3 py-2.5 focus-within:border-[#EA580C]">
+                  <Search className="h-4 w-4 text-slate-400" />
+                  <input id="quotation-customer-search" aria-label="Customer" readOnly={sourceLocked} value={quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer)} onChange={async (e) => { const value = e.target.value; if (form.customer) { e.target.value = quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer); if (!await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) return; setForm(current => ({ ...current, customer: "", property: "" })); } setCustomerSearch(value); }} placeholder="Search customers" className="w-full bg-transparent font-normal outline-none bp-ui-control" />
+                </span>
+                {!sourceLocked && !customerSearch && recentCustomers.length > 0 && <span className="mt-2 block"><span className="mb-1 block text-xs font-semibold text-slate-400">Recent customers</span><span className="flex flex-wrap gap-1.5">{recentCustomers.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="min-h-[38px] rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 bp-ui-action">{item.name}</button>)}</span></span>}
+                {customerSearch && !form.customer && customerSearchResults.length > 0 && <span className="relative z-40 mt-2 block max-h-52 overflow-y-auto rounded-xl border bg-white p-1 shadow-xl">{customerSearchResults.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-normal hover:bg-slate-100 bp-ui-action"><b>{item.name}</b></button>)}</span>}
+                {customerSearch && !form.customer && customerSearchResults.length === 0 && <span className="mt-2 block text-xs font-normal text-red-600">No matching customers found.</span>}
+              </div>
+              <div className="quotation-selection-field text-sm font-medium">
+                <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-property">Property *</label><button type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change property and discard these draft selections?")) setShowPropertyForm(true); }} disabled={sourceLocked || !form.customer} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40 bp-ui-action"><Building2 className="h-4 w-4" aria-hidden="true" />Add Property</button></span>
+                <select
+                  id="quotation-property"
+                  aria-label="Property"
+                  disabled={sourceLocked}
+                  value={form.property}
+                  onChange={async (e) => { const value = e.target.value; e.target.value = form.property; if (String(value) === String(form.property)) return; if (await confirmSourceChange("Are you sure you want to change property and discard these draft selections?")) update("property", value); }}
+                  className={(input) + " min-h-[44px] bp-ui-control"}
+                >
+                  <option value="">Select property</option>{sourceLocked && !availableProperties.some(entry=>String(entry.id)===String(form.property)) && <option value={form.property}>{selectedProperty?.name || form.property}</option>}
+                  {availableProperties.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name || item.property_type} · {item.city}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {useMeasurements && <div className="text-sm font-medium md:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="quotation-area-calculation">Saved Room Measurement *</label>
+                  <button type="button" disabled={sourceLocked || !form.property || measurementRecordsLoading} onClick={() => navigate(continueMeasurementPath(form.property, measurementRecords, user?.id, selectedMeasurementId))} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40 bp-ui-action"><Plus className="h-4 w-4" />{selectedMeasurementId ? "Edit / Add room sizes" : "Measure rooms"}</button>
+                </div>
+                <select id="quotation-area-calculation" value={selectedMeasurementId} onChange={async (event) => { const value = event.target.value; event.target.value = selectedMeasurementId; if (value === selectedMeasurementId) return; if ((groupAssignments.groups.length || groupAssignments.specials.length || groupAssignments.services?.length || items.length) && !await confirmAction({ question: "Are you sure you want to clear these draft items and change the saved measurement?" })) return; setSelectedMeasurementId(value); }} disabled={sourceLocked || !form.property || measurementRecordsLoading} className={(input) + " min-h-[44px] bp-ui-control"}>
+                  <option value="">{sourceLocked && !selectedMeasurementId ? "Saved scope - no measurement version recorded" : !form.property ? "Select a property first" : measurementRecordsLoading ? "Loading saved room measurements..." : "Select saved measurement"}</option>
+                  {sourceLocked && selectedMeasurementId && !measurementRecords.some(record=>String(record.id)===String(selectedMeasurementId)) && <option value={selectedMeasurementId}>Saved measurement {selectedMeasurementId}</option>}
+                  {measurementRecords.map((record) => <option key={record.id} value={record.id}>{record.reference_no} · {record.measured_on} · {record.total_sqft} sq ft</option>)}
+                </select>
+                {form.property && !measurementRecordsLoading && !measurementRecords.length && (
+                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <p className="text-sm font-bold text-amber-950">No room sizes saved for this house yet</p>
+                    <p className="mt-1 text-xs text-amber-800">Measure rooms first to auto-calculate sq.ft, or switch to a Direct Price Quote without measuring.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => navigate(continueMeasurementPath(form.property, measurementRecords, user?.id, selectedMeasurementId))} className="min-h-[44px] rounded-xl bg-[#EA580C] px-4 py-2 text-xs font-bold text-white hover:bg-[#C2410C] bp-ui-action">Measure Rooms Now</button>
+                      <button type="button" disabled={sourceLocked} onClick={() => changeQuotationType(false)} className="min-h-[44px] rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100 bp-ui-action">Switch to Without Measurements</button>
+                    </div>
+                  </div>
+                )}
+              </div>}
             </div>
           </div>
         )}
-        {step === 0 && useMeasurements && selectedMeasurementId && sourceReady && <div className="mt-6">
-          <GroupedQuotationWorkspace key={`measurements-${selectedMeasurementId}`} measurement={assignmentMeasurement} displayMeasurement={{ ...assignmentMeasurement, surfaces: measurements }} masters={masters} state={groupAssignments} onChange={setGroupAssignments} editorRecovery={workEditorRecovery} onEditorRecovery={setWorkEditorRecovery} phase="measurements" />
+        {step === 0 && useMeasurements && selectedMeasurementId && sourceReady && <div className="mt-6 space-y-4">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-emerald-950">Measured Areas Loaded — Ready to Quote</p>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-emerald-800">Version {assignmentMeasurement.version}</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ["Rooms", `${measurementSummary.rooms}`],
+                ["Walls", `${Number(measurementSummary.wall).toLocaleString("en-IN", { maximumFractionDigits: 2 })} sq.ft`],
+                ["Ceiling", `${Number(measurementSummary.ceiling).toLocaleString("en-IN", { maximumFractionDigits: 2 })} sq.ft`],
+                ["Total Area", `${Number(measurementSummary.total).toLocaleString("en-IN", { maximumFractionDigits: 2 })} sq.ft`],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-white px-3 py-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{label}</p>
+                  <p className="mt-0.5 text-sm font-extrabold tabular-nums text-slate-900">{value}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2.5 text-xs text-emerald-900">Tap Continue below to assign paint &amp; ₹ rates to these measured rooms.</p>
+          </div>
+          <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <summary className="cursor-pointer text-xs font-bold text-slate-700">View room-by-room measured breakdown table</summary>
+            <div className="mt-3">
+              <GroupedQuotationWorkspace key={`measurements-${selectedMeasurementId}`} measurement={assignmentMeasurement} displayMeasurement={{ ...assignmentMeasurement, surfaces: measurements }} masters={masters} state={groupAssignments} onChange={setGroupAssignments} editorRecovery={workEditorRecovery} onEditorRecovery={setWorkEditorRecovery} phase="measurements" />
+            </div>
+          </details>
         </div>}
         {step === 1 && !(!useMeasurements || (editing && !groupedMode)) && (groupedMode ? <GroupedQuotationWorkspace showMeasurements={false} key={selectedMeasurementId} measurement={assignmentMeasurement} displayMeasurement={{ ...assignmentMeasurement, surfaces: measurements }} masters={masters} state={groupAssignments} onChange={setGroupAssignments} editorRecovery={workEditorRecovery} onEditorRecovery={setWorkEditorRecovery} /> :
           <div>
@@ -1431,8 +1510,8 @@ export default function QuotationBuilder({ initialQuotation = null }) {
             </div>
           </div>
         )}
-        {step === 1 && groupedMode && items.some(item=>!item.field_id) && <section className="mt-4 space-y-3"><h2 className="font-bold bp-ui-section-heading">Other work items</h2>{items.filter(item=>!item.field_id).map(item=><div key={item.id || items.indexOf(item)} className="flex items-center justify-between gap-3 rounded-xl border p-4"><span>{item.description || 'New work item'}</span><button type="button" className="min-h-11 text-sm font-bold bp-ui-action" onClick={()=>setMobileItemIndex(items.indexOf(item))}>Edit specifications</button></div>)}</section>}
-        {step === 1 && (!useMeasurements || (editing && !groupedMode)) && <div className="space-y-4">{useMeasurements && <h2 className="font-bold bp-ui-section-heading">Work materials and specifications</h2>}{!useMeasurements ? <QuotationWorkItemSummary items={items.filter(item=>!item.field_id || selectedFieldIds.includes(item.field_id))} masters={masters} onAdd={addAdditionalService} canEdit={lumpEditable} onEdit={item=>setMobileItemIndex(items.indexOf(item))} onDelete={removeWorkItem}/> : items.filter(item=>!item.field_id || selectedFieldIds.includes(item.field_id)).map((item)=><div key={item.id || items.indexOf(item)} className="flex items-center justify-between gap-3 rounded-xl border p-4"><span>{item.description || 'New work item'}</span><button type="button" className="min-h-11 text-sm font-bold bp-ui-action" onClick={()=>setMobileItemIndex(items.indexOf(item))}>Edit specifications</button></div>)}{useMeasurements && <button type="button" className="min-h-11 rounded-xl border px-4 bp-ui-action" onClick={addAdditionalService}>Add services</button>}</div>}
+        {step === 1 && groupedMode && <section className="mt-4 space-y-3"><SingleLineServiceQuickAdd compact masters={masters} rooms={quotationRoomOptions} onAddMany={addQuickSingleLineItems} />{items.some(item=>!item.field_id) && <><h2 className="font-bold bp-ui-section-heading">Other work items</h2>{items.filter(item=>!item.field_id).map(item=><div key={item.id || items.indexOf(item)} className="flex items-center justify-between gap-3 rounded-xl border p-4"><span>{item.description || 'New work item'}</span><button type="button" className="min-h-11 text-sm font-bold bp-ui-action" onClick={()=>setMobileItemIndex(items.indexOf(item))}>Edit specifications</button></div>)}</>}</section>}
+        {step === 1 && (!useMeasurements || (editing && !groupedMode)) && <div className="space-y-4">{useMeasurements ? <h2 className="font-bold bp-ui-section-heading">Work materials and specifications</h2> : <div><h2 className="font-bold bp-ui-section-heading">Rooms, Work &amp; Fixed Prices</h2><p className="mt-1 text-xs text-slate-500">Add each room or work below (for example: Hall Painting – ₹12,000, Crack Filling – ₹2,500).</p></div>}{!useMeasurements ? <><SingleLineServiceQuickAdd masters={masters} rooms={quotationRoomOptions} disabled={!lumpEditable} onAddMany={addQuickSingleLineItems} /><QuotationWorkItemSummary items={items.filter(item=>!item.field_id || selectedFieldIds.includes(item.field_id))} masters={masters} onAdd={addAdditionalService} canEdit={lumpEditable} onEdit={item=>setMobileItemIndex(items.indexOf(item))} onDelete={removeWorkItem}/></> : items.filter(item=>!item.field_id || selectedFieldIds.includes(item.field_id)).map((item)=><div key={item.id || items.indexOf(item)} className="flex items-center justify-between gap-3 rounded-xl border p-4"><span>{item.description || 'New work item'}</span><button type="button" className="min-h-11 text-sm font-bold bp-ui-action" onClick={()=>setMobileItemIndex(items.indexOf(item))}>Edit specifications</button></div>)}{useMeasurements && <button type="button" className="min-h-11 rounded-xl border px-4 bp-ui-action" onClick={addAdditionalService}>Add services</button>}</div>}
 {step === 2 && (
           <div className="space-y-5">
             <div className="flex flex-wrap justify-between gap-3">
@@ -1603,48 +1682,47 @@ function QuotationPreviewDialog({
     .join(", ");
   return (
     <dialog ref={dialogRef} onCancel={event => { event.preventDefault(); close(); }}
-      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 p-2 sm:p-6"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/70 p-0 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Quotation preview"
       data-quotation-preview="true"
     >
-      <section className="bp-quotation-dialog mx-auto min-h-full max-w-6xl overflow-hidden rounded-2xl bg-slate-100 shadow-2xl">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#245b75] px-4 py-3 text-white sm:px-6">
+      <section className="bp-quotation-dialog mx-auto flex min-h-full max-w-6xl flex-col overflow-hidden bg-slate-100 shadow-2xl sm:rounded-2xl">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#0F172A] px-4 py-3 text-white sm:px-6">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-400">
               Preview only · Not yet saved
             </p>
             <h2 className="mt-0.5 text-lg font-bold sm:text-xl bp-ui-section-heading">
               Quotation Preview
             </h2>
           </div>
-          <button type="button" aria-label="Close quotation preview" onClick={close} className="rounded-xl border border-white/25 p-2.5 bp-ui-icon-action">
+          <button type="button" aria-label="Close quotation preview" onClick={close} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/25 p-2.5 bp-ui-icon-action">
             <X className="h-5 w-5" />
           </button>
         </header>
-        <div className="space-y-4 p-3 sm:p-6">
-          <section className="grid gap-3 sm:grid-cols-2">
-            <article className="rounded-xl border bg-white p-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-6">
+          <section className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
+            <article className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
               <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Prepared for</p>
-              <h3 className="mt-1 text-lg font-bold text-slate-950">{customer?.name || "Customer"}</h3>
-              <p className="mt-1 text-sm text-slate-600">{customer?.customer_id || customer?.mobile || "—"}</p>
-              {customer?.mobile && <p className="text-sm text-slate-600">{customer.mobile}</p>}
+              <h3 className="mt-0.5 text-base font-bold text-slate-950 sm:text-lg">{customer?.name || "Customer"}</h3>
+              <p className="text-xs text-slate-600 sm:text-sm">{[customer?.customer_id, customer?.mobile].filter(Boolean).join(" · ") || "—"}</p>
             </article>
-            <article className="rounded-xl border bg-white p-4">
+            <article className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
               <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Property</p>
-              <h3 className="mt-1 text-lg font-bold text-slate-950">{property?.name || property?.property_type || "Property"}</h3>
-              <p className="mt-1 text-sm leading-5 text-slate-600">{propertyAddress || "Address not added"}</p>
+              <h3 className="mt-0.5 text-base font-bold text-slate-950 sm:text-lg">{property?.name || property?.property_type || "Property"}</h3>
+              <p className="text-xs leading-5 text-slate-600 sm:text-sm">{propertyAddress || "Address not added"}</p>
             </article>
           </section>
-          <section className="overflow-hidden rounded-xl border bg-white">
-            <div className="border-b bg-blue-950 px-4 py-3 text-white">
-              <h3 className="font-bold">Services and rates</h3>
-              <p className="text-xs text-blue-200">{lineDetails.length} selected line{lineDetails.length === 1 ? "" : "s"}</p>
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="flex items-center justify-between border-b bg-[#0F172A] px-3.5 py-2.5 text-white sm:px-4 sm:py-3">
+              <h3 className="text-sm font-bold sm:text-base">Services and rates</h3>
+              <p className="text-xs font-semibold text-orange-300">{lineDetails.length} line{lineDetails.length === 1 ? "" : "s"}</p>
             </div>
             <QuotationDocumentItems items={groupPreviewLines(items,savedRooms)} masters={masters} rooms={savedRooms} form={form} />
           </section>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4">
             <section className="space-y-3">
               {form.product_details && <PreviewText title="Product details" value={form.product_details} />}
               {form.show_product_key_features && productDetails && <PreviewText title="Selected product details" value={productDetails} />}
@@ -1652,22 +1730,22 @@ function QuotationPreviewDialog({
               {form.terms_conditions && <PreviewText title="Terms and conditions" value={form.terms_conditions} />}
               {form.notes && <PreviewText title="Notes" value={form.notes} />}
             </section>
-            <section className="h-fit rounded-xl bg-[#245b75] p-5 text-white">
+            <section className="h-fit rounded-xl bg-[#0F172A] p-4 text-white sm:p-5">
               <h3 className="font-bold">Quotation total</h3>
-              <div className="mt-4 space-y-2 text-sm">
+              <div className="mt-3 space-y-2 text-sm sm:mt-4">
                 <Row label="Subtotal" value={totals.subtotal} />
                 {form.discount_mode === "BOTH" && <><Row label="Line discounts" value={totals.lineDiscount} /><Row label="Overall discount" value={totals.overallDiscount} /></>}
                 <Row label="Discount" value={totals.discount} />
                 <Row label="GST" value={totals.gst} />
-                <div className="flex justify-between border-t border-white/20 pt-3 text-xl font-extrabold"><span>Total</span><span>{money(totals.total)}</span></div>
+                <div className="flex justify-between border-t border-white/20 pt-3 text-xl font-extrabold"><span>Total</span><span className="text-orange-400 tabular-nums">{money(totals.total)}</span></div>
               </div>
             </section>
           </div>
         </div>
-        <footer className="sticky bottom-0 z-20 grid grid-cols-2 gap-3 border-t bg-white p-3 sm:flex sm:justify-end sm:px-6 sm:py-4">
-          <button type="button" onClick={close} className="rounded-xl border px-5 py-3 font-bold bp-ui-action">Back to edit</button>
-          <button type="button" onClick={previewPdfAction} disabled={previewingPdf || saving} className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 font-bold text-blue-950 disabled:opacity-60 bp-ui-action"><Eye className="h-4 w-4" />{previewingPdf ? "Preparing PDF..." : "View PDF"}</button>
-          <button type="button" onClick={create} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#176b9b] px-5 py-3 font-bold text-white disabled:opacity-60 bp-ui-action"><Check className="h-4 w-4" />{saving ? "Saving..." : editing ? "Save new version" : "Save draft"}</button>
+        <footer className="sticky bottom-0 z-20 grid grid-cols-2 gap-2.5 border-t bg-white p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
+          <button type="button" onClick={close} className="min-h-[44px] rounded-xl border px-4 py-3 text-sm font-bold bp-ui-action sm:px-5">Back to edit</button>
+          <button type="button" onClick={previewPdfAction} disabled={previewingPdf || saving} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-bold text-[#C2410C] disabled:opacity-60 bp-ui-action sm:px-5"><Eye className="h-4 w-4" />{previewingPdf ? "Preparing PDF..." : "View PDF"}</button>
+          <button type="button" onClick={create} disabled={saving} className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-3 text-sm font-bold text-white disabled:opacity-60 bp-ui-action sm:col-span-1"><Check className="h-4 w-4" />{saving ? "Saving..." : editing ? "Save new version" : "Save draft"}</button>
         </footer>
       </section>
     </dialog>
@@ -1707,7 +1785,7 @@ function SearchableProductType({ value, customValue = "", options, onChange, con
   const choose = (entry) => { onChange(entry.id, ""); setQuery(entry.name); setOpen(false); };
   return (
     <label className="block text-sm font-semibold">{label}{required && <span aria-hidden="true"> *</span>}
-      <div className="relative">
+      <div className="relative mt-1.5">
         <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           aria-required={required}
@@ -1718,10 +1796,10 @@ function SearchableProductType({ value, customValue = "", options, onChange, con
           onKeyDown={(event) => { if (event.key === "Enter") { const match = exactMatch(); if (match) { event.preventDefault(); choose(match); } else if (allowCustom) { event.preventDefault(); setOpen(false); } else if (filtered.length) { event.preventDefault(); choose(filtered[0]); } } }}
           placeholder={placeholder}
           autoComplete="off"
-          className={(`${controlClass} pl-10 bp-control-leading-icon`) + " bp-ui-control"}
+          className={(`${controlClass} !mt-0 pl-10 bp-control-leading-icon`) + " bp-ui-control"}
         />
         {open && <div className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
-          {filtered.map((entry) => <button key={entry.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(entry)} className={(`block w-full rounded-lg px-3 py-2.5 text-left hover:bg-[#e8f3f8] ${String(entry.id) === String(value) ? "bg-[#e8f3f8] text-[#176b9b]" : ""}`) + " bp-ui-action"}><span className="block text-sm font-bold">{entry.name}</span></button>)}
+          {filtered.map((entry) => <button key={entry.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(entry)} className={(`block w-full rounded-lg px-3 py-2.5 text-left hover:bg-orange-50 ${String(entry.id) === String(value) ? "bg-orange-50 text-[#EA580C]" : ""}`) + " bp-ui-action"}><span className="block text-sm font-bold">{entry.name}</span></button>)}
           {!filtered.length && <p className="px-3 py-4 text-center text-xs text-slate-500">{allowCustom ? "New entry. Choose whether to save it below." : emptyText}</p>}
         </div>}
         {!value && query.trim() && !open && !allowCustom && label === SERVICE_MASTER_LABELS.category && <p className="mt-1 text-xs text-red-700">Choose a service from the results.</p>}
@@ -1729,17 +1807,17 @@ function SearchableProductType({ value, customValue = "", options, onChange, con
     </label>
   );
 }
-function SearchableDescription({ value, options, onChange, controlClass, invalid, label = SERVICE_MASTER_LABELS.description }) {
+function SearchableDescription({ value, options, onChange, controlClass, invalid, label = SERVICE_MASTER_LABELS.description, wrapperClass = "" }) {
   const [open, setOpen] = useState(false);
   const filtered = useMemo(() => {
     const term = String(value || "").trim().toLowerCase();
     return options.filter((entry) => !term || String(entry.name || "").toLowerCase().includes(term)).slice(0, 30);
   }, [options, value]);
   return (
-    <label className="block text-sm font-semibold">{label}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <textarea rows={3}
+    <label className={`block text-sm font-semibold ${wrapperClass}`.trim()}>{label}
+      <div className="relative mt-1.5">
+        <Search className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
+        <textarea rows={2}
           value={value}
           aria-invalid={invalid}
           onFocus={() => setOpen(true)}
@@ -1747,10 +1825,10 @@ function SearchableDescription({ value, options, onChange, controlClass, invalid
           onChange={(event) => { onChange(event.target.value, false); setOpen(true); }}
           placeholder="Enter work description or select a saved description"
           autoComplete="off"
-          className={(`${controlClass} pl-10 bp-control-leading-icon resize-y`) + " bp-ui-control"}
+          className={(`${controlClass} !mt-0 pl-10 bp-control-leading-icon resize-y`) + " bp-ui-control"}
         />
         {open && <div className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
-          {filtered.map((entry) => <button key={entry.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(entry.name, true); setOpen(false); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-[#e8f3f8] bp-ui-action">{entry.name}</button>)}
+          {filtered.map((entry) => <button key={entry.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { onChange(entry.name, true); setOpen(false); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-orange-50 bp-ui-action">{entry.name}</button>)}
           {!filtered.length && <p className="px-3 py-4 text-center text-xs text-slate-500">No saved description. Continue typing to create a new one.</p>}
         </div>}
       </div>
@@ -1758,7 +1836,7 @@ function SearchableDescription({ value, options, onChange, controlClass, invalid
   );
 }
 function SaveMasterOption({ label, checked, onChange }) {
-  return <label className="mt-2 flex items-center gap-3 rounded-xl border border-[#cbdce6] bg-[#e8f3f8] p-3 text-sm font-semibold text-[#193750]"><input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4" />Save this {label} for future quotations</label>;
+  return <label className="mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-orange-50/70 p-3 text-sm font-semibold text-slate-900"><input type="checkbox" checked={Boolean(checked)} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 accent-[#EA580C]" />Save this {label} for future quotations</label>;
 }
 function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selectedRooms, exteriorMode, updateItem, updateProductType, updateMasterChoice, saveRoom, close, remove, lumpsum = false }) {
   const [itemError, setItemError] = useState("");
@@ -1784,16 +1862,24 @@ function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selec
       ? String(room.propertyRoomId) === String(propertyRoomId)
       : !room.propertyRoomId && room.name === item.room_name;
   })?.key || "";
-  const control = "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base outline-none focus:border-[#176b9b] focus:ring-4 focus:ring-[#e8f3f8]";
+  const control = "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-orange-100";
   const requiredControl = (missing) => `${control} ${missing ? "border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-100" : ""}`;
   const Frame = QuotationLineItemPopup;
-  const currentMissing = missingLumpSumItemFields(item, masters);
+  const sqftUnit = findSqftUnit(masters.units);
+  const effectiveItemForValidation = sqftUnit ? { ...item, unit: sqftUnit.id, custom_unit: "" } : { ...item, custom_unit: item.custom_unit || "Sq ft" };
+  const currentMissing = missingLumpSumItemFields(effectiveItemForValidation, masters);
   const fieldError = (name) => itemError && currentMissing.includes(name) ? <p className={`quotation-inline-error ${lumpsum ? "lsq-item-form__full" : ""}`} role="alert">{name === 'Rate' ? 'Enter a valid rate of zero or more.' : `Complete ${name.toLowerCase()}.`}</p> : null;
   const canClose = async () => !roomSaving && (!addingRoom || !newRoomName.trim() || await confirmAction({ question: "Are you sure you want to discard this new room name?" }));
   const requestClose = async () => { if (await canClose()) close(); };
   const saveItem = async () => {
     if (lumpsum && currentMissing.length) { setItemError("invalid"); return; }
     if (!await canClose()) return;
+    if (sqftUnit) {
+      updateItem(index, "unit", sqftUnit.id);
+      updateItem(index, "custom_unit", "");
+    } else if (!item.unit && !item.custom_unit) {
+      updateItem(index, "custom_unit", "Sq ft");
+    }
     if (!lumpsum) { close(); return; }
     updateItem(index, "lumpsum_item_pending", false);
     close();
@@ -1803,55 +1889,69 @@ function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selec
     <Frame popupProtection="handled" index={index} description={roomName} titleText={item.lumpsum_item_pending ? "Add Item" : "Edit Item"} editable footer={footer} onClose={requestClose}>
         {itemError && currentMissing.length > 0 && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Complete: {currentMissing.join(", ")}.</p>}
         <div className={`lsq-item-form ${lumpsum ? "is-lumpsum" : "space-y-4"}`}>
-          <div className={`grid gap-3 sm:grid-cols-2 ${lumpsum ? "lsq-item-form__full" : ""}`}>
-            <div><SearchableProductType required label={SERVICE_MASTER_LABELS.category} placeholder="Select or type a service" value={item.service_category} customValue={item.custom_service_category} options={masters.categories} allowCustom onChange={(value, customName) => updateMasterChoice(index, "service_category", "custom_service_category", "save_service_category_to_master", value, customName)} controlClass={requiredControl(!item.service_category && !String(item.custom_service_category || "").trim())} />{fieldError(SERVICE_MASTER_LABELS.category)}
+          <div className={`grid items-start gap-3 sm:grid-cols-2 ${lumpsum ? "lsq-item-form__full" : ""}`}>
+            <div><SearchableProductType required label={SERVICE_MASTER_LABELS.category} placeholder="Select or type work type" value={item.service_category} customValue={item.custom_service_category} options={masters.categories} allowCustom onChange={(value, customName) => updateMasterChoice(index, "service_category", "custom_service_category", "save_service_category_to_master", value, customName)} controlClass={requiredControl(!item.service_category && !String(item.custom_service_category || "").trim())} />{fieldError(SERVICE_MASTER_LABELS.category)}
               {String(item.custom_service_category || "").trim() && <SaveMasterOption label={SERVICE_MASTER_LABELS.category} checked={item.save_service_category_to_master} onChange={(value) => updateItem(index, "save_service_category_to_master", value)} />}</div>
-            <label className="block text-sm font-semibold">Room / Area *
+            <div className="block text-sm font-semibold">
+              <div className="flex items-center justify-between gap-2">
+                <span>Room / Area *</span>
+                {!item.field_id && (
+                  <button type="button" onClick={() => setAddingRoom((open) => !open)} className="text-xs font-bold text-[#EA580C] hover:underline">
+                    {addingRoom ? "Cancel" : "+ New room"}
+                  </button>
+                )}
+              </div>
               {item.field_id
                 ? <SearchableSelect value={calculatedRoomKey} options={[{ value: "", label: exteriorMode ? "Full Exterior" : "Full House" }, ...calculatedRoomOptions.map((room) => ({ ...room, value: room.key, label: room.name }))]} onChange={(value) => { const room = calculatedRoomOptions.find((option) => option.key === value); updateItem(index, "room_index", room?.roomIndex ?? ""); updateItem(index, "room_id", room?.propertyRoomId || ""); updateItem(index, "property_room_id", room?.propertyRoomId || ""); updateItem(index, "room_name", room?.name || (exteriorMode ? "Full Exterior" : "Full House")); updateItem(index, "scope", room ? "room" : "full"); }} placeholder="Search calculated room" className={control} />
                 : <SearchableSelect value={roomOptions.find((room) => item.property_room_id ? String(room.propertyRoomId) === String(item.property_room_id) : !room.propertyRoomId && room.name === item.room_name)?.key || ""} options={roomOptions.map((room) => ({ ...room, value: room.key, label: room.name }))} onChange={(value) => { const room = roomOptions.find((option) => option.key === value); updateItem(index, "property_room_id", room?.propertyRoomId || ""); updateItem(index, "room_name", room?.name || ""); }} placeholder="Select room or area" invalid={!item.property_room_id && !String(item.room_name || "").trim()} className={requiredControl(!item.property_room_id && !String(item.room_name || "").trim())} />}{fieldError("Room / Area")}
-            </label>
+            </div>
           </div>
-          {lumpsum && <label className="block text-sm font-semibold">Surface Category<select aria-label="Lumpsum Surface Category" value={item.specification_details?.surface || ""} onChange={event => updateItem(index,"specification_details",{...item.specification_details,surface:event.target.value || null})} className={(control) + " bp-ui-control"}><option value="">General / Not surface-specific</option>{[["WALL","Walls"],["CEILING","Ceilings"],["OTHER:Texture Walls","Texture Walls"],...Object.entries(SURFACE_LABELS),["OTHER","Other"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
-          {!item.field_id && <div className={`rounded-xl border border-dashed border-[#9cc4d6] bg-[#e8f3f8] p-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
-            {!addingRoom ? <button type="button" onClick={() => setAddingRoom(true)} className="inline-flex items-center gap-2 text-sm font-bold text-[#176b9b] bp-ui-action"><Plus className="h-4 w-4" />Add room</button> : <div className="flex flex-col gap-2 sm:flex-row"><label className="min-w-0 flex-1 text-sm font-semibold">New room name<input autoFocus value={newRoomName} onChange={(event) => setNewRoomName(event.target.value)} aria-label="New room name" placeholder="Enter room name" className={(control) + " bp-ui-control"} /></label><button type="button" disabled={roomSaving || !newRoomName.trim()} onClick={async () => { setRoomSaving(true); setRoomError(""); try { const room = await saveRoom(newRoomName); updateItem(index, "property_room_id", room.id); updateItem(index, "room_name", room.name); setAddingRoom(false); setNewRoomName(""); } catch (error) { setRoomError(error.response?.data?.name?.[0] || error.response?.data?.detail || error.message || "Room could not be saved."); } finally { setRoomSaving(false); } }} className="rounded-xl bg-[#176b9b] px-4 py-3 text-sm font-bold text-white disabled:opacity-50 bp-ui-action">{roomSaving ? "Saving..." : "Save room"}</button></div>}
-            {roomError && <p className="mt-2 text-xs font-semibold text-red-600">{roomError}</p>}
-          </div>}
-          <SearchableProductType
-            required={paintingApplicable}
-            label={item.field_id ? "Product" : SERVICE_MASTER_LABELS.productType}
-            key={item.service_category || "all-products"}
-            value={item.paint_type}
-            customValue={item.custom_product_type}
-            options={masters.paintTypes.filter((entry) => !item.service_category || String(entry.service_category) === String(item.service_category))}
-            allowCustom
-            onChange={(value, customName) => updateProductType(index, value, customName)}
-            controlClass={control}
-          />
-          {String(item.custom_product_type || "").trim() && <div className={lumpsum ? "lsq-item-form__full" : ""}><SaveMasterOption label={SERVICE_MASTER_LABELS.productType} checked={item.save_product_type_to_master} onChange={(value) => updateItem(index, "save_product_type_to_master", value)} /></div>}
-          <SearchableDescription label={item.field_id ? SERVICE_MASTER_LABELS.description : SERVICE_MASTER_LABELS.description} value={item.description} options={descriptionOptions} invalid={!String(item.description || "").trim()} onChange={(value, fromMaster) => { updateItem(index, "description", value); if (fromMaster) updateItem(index, "promote_to_master", false); }} controlClass={requiredControl(!String(item.description || "").trim())} />{fieldError(SERVICE_MASTER_LABELS.description)}
-          {String(item.description || "").trim() && (descriptionSaved
-            ? <p className={`rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 ${lumpsum ? "lsq-item-form__full" : ""}`}>Saved Description selected</p>
-            : <label className={`flex items-center gap-3 rounded-xl border border-[#cbdce6] bg-[#e8f3f8] p-4 text-sm font-semibold text-[#193750] ${lumpsum ? "lsq-item-form__full" : ""}`}><input type="checkbox" checked={Boolean(item.promote_to_master)} onChange={(event) => updateItem(index, "promote_to_master", event.target.checked)} className="h-4 w-4" />Save this Description for future quotations</label>)}
-          <SearchableProductType label="Brand (optional)" placeholder="Select or enter brand" value={item.paint_brand} customValue={item.custom_brand} options={masters.brands} allowCustom onChange={(value, customName) => updateMasterChoice(index, "paint_brand", "custom_brand", "save_brand_to_master", value, customName)} controlClass={control} />
-          {String(item.custom_brand || "").trim() && <div className={lumpsum ? "lsq-item-form__full" : ""}><SaveMasterOption label="Brand" checked={item.save_brand_to_master} onChange={(value) => updateItem(index, "save_brand_to_master", value)} /></div>}
-          <div className={`grid grid-cols-2 gap-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
+          {!item.field_id && addingRoom && (
+            <div className={`rounded-xl border border-orange-200 bg-orange-50/70 p-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <label className="min-w-0 flex-1 text-sm font-semibold">New room name<input autoFocus value={newRoomName} onChange={(event) => setNewRoomName(event.target.value)} aria-label="New room name" placeholder="Enter room name" className={(control) + " bp-ui-control"} /></label>
+                <button type="button" disabled={roomSaving || !newRoomName.trim()} onClick={async () => { setRoomSaving(true); setRoomError(""); try { const room = await saveRoom(newRoomName); updateItem(index, "property_room_id", room.id); updateItem(index, "room_name", room.name); setAddingRoom(false); setNewRoomName(""); } catch (error) { setRoomError(error.response?.data?.name?.[0] || error.response?.data?.detail || error.message || "Room could not be saved."); } finally { setRoomSaving(false); } }} className="self-end rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 bp-ui-action">{roomSaving ? "Saving..." : "Save room"}</button>
+              </div>
+              {roomError && <p className="mt-2 text-xs font-semibold text-red-600">{roomError}</p>}
+            </div>
+          )}
+          <SearchableDescription wrapperClass={lumpsum ? "lsq-item-form__full" : ""} label={SERVICE_MASTER_LABELS.description} value={item.description} options={descriptionOptions} invalid={!String(item.description || "").trim()} onChange={(value, fromMaster) => { updateItem(index, "description", value); if (fromMaster) updateItem(index, "promote_to_master", false); }} controlClass={requiredControl(!String(item.description || "").trim())} />{fieldError(SERVICE_MASTER_LABELS.description)}
+          <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
             <label className="block text-sm font-semibold">Quantity *
-              <input placeholder="Enter quantity" inputMode="decimal" type="number" min="0.01" step="0.01" value={item.quantity} readOnly={Boolean(item.calculation_method && item.calculation_method!=="MANUAL") || Boolean(item.field_id)} aria-invalid={Number(item.quantity || 0) <= 0} onChange={(event) => updateItem(index, "quantity", event.target.value)} className={(requiredControl(Number(item.quantity || 0) <= 0)) + " bp-ui-control"} />{fieldError("Quantity")}
+              <input placeholder="Qty" inputMode="decimal" type="number" min="0.01" step="0.01" value={item.quantity} readOnly={Boolean(item.calculation_method && item.calculation_method!=="MANUAL") || Boolean(item.field_id)} aria-invalid={Number(item.quantity || 0) <= 0} onChange={(event) => updateItem(index, "quantity", event.target.value)} className={(requiredControl(Number(item.quantity || 0) <= 0)) + " bp-ui-control"} />{fieldError("Quantity")}
             </label>
-            <label className="block text-sm font-semibold">MOU *
-              {lumpsum ? <select aria-label="MOU" value={item.unit || (item.custom_unit ? `custom:${item.custom_unit}` : item.unit_name ? "saved-unit" : "")} aria-invalid={!item.unit && !item.custom_unit && !item.unit_name} onChange={event=>{const value=event.target.value;if(value==='saved-unit')return;updateItem(index,"unit",value.startsWith('custom:')?'':value);updateItem(index,"custom_unit",value.startsWith('custom:')?value.slice(7):'');}} className={(requiredControl(!item.unit && !item.custom_unit && !item.unit_name)) + " bp-ui-control"}><option value="">Select MOU</option>{!item.unit && !item.custom_unit && item.unit_name && <option value="saved-unit">{item.unit_name} (saved)</option>}{quotationUnitOptions(masters.units,item).map(unit=><option key={unit.value} value={unit.value}>{unit.name}</option>)}</select> : <select value={item.unit} aria-invalid={!item.unit} onChange={(event) => updateItem(index, "unit", event.target.value)} className={(requiredControl(!item.unit)) + " bp-ui-control"}><option value="">Select MOU</option>{masters.units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select>}
+            <label className="block text-sm font-semibold">Unit
+              <input aria-label={lumpsum ? "MOU" : "Unit"} type="text" readOnly value="Sq.ft" className={`${control} min-h-[44px] cursor-default bg-slate-50 font-semibold text-slate-700 bp-ui-control`} />
             </label>
-          </div>
-          <div className={`grid grid-cols-2 gap-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
-            {!item.field_id && paintingApplicable ? <label className="block text-sm font-semibold">{lumpsum ? "No. of coats (optional)" : "No. of coats"}
-              <select value={item.coats || 1} onChange={(event) => updateItem(index, "coats", event.target.value)} className={(control) + " bp-ui-control"}>{[1,2,3,4,5,6].map((coat) => <option key={coat} value={coat}>{coat}</option>)}</select>
-            </label> : <label className="block text-sm font-semibold">No. of coats<div className={control + " bg-slate-100 text-slate-700"}>{item.field_id && paintingApplicable ? `${item.coats || 1} coat${Number(item.coats || 1) === 1 ? "" : "s"}` : "—"}</div></label>}
-            <label className="block text-sm font-semibold">{item.field_id || lumpsum ? "Rate (₹)" : "Rate"}
-              <input placeholder="Enter rate in ₹" inputMode="decimal" type="number" min="0" step="0.01" value={item.rate} aria-invalid={item.rate === "" || item.rate === null || item.rate === undefined} onChange={(event) => updateItem(index, "rate", event.target.value)} className={(requiredControl(item.rate === "" || item.rate === null || item.rate === undefined)) + " bp-ui-control"} />{fieldError("Rate")}
+            <label className="col-span-2 block text-sm font-semibold sm:col-span-1">{item.field_id || lumpsum ? "Rate per unit (₹)" : "Rate"}
+              <input placeholder="Enter rate in ₹" inputMode="decimal" type="number" min="0" step="0.01" value={item.rate} aria-invalid={item.rate === "" || item.rate === null || item.rate === undefined} onChange={(event) => updateItem(index, "rate", event.target.value)} className={(requiredControl(item.rate === "" || item.rate === null || item.rate === undefined)) + " min-h-[44px] bp-ui-control"} />{fieldError("Rate")}
             </label>
           </div>
-          <div className={`rounded-2xl bg-[#245b75] p-4 text-center text-white ${lumpsum ? "lsq-item-form__full" : ""}`}><b className="text-2xl text-emerald-300">{money(amount)}</b></div>
+          <details open={!lumpsum} className={`rounded-xl border border-slate-200 bg-slate-50 p-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
+            <summary className="cursor-pointer text-xs font-bold text-slate-700">Optional: Paint, Brand, Coats &amp; Surface</summary>
+            <div className="mt-3 space-y-3">
+              {lumpsum && <label className="block text-sm font-semibold">Where is the work? (Optional)<select aria-label="Lumpsum Surface Category" value={item.specification_details?.surface || ""} onChange={event => updateItem(index,"specification_details",{...item.specification_details,surface:event.target.value || null})} className={(control) + " min-h-[44px] bp-ui-control"}><option value="">Whole house / General</option>{[["WALL","Walls"],["CEILING","Ceilings"],["OTHER:Texture Walls","Texture Walls"],...Object.entries(SURFACE_LABELS),["OTHER","Other"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
+              <SearchableProductType
+                required={paintingApplicable}
+                label={item.field_id ? "Product" : SERVICE_MASTER_LABELS.productType}
+                key={item.service_category || "all-products"}
+                value={item.paint_type}
+                customValue={item.custom_product_type}
+                options={masters.paintTypes.filter((entry) => !item.service_category || String(entry.service_category) === String(item.service_category))}
+                allowCustom
+                onChange={(value, customName) => updateProductType(index, value, customName)}
+                controlClass={control}
+              />
+              {String(item.custom_product_type || "").trim() && <SaveMasterOption label={SERVICE_MASTER_LABELS.productType} checked={item.save_product_type_to_master} onChange={(value) => updateItem(index, "save_product_type_to_master", value)} />}
+              <SearchableProductType label="Brand (optional)" placeholder="Select or enter brand" value={item.paint_brand} customValue={item.custom_brand} options={masters.brands} allowCustom onChange={(value, customName) => updateMasterChoice(index, "paint_brand", "custom_brand", "save_brand_to_master", value, customName)} controlClass={control} />
+              {String(item.custom_brand || "").trim() && <SaveMasterOption label="Brand" checked={item.save_brand_to_master} onChange={(value) => updateItem(index, "save_brand_to_master", value)} />}
+              {!item.field_id && paintingApplicable && <label className="block text-sm font-semibold">No. of coats (optional)
+                <select value={item.coats || 1} onChange={(event) => updateItem(index, "coats", event.target.value)} className={(control) + " min-h-[44px] bp-ui-control"}>{[1,2,3,4,5,6].map((coat) => <option key={coat} value={coat}>{coat}</option>)}</select>
+              </label>}
+              {String(item.description || "").trim() && !descriptionSaved && <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-800"><input type="checkbox" checked={Boolean(item.promote_to_master)} onChange={(event) => updateItem(index, "promote_to_master", event.target.checked)} className="h-4 w-4 accent-[#EA580C]" />Save this description for future quotations</label>}
+            </div>
+          </details>
+          <div className={`flex items-center justify-between rounded-2xl bg-[#0F172A] px-4 py-3 text-white ${lumpsum ? "lsq-item-form__full" : ""}`}><span className="text-xs font-bold uppercase tracking-wide text-slate-300">Item Total</span><b className="text-xl text-orange-400 tabular-nums">{money(amount)}</b></div>
         </div>
     </Frame>
   );

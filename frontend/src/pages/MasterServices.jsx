@@ -47,7 +47,7 @@ const groups = [
   { key: "units", label: "Measurement Units", singular: "MOU", endpoint: "units", section: "units", icon: Ruler },
   { key: "apartments", label: "Apartments", singular: "Apartment", endpoint: "master-data/apartments", section: "apartments", icon: Building2 },
 ];
-const empty = { painting_area:"OTHER", name: "", service_category: "", key_features: "", default_price: "", locality: "", zone: "", pincode: "", is_active: true };
+const empty = { painting_area:"OTHER", name: "", service_category: "", default_unit: "", key_features: "", default_price: "", locality: "", zone: "", pincode: "", is_active: true };
 
 export default function MasterServices() {
   const { user } = useAuth();
@@ -74,6 +74,7 @@ function MasterServicesWorkspace() {
   const [active, setActive] = useState(groups[0]);
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [units, setUnits] = useState([]);
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
@@ -135,12 +136,14 @@ const [orderBusy, setOrderBusy] = useState(false);
     setLoadFailed(false);
     setError("");
     try {
-      const [current, cats] = await Promise.all([
+      const [current, cats, unitRes] = await Promise.all([
         api.get(`/quotations/${active.endpoint}/`),
         api.get("/quotations/service-categories/"),
+        api.get("/quotations/units/"),
       ]);
       setItems(current.data.results || current.data);
       setCategories(cats.data.results || cats.data);
+      setUnits(unitRes.data.results || unitRes.data);
       setError("");
       setLoadFailed(false);
     } catch {
@@ -314,6 +317,7 @@ const [orderBusy, setOrderBusy] = useState(false);
       if (active.key === "products") {
         payload.key_features = form.key_features.trim();
         payload.default_price = form.default_price === "" ? null : form.default_price;
+        payload.default_unit = form.default_unit ? Number(form.default_unit) : null;
       }
       const { data: saved } = editing ? await api.patch(`/quotations/${active.endpoint}/${editing}/`, payload) : await api.post(`/quotations/${active.endpoint}/`, payload);
       if (active.key === "rooms" && saved.painting_area !== payload.painting_area) throw new Error("The server did not save the selected section. Your changes are still in the Edit form. Please retry after the backend is updated.");
@@ -343,7 +347,7 @@ const [orderBusy, setOrderBusy] = useState(false);
     setEditing(item.id);
     setShowAdd(true);
     setShowImport(false);
-    setForm({ painting_area:item.painting_area || "OTHER", name: item.name, service_category: item.service_category || "", key_features: item.key_features || "", default_price: item.default_price ?? "", locality: item.locality || "", zone: item.zone || "", pincode: item.pincode || "", is_active: item.is_active !== false });
+    setForm({ painting_area:item.painting_area || "OTHER", name: item.name, service_category: item.service_category || "", default_unit: item.default_unit || "", key_features: item.key_features || "", default_price: item.default_price ?? "", locality: item.locality || "", zone: item.zone || "", pincode: item.pincode || "", is_active: item.is_active !== false });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -471,7 +475,7 @@ const [orderBusy, setOrderBusy] = useState(false);
           {usesServiceCategory && <Field label={SERVICE_MASTER_LABELS.category}><select className="bp-ui-control" required value={form.service_category} onChange={(event) => setForm({ ...form, service_category: event.target.value })}><option value="">Select Service / Product Category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>}
           {active.key === "apartments" && <><Field label="Locality"><input className="bp-ui-control" value={form.locality} onChange={(event) => setForm({ ...form, locality: event.target.value })} placeholder="Area or neighbourhood" /></Field><Field label="Zone / State"><input className="bp-ui-control" value={form.zone} onChange={(event) => setForm({ ...form, zone: event.target.value })} placeholder="Karnataka" /></Field><Field label="PIN code"><input className="bp-ui-control" value={form.pincode} onChange={(event) => setForm({ ...form, pincode: event.target.value })} placeholder="560001" /></Field></>}
           <div className="flex items-end gap-2"><button disabled={saving} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 font-semibold text-white disabled:opacity-50 md:flex-none bp-ui-action"><Plus className="h-4 w-4" />{saving ? "Saving..." : editing ? "Update" : `Add ${active.singular}`}</button>{editing && <button type="button" onClick={() => { setEditing(null); setShowAdd(false); setForm(empty); }} className="grid h-12 w-12 place-items-center rounded-xl border bp-ui-icon-action" aria-label="Cancel editing"><X className="h-4 w-4" /></button>}</div>
-          {active.key === "products" && <div className="grid gap-4 md:col-span-full md:grid-cols-[220px_1fr]"><Field label="Default price (optional)"><input className="bp-ui-control" type="number" min="0" step="0.01" value={form.default_price} onChange={(event) => setForm({ ...form, default_price: event.target.value })} placeholder="Example: 28.00" /></Field><Field label="Key features (optional)"><textarea className="bp-ui-control" rows="3" value={form.key_features} onChange={(event) => setForm({ ...form, key_features: event.target.value })} placeholder="Example: Stain resistance, smooth finish, 8-year warranty" /></Field></div>}
+          {active.key === "products" && <div className="grid gap-4 md:col-span-full md:grid-cols-[220px_220px_1fr]"><Field label="Default price (optional)"><input className="bp-ui-control" type="number" min="0" step="0.01" value={form.default_price} onChange={(event) => setForm({ ...form, default_price: event.target.value })} placeholder="Example: 28.00" /></Field><Field label="Default MOU (optional)"><select className="bp-ui-control" aria-label="Default MOU" value={form.default_unit} onChange={(event) => setForm({ ...form, default_unit: event.target.value })}><option value="">Select MOU</option>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></Field><Field label="Key features (optional)"><textarea className="bp-ui-control" rows="3" value={form.key_features} onChange={(event) => setForm({ ...form, key_features: event.target.value })} placeholder="Example: Stain resistance, smooth finish, 8-year warranty" /></Field></div>}
           <div className="md:col-span-full"><AvailabilityToggle ariaLabel={`${active.singular} availability`} value={form.is_active !== false} onChange={(next) => setForm({ ...form, is_active: next })} hint="Inactive entries are hidden from quotation dropdowns." /></div>
         </form>}
 
@@ -560,7 +564,7 @@ const [orderBusy, setOrderBusy] = useState(false);
 
                     <td className="px-4 py-3.5"><div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${isOff ? "text-slate-500" : "text-slate-950"}`}>{item.name}</span><StatusBadge status={isOff ? "INACTIVE" : "ACTIVE"} label={isOff ? "Inactive" : "Active"} tone={isOff ? "neutral" : "success"} /></div>{active.key === "rooms" && <span className="mt-1 block text-xs font-bold text-[#176b9b]">{roomCategoryLabel(item.painting_area)}</span>}{active.key === "apartments" && <span className="mt-1 block text-xs text-slate-500">{[item.locality, item.zone, item.pincode].filter(Boolean).join(", ")}</span>}{showsDefaultPrice && item.key_features && <span className="master-product-features mt-1 block text-sm text-slate-600">{item.key_features}</span>}</td>
                    {usesServiceCategory && <td className="px-4 py-3.5">{categoryMap[String(item.service_category)] ? <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">{categoryMap[String(item.service_category)]}</span> : <span className="text-xs text-slate-400">Not assigned</span>}</td>}
-                    {showsDefaultPrice && <td className="master-price-cell px-4 py-3.5 text-right">{item.default_price === null || item.default_price === undefined || item.default_price === "" ? <span className="text-sm text-slate-500">Not set</span> : <span className="text-sm font-bold tabular-nums text-slate-900">{formatDefaultPrice(item.default_price)}</span>}</td>}
+                    {showsDefaultPrice && <td className="master-price-cell px-4 py-3.5 text-right">{item.default_price === null || item.default_price === undefined || item.default_price === "" ? <span className="text-sm text-slate-500">Not set</span> : <span className="text-sm font-bold tabular-nums text-slate-900">{formatDefaultPrice(item.default_price)}{item.default_unit_name ? <small className="block text-xs font-normal text-slate-500">per {item.default_unit_name}</small> : null}</span>}</td>}
                   <td className="px-4 py-3.5 text-center"><ScopeDot scope={itemScope(item)} /></td>
                    <td className="px-4 py-3.5"><AvailabilityToggle ariaLabel={`${item.name} availability`} value={!isOff} disabled={active.key === "apartments"} locked={active.key === "apartments"} busy={busyId === item.id} onChange={(next) => setAvailability(item, next)} /></td>
                    <td className="px-4 py-3.5"><div className="master-item-actions">{owned && !isOff && <><button type="button" onClick={() => edit(item)} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-white bp-ui-icon-action" aria-label={`Edit ${item.name}`}><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => remove(item)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50 bp-ui-icon-action" aria-label={`Remove ${item.name} from future selections`}><Trash2 className="h-4 w-4" /></button></>}</div></td>

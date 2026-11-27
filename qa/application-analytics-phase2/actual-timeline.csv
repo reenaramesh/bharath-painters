@@ -1,0 +1,14 @@
+id,kind,module,screen,role,duration_ms,milestone,occurred_at,sequence,visit_id,action,workflow_id,previous_screen,reason,error_code,session_id
+c3efa8e5-1569-4cde-b7f9-a8bf12a736f9,session_started,dashboard,/dashboard,CONTRACTOR,0,0,2026-10-27 09:15:57.081000+00:00,1,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,login,,c4303deb-3b39-418c-918b-41677c6b6ad1
+aa9ac4a6-b678-431e-9a96-9402caaffdc6,login,dashboard,/dashboard,CONTRACTOR,0,0,2026-10-27 09:15:57.086000+00:00,2,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+9754dd7d-8eba-400a-921c-01a0a3e0348a,module_opened,dashboard,/dashboard,CONTRACTOR,0,0,2026-10-27 09:15:57.086000+00:00,3,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+8275b19a-50d8-453a-917b-10284f8f965d,screen_viewed,dashboard,/dashboard,CONTRACTOR,0,0,2026-10-27 09:15:57.086000+00:00,4,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+d4b91973-0793-4ab1-b99b-d3b19bfbc10c,engagement,dashboard,/dashboard,CONTRACTOR,2058,0,2026-10-27 09:15:59.138000+00:00,5,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+08f27d0e-a323-46f8-94a4-b76f8fbb0b02,screen_left,dashboard,/dashboard,CONTRACTOR,0,0,2026-10-27 09:15:59.138000+00:00,6,90c7d9a6-c04f-4362-835e-a2fd1a665959,,,,page_exit,,c4303deb-3b39-418c-918b-41677c6b6ad1
+2f947426-ba0f-40e9-a329-1cc06a47c782,module_opened,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:15:59.847000+00:00,7,57842620-bafe-461f-bd01-e6e72a48791e,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+385c60bb-9544-451b-93a0-e5886141d881,screen_viewed,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:15:59.848000+00:00,8,57842620-bafe-461f-bd01-e6e72a48791e,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+894c71be-9012-461d-a8d9-ed03abb4a7ef,workflow_started,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:15:59.848000+00:00,9,57842620-bafe-461f-bd01-e6e72a48791e,draft_saved,966121c9-c631-43df-a573-b83f82f33d4a,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+d0ef57b5-9003-4307-b83a-e5ad1c561e0b,engagement,quotations,/quotations/new,CONTRACTOR,2412,0,2026-10-27 09:16:02.259000+00:00,10,57842620-bafe-461f-bd01-e6e72a48791e,,,,,,c4303deb-3b39-418c-918b-41677c6b6ad1
+67186a13-5751-4164-9e38-34729d726947,workflow_abandoned,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:16:02.259000+00:00,11,57842620-bafe-461f-bd01-e6e72a48791e,draft_saved,966121c9-c631-43df-a573-b83f82f33d4a,,logout,,c4303deb-3b39-418c-918b-41677c6b6ad1
+9da80443-e700-4f56-9877-0fddc3eaae14,screen_left,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:16:02.259000+00:00,12,57842620-bafe-461f-bd01-e6e72a48791e,,,,logout,,c4303deb-3b39-418c-918b-41677c6b6ad1
+2e0b6a1b-019c-45cc-95b5-51f6d30e92e9,session_ended,quotations,/quotations/new,CONTRACTOR,0,0,2026-10-27 09:16:02.259000+00:00,13,57842620-bafe-461f-bd01-e6e72a48791e,,,,logout,,c4303deb-3b39-418c-918b-41677c6b6ad1

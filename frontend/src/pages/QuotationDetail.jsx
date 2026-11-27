@@ -1,4 +1,4 @@
-﻿import QuotationDocumentItems, { QuotationDocumentItemDetails } from "../components/QuotationDocumentItems.jsx";
+import QuotationDocumentItems, { QuotationDocumentItemDetails } from "../components/QuotationDocumentItems.jsx";
 import { quotationItemHeaders } from "../utils/quotationItemPresentation.js";
 import { QuotationLineItemPopup } from "../components/QuotationLineItemPopup.jsx";
 import QuotationLineDiscountSummary from "../components/QuotationLineDiscountSummary.jsx";
@@ -29,6 +29,9 @@ import "./quotation-measurement.css";
 import { consumeQuotationSubmission, quotationSubmissionError } from "../utils/quotationSubmission.js";
 import useAuth from '../context/useAuth';
 import QuotationScheduleCard from '../components/QuotationScheduleCard';
+import QuotationGroupingToggle from '../components/QuotationGroupingToggle.jsx';
+import QuotationCostSplitCard from '../components/QuotationCostSplitCard.jsx';
+import QuotationTradeDispatchCard from '../components/QuotationTradeDispatchCard.jsx';
 
 const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
@@ -67,6 +70,7 @@ export default function QuotationDetail() {
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [groupBy, setGroupBy] = useState("trade");
   const [pdfSectionSelection, setPdfSectionSelection] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [creatingRevision, setCreatingRevision] = useState(false);
@@ -139,6 +143,7 @@ export default function QuotationDetail() {
       .get(`/quotations/${id}/`)
       .then(async ({ data }) => {
         setPdfSectionSelection({});
+        setGroupBy(data?.group_by_mode === "AREA" ? "area" : "trade");
         setQuotation(data);
         const [c, p] = await Promise.allSettled([
           api.get(`/quotations/customers/${data.customer}/`),
@@ -150,7 +155,7 @@ export default function QuotationDetail() {
       .catch(() => setError("Quotation could not be loaded."));
   }, [id]);
   if (!quotation)
-    return error ? <ErrorState message={error} /> : <LoadingState label="Loading quotation..." />;
+    return error ? <ErrorState message={error} onRetry={() => window.location.reload()} /> : <LoadingState label="Loading quotation..." />;
   const contractor = quotation.contractor_details;
   const revisedDraft =
     quotation.status === "DRAFT" && Boolean(quotation.customer_response_note);
@@ -204,6 +209,7 @@ export default function QuotationDetail() {
   }
   async function editSubmittedQuotation() {
     if (creatingRevision) return;
+    if (!await confirmAction({ question: "Open an editable revision copy of this quotation?", detail: quotation.quotation_number })) return;
     setCreatingRevision(true);
     setError("");
     try {
@@ -229,7 +235,7 @@ export default function QuotationDetail() {
     try {
       const response = await api.get(`/quotations/${id}/pdf/`, {
         responseType: "blob",
-        params: { sections: selectedPdfSections.join(",") },
+        params: { sections: selectedPdfSections.join(","), group_by: groupBy },
       });
       previewPdf(response.data, `${quotation.quotation_number}.pdf`);
     } catch {
@@ -239,7 +245,7 @@ export default function QuotationDetail() {
     }
   }
   async function submitToCustomer() {
-    if (submitLock.current || !window.confirm("Send this saved Draft to the customer? Issued versions are read-only.")) return;
+    if (submitLock.current || !await confirmAction({ question: "Send this saved Draft to the customer? Issued versions are read-only.", detail: quotation?.quotation_number })) return;
     submitLock.current = true;
     setSubmitting(true);
     setError("");
@@ -325,7 +331,7 @@ export default function QuotationDetail() {
                 "Sending..."
               ) : (
                 <>
-                  <span className="sm:hidden">{pendingCustomerConnection ? "Pending" : "Send"}</span>
+                  <span className="sm:hidden">{pendingCustomerConnection ? "Wait approval" : "Send"}</span>
                   <span className="hidden sm:inline">
                     {pendingCustomerConnection
                       ? "Waiting for Connection Approval"
@@ -369,12 +375,12 @@ export default function QuotationDetail() {
               Edit quotation
             </Link>
           )}
-          {["SENT", "VIEWED", "REVISION_REQUESTED", "REJECTED", "EXPIRED"].includes(quotation.status) && (
+          {!quotation.can_create_version && ["SENT", "VIEWED", "REVISION_REQUESTED", "REJECTED", "EXPIRED"].includes(quotation.status) && (
             <button
               type="button"
               onClick={editSubmittedQuotation}
               disabled={creatingRevision}
-              className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-xs font-semibold text-indigo-800 disabled:opacity-60 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm bp-ui-action"
+              className="flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-2 text-xs font-semibold text-orange-900 disabled:opacity-60 sm:gap-2 sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm bp-ui-action"
             >
               <Edit3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               {creatingRevision ? "Opening revision..." : "Edit quotation"}
@@ -406,6 +412,7 @@ export default function QuotationDetail() {
         </div>
       )}
       {user?.role === 'CONTRACTOR' && <QuotationScheduleCard key={`${user.id}:${quotation.id}`} quotation={quotation} onStatusChange={status=>setQuotation(current=>({...current,status}))} />}
+      {user?.role === 'CONTRACTOR' && <QuotationTradeDispatchCard quotation={quotation} />}
       {quotation.customer_response_note &&
         ["REVISION_REQUESTED", "DRAFT"].includes(quotation.status) && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
@@ -433,7 +440,7 @@ export default function QuotationDetail() {
             <h2 className="bp-ui-section-heading">{quotation.quotation_number}</h2>
             {quotation.valid_until && <p className="text-xs text-slate-500">Valid until {quotation.valid_until}</p>}
           </div>
-          <StatusBadge status={quotation.status} tone={quotationTone(quotation.status)} />
+          <StatusBadge status={quotation.status} label={quotation.status_display || quotation.status.replaceAll("_", " ")} tone={quotationTone(quotation.status)} />
         </div>
         <div className="quotation-company-header quotation-party-header border-b p-6">
         <div className="quotation-entity-cards quotation-party-details">
@@ -499,11 +506,14 @@ export default function QuotationDetail() {
       <section className="quotation-items rounded-2xl border bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b p-6">
           <div><h2 className="font-bold bp-ui-section-heading">Quotation items</h2></div>
-          <button type="button" className="hidden text-xs font-semibold text-indigo-700 hover:underline md:inline bp-ui-action" onClick={() => {
-            setColumnWidths(quotationColumnDefaults);
-          }}>Reset column widths</button>
+          <div className="flex flex-wrap items-center gap-3">
+            <QuotationGroupingToggle mode={groupBy} onChange={setGroupBy} compact />
+            <button type="button" className="hidden text-xs font-semibold text-indigo-700 hover:underline md:inline bp-ui-action" onClick={() => {
+              setColumnWidths(quotationColumnDefaults);
+            }}>Reset column widths</button>
+          </div>
         </div>
-        <QuotationDocumentItems items={quotation.items} rooms={quotation.rooms} form={quotation} tableRef={quotationTableRef} columnWidths={columnWidths} onView={(item,index)=>setMobileItem({item,index,room:quotation.rooms.find(entry=>Number(entry.id)===Number(item.room))})} renderResizer={index=>index < quotationColumnDefaults.length-1 && <span role="separator" tabIndex={0} aria-label={`Resize ${quotationColumnLabels[index]} column`} aria-orientation="vertical" className="quotation-column-resizer" onPointerDown={event=>startColumnResize(event,index)} onKeyDown={event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();resizeColumns(index,event.key==='ArrowRight'?1:-1);}}} />} />
+        <QuotationDocumentItems groupBy={groupBy} items={quotation.items} rooms={quotation.rooms} form={quotation} tableRef={quotationTableRef} columnWidths={columnWidths} onView={(item,index)=>setMobileItem({item,index,room:quotation.rooms.find(entry=>Number(entry.id)===Number(item.room))})} renderResizer={index=>index < quotationColumnDefaults.length-1 && <span role="separator" tabIndex={0} aria-label={`Resize ${quotationColumnLabels[index]} column`} aria-orientation="vertical" className="quotation-column-resizer" onPointerDown={event=>startColumnResize(event,index)} onKeyDown={event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();resizeColumns(index,event.key==='ArrowRight'?1:-1);}}} />} />
         {mobileItem && (
           <QuotationItemMobileDialog
             item={mobileItem.item}
@@ -522,6 +532,9 @@ export default function QuotationDetail() {
             />
           )}
           <Total label="Discount" value={quotation.discount} />
+          {Number(quotation.inspection_fee_credit) > 0 && (
+            <Total label="Inspection fee credit" value={`-${Number(quotation.inspection_fee_credit).toFixed(2)}`} />
+          )}
           <Total
             label={`GST (${quotation.gst_percentage}%)`}
             value={quotation.gst_amount}
@@ -530,6 +543,20 @@ export default function QuotationDetail() {
             <span>Grand total</span>
             <span>{money(quotation.grand_total)}</span>
           </div>
+          <QuotationCostSplitCard
+            items={quotation.items}
+            quotation={quotation}
+            splitOverride={quotation.cost_split ? {
+              ownerTotal: quotation.cost_split.owner_total,
+              tenantTotal: quotation.cost_split.tenant_total,
+              coreTotal: quotation.cost_split.core_total,
+              optionalSelectedTotal: quotation.cost_split.optional_selected_total,
+              optionalAvailableTotal: quotation.cost_split.optional_available_total,
+              inspectionCreditApplied: quotation.cost_split.inspection_credit_applied,
+              hasCostSplit: quotation.cost_split.has_cost_split,
+              hasOptionalItems: quotation.cost_split.has_optional_items,
+            } : null}
+          />
         </div>
       </section>
       <section className="quotation-pdf-options rounded-2xl border bg-white p-5 sm:p-6" aria-labelledby="quotation-pdf-options-title">
@@ -635,7 +662,7 @@ export default function QuotationDetail() {
 
 function InvoiceSetupDialog({ quotation, hsnCodes, setHsnCodes, converting, onClose, onCreate }) {
   const update = (index, value) => setHsnCodes((current) => current.map((code, position) => position === index ? value : code));
-  return <QuotationLineItemPopup titleText="Confirm HSN/SAC codes" description="Final invoice" onClose={onClose} footer={<div className="grid w-full grid-cols-2 gap-3"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="button" onClick={onCreate} disabled={converting}>{converting ? "Creating..." : "Create & Preview"}</Button></div>}>
+  return <QuotationLineItemPopup titleText="Add Tax / Service Codes (Optional)" description="Final invoice — leave blank if not required for non-GST bills" onClose={onClose} footer={<div className="grid w-full grid-cols-2 gap-3"><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="button" onClick={onCreate} disabled={converting}>{converting ? "Creating..." : "Create & Preview"}</Button></div>}>
       <div className="space-y-3">
         {quotation.items.map((item, index) => {
           const room = quotation.rooms.find((entry) => Number(entry.id) === Number(item.room));

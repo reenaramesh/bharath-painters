@@ -25,11 +25,13 @@ export const SectionCard=({title,description,children})=>React.createElement('se
 export const ErrorState=({message})=>React.createElement('p',{role:'alert'},message);
 export const EmptyState=({title})=>React.createElement('p',null,title);
 export const StatusBadge=({status})=>React.createElement('span',null,status);
-export const MobilePageBack=()=>null;export const ScheduleWorkspaceNav=()=>null;export const ScheduleWorkItems=()=>null;export const ScheduleQuotationReference=()=>null;export const ReopenWorkAction=()=>null;export const previewPdf=()=>{};`;
+export const MobilePageBack=()=>null;export const ScheduleWorkspaceNav=()=>null;export const ScheduleWorkItems=()=>null;export const ScheduleQuotationReference=()=>null;export const ReopenWorkAction=()=>null;export const previewPdf=()=>{};export const confirmAction=async()=>true;export const ProjectJourneyStepper=()=>null;export const resolveProjectJourneyStage=()=>"connected";`;
 const stubUrl = `data:text/javascript;base64,${Buffer.from(stub).toString("base64")}`;
 async function page(name) {
   const url = new URL(`../pages/${name}.jsx`, import.meta.url);
   let source = (await fs.readFile(url, "utf8")).replace(/^import ["'][^"']+\.css["'];$/gm, "");
+  source = source.replace(/import\s+ProjectJourneyStepper,\s*\{\s*resolveProjectJourneyStage\s*\}\s+from\s+["'][^"']+["'];/, `import { ProjectJourneyStepper, resolveProjectJourneyStage } from ${JSON.stringify(stubUrl)};`);
+  source = source.replace(/import\s+\{\s*confirmAction\s*\}\s+from\s+["'][^"']+["'];/, `import { confirmAction } from ${JSON.stringify(stubUrl)};`);
   for (const name of ["api", "useMobileView", "useAuth", "ContractorDialog", "MobilePageBack", "ScheduleWorkspaceNav", "ScheduleWorkItems", "ScheduleQuotationReference", "ScheduleQuotationItems", "ReopenWorkAction"]) {
     source = source.replace(new RegExp('import '+name+' from ["\'][^"\']+["\'];'), `import {${name}} from ${JSON.stringify(stubUrl)};`);
   }

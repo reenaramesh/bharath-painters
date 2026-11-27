@@ -51,16 +51,24 @@ def with_contractor_contact(queryset, contractor, customer_path=""):
 
 def connect_saved_contact(customer, contractor, request):
     from .models import (
-        ChatConversation, ContractorCustomerConnection, CustomerConnectionAudit, CustomerShareLink,
+        ChatConversation, ContractorCustomerConnection, CustomerConnectionAudit, CustomerShareLink, PortalNotification,
     )
     now = timezone.now()
+    activated_portal = bool(customer.portal_user_id and customer.portal_user.has_usable_password())
+    default_status = ContractorCustomerConnection.Status.PENDING if activated_portal else ContractorCustomerConnection.Status.CONNECTED
+    default_origin = ContractorCustomerConnection.Origin.CONTACT_SAVE
     relation, created = ContractorCustomerConnection.objects.select_for_update().get_or_create(
         customer=customer, contractor=contractor,
-        defaults={"requested_by": contractor, "status": "CONNECTED", "connected_at": now,
-                  "origin": "CONTACT_SAVE"},
+        defaults={
+            "requested_by": contractor,
+            "status": default_status,
+            "connected_at": None if activated_portal else now,
+            "origin": default_origin,
+        },
     )
     eligible = (
-        relation.status in ("PENDING", "RECONNECT_PENDING")
+        not activated_portal
+        and relation.status in ("PENDING", "RECONNECT_PENDING")
         and not any((relation.blocked_at, relation.disconnected_at, relation.rejected_at))
     )
     if eligible:
@@ -68,7 +76,25 @@ def connect_saved_contact(customer, contractor, request):
         relation.origin = ContractorCustomerConnection.Origin.CONTACT_SAVE
         relation.connected_at = now
         relation.save(update_fields=("status", "origin", "connected_at", "updated_at"))
-    if created or eligible:
+    if created and activated_portal:
+        CustomerConnectionAudit.objects.create(
+            connection=relation, customer=customer, contractor=contractor,
+            performed_by=contractor, performed_by_role=contractor.role,
+            action=CustomerConnectionAudit.Actions.REQUESTED,
+            ip_address=request.META.get("REMOTE_ADDR") or None,
+            user_agent=str(request.META.get("HTTP_USER_AGENT") or "")[:255],
+        )
+        profile = getattr(contractor, "contractor_profile", None)
+        contractor_name = (profile.company_name if profile and profile.company_name else "") or contractor.get_full_name() or contractor.mobile
+        PortalNotification.objects.create(
+            recipient=customer.portal_user,
+            actor=contractor,
+            event_type="CONNECTION_REQUEST",
+            title="New contractor connection request",
+            message=f"{contractor_name} wants to connect with you.",
+            link="/customer/connections?tab=pending",
+        )
+    elif created or eligible:
         CustomerConnectionAudit.objects.create(
             connection=relation, customer=customer, contractor=contractor,
             performed_by=contractor, performed_by_role=contractor.role,

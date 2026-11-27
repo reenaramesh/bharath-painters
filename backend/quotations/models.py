@@ -198,6 +198,7 @@ class WorkDescription(MasterDataBase):
 class PaintType(MasterDataBase):
 
     service_category = models.ForeignKey(ServiceCategory, on_delete=models.CASCADE, related_name="product_types", null=True, blank=True)
+    default_unit = models.ForeignKey("Unit", on_delete=models.SET_NULL, null=True, blank=True, related_name="default_for_products")
     key_features = models.TextField(blank=True)
     default_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
 
@@ -837,7 +838,7 @@ class SiteVisit(models.Model):
         NO_SHOW = "NO_SHOW", "No Show"
 
     contractor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="site_visits")
-    opportunity = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="site_visits")
+    opportunity = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="site_visits", null=True, blank=True)
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="site_visits")
     property = models.ForeignKey("Property", on_delete=models.SET_NULL, related_name="site_visits", null=True, blank=True)
     reference_no = models.CharField(max_length=40, unique=True, blank=True)
@@ -1478,6 +1479,8 @@ class PropertyMeasurement(models.Model):
     version = models.PositiveIntegerField(default=1)
     edit_revision = models.PositiveBigIntegerField(default=0)
     submitted_at = models.DateTimeField(null=True, blank=True)
+    has_unpublished_changes = models.BooleanField(default=False)
+    last_submitted_snapshot = models.JSONField(null=True, blank=True)
     reference_no = models.CharField(max_length=40, unique=True, blank=True)
     measured_on = models.DateField(default=timezone.localdate)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
@@ -1717,6 +1720,30 @@ class Quotation(models.Model):
     work_duration = models.CharField(max_length=150, blank=True)
 
     work_procedures = models.TextField(blank=True)
+
+    class GroupByMode(models.TextChoices):
+        TRADE = "TRADE", "By Trade Heading"
+        AREA = "AREA", "By Room / Area"
+
+    group_by_mode = models.CharField(
+        max_length=10,
+        choices=GroupByMode.choices,
+        default=GroupByMode.TRADE,
+    )
+
+    inspection_fee_credit = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+
+    linked_site_visit = models.ForeignKey(
+        "SiteVisit",
+        on_delete=models.SET_NULL,
+        related_name="quotations",
+        null=True,
+        blank=True,
+    )
 
     # Immutable display data captured when the quotation is created.  Foreign
     # keys remain in place for relationships, while these snapshots prevent a
@@ -2051,6 +2078,11 @@ class QuotationItem(models.Model):
         LUMPSUM = "LUMPSUM", "Lumpsum"
         MANUAL = "MANUAL", "Manual Quantity"
 
+    class PaidBy(models.TextChoices):
+        OWNER = "OWNER", "Owner"
+        TENANT = "TENANT", "Tenant"
+        SHARED = "SHARED", "Shared 50/50"
+
     quotation = models.ForeignKey(
         Quotation,
         on_delete=models.CASCADE,
@@ -2156,6 +2188,15 @@ class QuotationItem(models.Model):
         max_digits=12,
         decimal_places=2,
         default=0
+    )
+
+    area_tag = models.CharField(max_length=80, blank=True)
+    is_optional = models.BooleanField(default=False)
+    customer_selected = models.BooleanField(default=True)
+    paid_by = models.CharField(
+        max_length=16,
+        choices=PaidBy.choices,
+        default=PaidBy.OWNER,
     )
 
     service_category_name_snapshot = models.CharField(max_length=150, blank=True)

@@ -49,11 +49,12 @@
   background: linear-gradient(175deg, #15274a, #101c35 75%);
   border-right-color: #253856;
 }
-.bp-ui.minimia-shell.bp-premium-app .ws-nav-brand { padding-block: var(--pilot-space-6); }
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-brand { padding-block: 14px; }
 .bp-ui.minimia-shell.bp-premium-app .ws-nav-logo {
-  border: 1px solid #ffffff35;
-  background: linear-gradient(140deg, #4c8bff, #2563eb);
-  box-shadow: 0 6px 18px #00000022;
+  border: 1px solid #ffffff24;
+  background: var(--bp-brand, #EA580C);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
   border-radius: var(--pilot-control-radius);
 }
 .bp-ui.minimia-shell.bp-premium-app .ws-nav-brand strong { letter-spacing: -.025em; }
@@ -67,11 +68,11 @@
 }
 .bp-ui.minimia-shell.bp-premium-app .ws-nav-link:hover { background: #ffffff10; color: #fff; }
 .bp-ui.minimia-shell.bp-premium-app .ws-nav-link.is-active {
-  color: #fff;
-  background: linear-gradient(100deg, #2563eb, #3876f4);
-  box-shadow: 0 4px 14px #00000018, inset 0 1px #ffffff24;
+  color: #ffffff;
+  background: var(--bp-brand, #EA580C);
+  box-shadow: 0 2px 10px rgb(234 88 12 / 0.25);
 }
-.bp-ui.minimia-shell.bp-premium-app .ws-nav-link:active { background: #1d4ed8; }
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link:active { background: var(--bp-brand-dark, #C2410C); }
 .bp-ui.minimia-shell.bp-premium-app .bp-topbar {
   border-bottom: 1px solid var(--pilot-line);
   background: rgb(255 255 255 / .94);

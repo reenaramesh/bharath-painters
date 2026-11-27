@@ -23,7 +23,7 @@ import MobilePageBack from "../components/MobilePageBack";
 import WorkNetworkTabs from "../components/WorkNetworkTabs";
 import HiringWorkspaceNav from "../components/HiringWorkspaceNav";
 import AssignHiringOutcomeDialog from "../components/AssignHiringOutcomeDialog";
-import { EmptyState, ErrorState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
+import { EmptyState, ErrorState, LoadingState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
 import "./jobs-schedules.css";
 import {
   APPLICATOR_AVAILABILITY_PATH,
@@ -59,6 +59,8 @@ export default function Jobs() {
   const { pathname } = useLocation();
   const contractor = user?.role === "CONTRACTOR";
   const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [promptDialog, setPromptDialog] = useState(null);
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
   const [searchGeo, setSearchGeo] = useState({ latitude: null, longitude: null, radius_km: 10 });
@@ -124,6 +126,8 @@ export default function Jobs() {
       setError("");
     } catch (err) {
       setError(readError(err, "Jobs could not be loaded."));
+    } finally {
+      setLoading(false);
     }
   }, [search, location, dateFrom, dateTo, searchGeo]);
 
@@ -185,22 +189,19 @@ export default function Jobs() {
     }
   }
 
-  async function apply(job) {
-    const message = prompt(
-      "Add a short message for the contractor:",
-      "I am available for this work.",
-    );
-    if (message === null) return;
-    setSaving(true);
-    try {
-      await api.post(`/jobs/${job.id}/apply/`, { message });
-      setDetailJob((current) => current?.id === job.id ? { ...current, has_applied: true } : current);
-      await load();
-    } catch (err) {
-      setError(readError(err, "Application could not be submitted."));
-    } finally {
-      setSaving(false);
-    }
+  function apply(job) {
+    setPromptDialog({
+      title: "Apply for Work",
+      label: "Message for contractor",
+      value: "I am available for this work.",
+      submitLabel: "Send Application",
+      onConfirm: async (message) => {
+        await api.post(`/jobs/${job.id}/apply/`, { message });
+        setDetailJob((current) => current?.id === job.id ? { ...current, has_applied: true } : current);
+        await load();
+      },
+      fallbackError: "Application could not be submitted.",
+    });
   }
 
   async function viewApplications(job) {
@@ -239,19 +240,20 @@ export default function Jobs() {
     await load();
   }
 
-  async function cancelAssignment(jobId, application, action = "CANCEL") {
+  function cancelAssignment(jobId, application, action = "CANCEL") {
     const defaultReason = action === "APPROVE" ? application.cancellation_reason : "Customer cancelled the service";
-    const reason = prompt("Reason for cancellation:", defaultReason || "");
-    if (reason === null || !reason.trim()) return;
-    setSaving(true);
-    try {
-      await api.post(`/jobs/applications/${application.application_id}/cancellation/`, { action, reason });
-      await refreshApplications(jobId);
-    } catch (err) {
-      setError(readError(err, "Assignment could not be cancelled."));
-    } finally {
-      setSaving(false);
-    }
+    setPromptDialog({
+      title: "Cancel Assignment",
+      label: "Reason for cancellation *",
+      required: true,
+      value: defaultReason || "",
+      submitLabel: "Confirm Cancellation",
+      onConfirm: async (reason) => {
+        await api.post(`/jobs/applications/${application.application_id}/cancellation/`, { action, reason });
+        await refreshApplications(jobId);
+      },
+      fallbackError: "Assignment could not be cancelled.",
+    });
   }
 
   async function keepAssignment(jobId, applicationId) {
@@ -266,19 +268,24 @@ export default function Jobs() {
     }
   }
 
-  async function rateApplication(jobId, applicationId) {
-    const rating = prompt("Optional rating for the Paint Applicator (1 to 5):", "5");
-    if (rating === null || rating === "") return;
-    const review = prompt("Optional feedback:", "") ?? "";
-    setSaving(true);
-    try {
-      await api.post(`/jobs/applications/${applicationId}/rating/`, { rating, review });
-      await refreshApplications(jobId);
-    } catch (err) {
-      setError(readError(err, "Rating could not be saved."));
-    } finally {
-      setSaving(false);
-    }
+  function rateApplication(jobId, applicationId) {
+    setPromptDialog({
+      title: "Rate Painter",
+      label: "Rating (1 to 5) *",
+      type: "number",
+      min: 1,
+      max: 5,
+      required: true,
+      value: "5",
+      extraLabel: "Feedback (optional)",
+      extraValue: "",
+      submitLabel: "Save Rating",
+      onConfirm: async (rating, review) => {
+        await api.post(`/jobs/applications/${applicationId}/rating/`, { rating, review });
+        await refreshApplications(jobId);
+      },
+      fallbackError: "Rating could not be saved.",
+    });
   }
 
   async function respondToTransfer(jobId, transferId, action) {
@@ -293,21 +300,21 @@ export default function Jobs() {
     }
   }
 
-  async function requestReassign(jobId, applicationId, targetJobId) {
-    const reason = prompt("Reason for transferring this Paint Applicator:", "Available for the other requirement");
-    if (reason === null) return;
-    setSaving(true);
-    try {
-      await api.post(`/jobs/applications/${applicationId}/reassign/`, {
-        target_job_id: Number(targetJobId),
-        reason,
-      });
-      await refreshApplications(jobId);
-    } catch (err) {
-      setError(readError(err, "Transfer request could not be sent."));
-    } finally {
-      setSaving(false);
-    }
+  function requestReassign(jobId, applicationId, targetJobId) {
+    setPromptDialog({
+      title: "Transfer Painter",
+      label: "Reason for transfer",
+      value: "Available for the other requirement",
+      submitLabel: "Send Transfer Request",
+      onConfirm: async (reason) => {
+        await api.post(`/jobs/applications/${applicationId}/reassign/`, {
+          target_job_id: Number(targetJobId),
+          reason,
+        });
+        await refreshApplications(jobId);
+      },
+      fallbackError: "Transfer request could not be sent.",
+    });
   }
 
   async function openConversation(params) {
@@ -395,7 +402,7 @@ export default function Jobs() {
             />
           </label>
           <div className="flex gap-2 md:col-span-2 xl:col-span-5">
-            <button type="button" onClick={useNearbyJobs} disabled={locating} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 bp-ui-action">
+            <button type="button" onClick={useNearbyJobs} disabled={locating} className="inline-flex items-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#C2410C] disabled:opacity-50 bp-ui-action">
               <Crosshair className="h-4 w-4" />{locating ? "Finding..." : "Jobs near my mobile location"}
             </button>
             <select value={searchGeo.radius_km} onChange={(event) => setSearchGeo((old) => ({ ...old, radius_km: Number(event.target.value) }))} className="rounded-xl border bg-white px-3 text-sm font-semibold bp-ui-control">
@@ -404,10 +411,12 @@ export default function Jobs() {
             {searchGeo.latitude != null && <button type="button" onClick={() => setSearchGeo((old) => ({ ...old, latitude: null, longitude: null }))} className="rounded-xl border px-3 text-sm font-semibold bp-ui-action">Show all locations</button>}
           </div>
         </div>
-        {jobs.length ? (
+        {loading ? (
+          <LoadingState label="Loading jobs..." />
+        ) : jobs.length ? (
           <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4">
             {jobs.map((job) => (
-              <article key={job.id} className="flex min-h-[320px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
+              <article key={job.id} className="flex min-h-[320px] flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-lg">
                 <div className="flex h-full flex-col gap-4">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-950 text-white">
                     <BriefcaseBusiness className="h-5 w-5" />
@@ -416,7 +425,7 @@ export default function Jobs() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-bold bp-ui-section-heading">{job.title}</h2>
                       <StatusBadge status={job.status} label={labelStatus(job.status)} tone={jobStatusTone(job.status)} />
-                      <Badge>{job.job_type}</Badge>
+                      <Badge>{labelStatus(job.job_type)}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-slate-500">
                       {contractor
@@ -435,7 +444,7 @@ export default function Jobs() {
                         {job.location}, {job.city}
                         {job.pincode ? ` · ${job.pincode}` : ""}
                       </span>
-                      {job.distance_km != null && <b className="text-blue-700">{job.distance_km} km away</b>}
+                      {job.distance_km != null && <b className="text-[#EA580C]">{job.distance_km} km away</b>}
                       <span className="flex items-center gap-1">
                         <CalendarDays className="h-3.5 w-3.5" />
                          {formatJobDate(job.start_date)} · {job.estimated_days} days
@@ -532,6 +541,78 @@ export default function Jobs() {
         />
       )}
       {assignmentSourceId && <AssignHiringOutcomeDialog sourceType="application" sourceId={assignmentSourceId} onClose={() => setAssignmentSourceId(null)} />}
+      {promptDialog && (
+        <Dialog
+          title={promptDialog.title}
+          icon={BriefcaseBusiness}
+          size="md"
+          closeLabel={`Close ${promptDialog.title}`}
+          onClose={() => { if (!saving) setPromptDialog(null); }}
+        >
+          <form
+            className="space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (promptDialog.required && !String(promptDialog.value || "").trim()) {
+                setPromptDialog((current) => ({ ...current, formError: "Please fill in this field." }));
+                return;
+              }
+              setSaving(true);
+              try {
+                await promptDialog.onConfirm(promptDialog.value, promptDialog.extraValue);
+                setPromptDialog(null);
+              } catch (err) {
+                setError(readError(err, promptDialog.fallbackError || "Action could not be completed."));
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {promptDialog.formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{promptDialog.formError}</p>}
+            <label className="block text-sm font-semibold text-slate-800">
+              {promptDialog.label}
+              {promptDialog.type === "number" ? (
+                <input
+                  autoFocus
+                  type="number"
+                  min={promptDialog.min}
+                  max={promptDialog.max}
+                  required={Boolean(promptDialog.required)}
+                  value={promptDialog.value}
+                  onChange={(event) => setPromptDialog((current) => ({ ...current, value: event.target.value, formError: "" }))}
+                  className="mt-2 min-h-[44px] w-full rounded-xl border px-3 py-2.5 font-normal bp-ui-control"
+                />
+              ) : (
+                <textarea
+                  autoFocus
+                  rows={3}
+                  required={Boolean(promptDialog.required)}
+                  value={promptDialog.value}
+                  onChange={(event) => setPromptDialog((current) => ({ ...current, value: event.target.value, formError: "" }))}
+                  className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal bp-ui-control"
+                />
+              )}
+            </label>
+            {promptDialog.extraLabel && (
+              <label className="block text-sm font-semibold text-slate-800">
+                {promptDialog.extraLabel}
+                <textarea
+                  rows={2}
+                  value={promptDialog.extraValue}
+                  onChange={(event) => setPromptDialog((current) => ({ ...current, extraValue: event.target.value }))}
+                  className="mt-2 w-full rounded-xl border px-3 py-2.5 font-normal bp-ui-control"
+                />
+              </label>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" disabled={saving} onClick={() => setPromptDialog(null)} className="min-h-[44px] rounded-xl border px-4 py-2 text-sm font-semibold bp-ui-action">Cancel</button>
+              <button type="submit" disabled={saving} className="min-h-[44px] rounded-xl bg-[#EA580C] px-5 py-2 text-sm font-bold text-white hover:bg-[#C2410C] disabled:opacity-50 bp-ui-action">
+                {saving ? "Saving..." : promptDialog.submitLabel}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   );
 }

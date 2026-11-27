@@ -47,3 +47,9 @@ test('missing rollout schema blocks edits regardless of record stage', () => {
 test('older response without explicit status preserves submitted display fallback', () => {
   assert.equal(measurementEditState({}, { submitted_at: '2026-10-17T12:00:00Z' }).status, 'SUBMITTED');
 });
+
+test('locked and unavailable messages use plain Room Measurement copy', () => {
+  const locked = measurementEditState({ measurement_editing_available: true }, { status: 'LOCKED' });
+  assert.match(locked.reason, /Room Measurement/);
+  assert.doesNotMatch(locked.reason, /Area Calculation/);
+});

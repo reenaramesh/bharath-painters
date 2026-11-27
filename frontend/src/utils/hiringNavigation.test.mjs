@@ -23,8 +23,9 @@ test('schedule workspace groups authorized history and preserves restricted fall
 test('contractors see one hiring entry covering every enabled existing section',()=>{
   assert.equal(typeof helpers.consolidateHiringNavigation,'function');
   const entries=helpers.consolidateHiringNavigation(visibleNavigation('CONTRACTOR'),'CONTRACTOR');
-  const hiring=entries.filter(entry=>entry.group==='Hiring & Network');
+  const hiring=entries.filter(entry=>entry.id==='hiring-workspace');
   assert.equal(hiring.length,1);
+  assert.equal(hiring[0].group,'Jobs & Network');
   assert.equal(hiring[0].label,'Jobs & Applications');
   assert.equal(hiring[0].route,'/jobs');
   for(const route of ['/jobs','/painter-seeking','/job-activity?section=APPLIED','/applicator-bookings','/find-painter','/painter-contacts/15','/painters/contacts/15','/applicator-team']) {
@@ -39,13 +40,13 @@ test('disabled sections remain hidden and cannot become the landing route or sea
   const visibility={CONTRACTOR:['jobs','bookings','painter-contacts']};
   const source=visibleNavigation('CONTRACTOR').filter(e=>menuEnabled('CONTRACTOR',visibility,e.id));
   const entries=helpers.consolidateHiringNavigation(source,'CONTRACTOR');
-  const hiring=entries.find(e=>e.group==='Hiring & Network');
+  const hiring=entries.find(e=>e.id==='hiring-workspace');
   assert.equal(hiring.route,'/job-activity');
   assert.equal(menuRouteEnabled('CONTRACTOR',visibility,hiring.route),true);
   assert.equal(hiring.badge,undefined);
   assert.ok(!hiring.aliases.includes('/jobs'));
   assert.ok(!hiring.searchTerms.includes('Painter Contacts'));
-  assert.equal(helpers.consolidateHiringNavigation(source.filter(e=>!ids.includes(e.id)),'CONTRACTOR').filter(e=>e.group==='Hiring & Network').length,0);
+  assert.equal(helpers.consolidateHiringNavigation(source.filter(e=>!ids.includes(e.id)),'CONTRACTOR').filter(e=>e.id==='hiring-workspace').length,0);
 });
 
 test('painter navigation and unrelated contractor destinations are unchanged',()=>{
@@ -56,5 +57,5 @@ test('painter navigation and unrelated contractor destinations are unchanged',()
   }
   const source=visibleNavigation('CONTRACTOR');
   const result=helpers.consolidateHiringNavigation(source,'CONTRACTOR');
-  assert.deepEqual(result.filter(e=>e.group!=='Hiring & Network'),source.filter(e=>e.group!=='Hiring & Network'));
+  assert.deepEqual(result.filter(e=>e.id!=='hiring-workspace'&&!ids.includes(e.id)),source.filter(e=>!ids.includes(e.id)));
 });

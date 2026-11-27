@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "width": 360,
+      "document_width": 360,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "document_width": 390,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 430,
+      "document_width": 430,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    },
+    {
+      "width": 1440,
+      "document_width": 1440,
+      "outside_controls": [],
+      "h1": [
+        "Customers"
+      ],
+      "ui_role": "CONTRACTOR",
+      "module": "crm",
+      "role": "CONTRACTOR",
+      "path": "/customers",
+      "final_path": "/customers",
+      "passed": true
+    }
+  ],
+  "page_errors": [],
+  "fixture_limitations": [],
+  "backend_requests": 0,
+  "scope": "Synthetic HTTP fixtures; backend permissions tested separately"
+}

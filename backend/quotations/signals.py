@@ -106,7 +106,7 @@ def sync_lead_settlement(sender, instance, raw=False, **kwargs):
 
 @receiver(post_save, sender=SiteVisit)
 def sync_lead_visit(sender, instance, raw=False, **kwargs):
-    if raw:
+    if raw or not instance.opportunity_id:
         return
     lead = Lead.objects.filter(pk=instance.opportunity_id, contractor_id=instance.contractor_id, customer_id=instance.customer_id).first()
     if lead and lead.stage in {"NEW", "CONTACTED", "FOLLOW_UP"} and instance.status in {"SCHEDULED", "RESCHEDULED"}:
@@ -130,4 +130,4 @@ def unpublish_edited_measurement(sender, instance, **kwargs):
     else:
         record_id = instance.measurement_record_id
     if record_id:
-        PropertyMeasurement.objects.filter(pk=record_id, submitted_at__isnull=False).update(submitted_at=None)
+        PropertyMeasurement.objects.filter(pk=record_id, submitted_at__isnull=False).update(has_unpublished_changes=True)

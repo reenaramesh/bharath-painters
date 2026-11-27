@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "scope": "Application Analytics module detail",
+  "axe_version": "4.10.3",
+  "results": [
+    {
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "violations": []
+    },
+    {
+      "section": "Journey exploration",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "keyboard_controls_checked": 25,
+  "manual_screen_reader_check": "Not performed"
+}

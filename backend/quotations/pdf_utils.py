@@ -428,8 +428,8 @@ _english_advance_receipt_pdf = build_advance_receipt_pdf
 _english_project_receipt_pdf = build_project_receipt_pdf
 
 
-def build_quotation_pdf(quotation, included_sections=None, language="en"):
-    content = _professional_quotation_pdf(quotation, included_sections=included_sections)
+def build_quotation_pdf(quotation, included_sections=None, language="en", group_by=None):
+    content = _professional_quotation_pdf(quotation, included_sections=included_sections, group_by=group_by)
     if language == "en":
         return content
     from .pdf_script import localize_document_pdf

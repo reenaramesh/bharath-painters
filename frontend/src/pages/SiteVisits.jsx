@@ -7,8 +7,9 @@ import useAuth from "../context/useAuth";
 import { completeVisitHandoff, visitCompletionRequest, visitMeasurementPath, visitQuotationPath } from "../utils/salesHandoffs.js";
 import { CalendarDays, MapPin, Phone, Plus, RefreshCw } from "lucide-react";
 import api from "../api/client";
+import { confirmAction } from "../utils/confirmAction.js";
 import ContractorDialog from "../components/ContractorDialog";
-import { Button, PageHeader } from "../components/ui";
+import { Button, ErrorState, LoadingState, PageHeader } from "../components/ui";
 import "./crm-pages.css";
 import { siteVisitFollowups } from "../utils/siteVisitFollowups";
 import { stageLabel } from "../utils/opportunityOptions";
@@ -68,6 +69,13 @@ export default function SiteVisits() {
   }, [statusFilter, dateFilter]);
 
   async function updateStatus(visit, status, keepBusy = false) {
+    if (!keepBusy && ["CANCELLED", "NO_SHOW"].includes(status)) {
+      const ok = await confirmAction({
+        question: `Mark this visit as ${status === "NO_SHOW" ? "Did Not Show" : "Cancelled"}?`,
+        detail: `${visit.customer_name || visit.contact_person || "Visit"} · ${visit.scheduled_date}`,
+      });
+      if (!ok) return null;
+    }
     setBusyId(visit.id);
     setError("");
     try {
@@ -135,7 +143,7 @@ export default function SiteVisits() {
       <PageHeader eyebrow="Sales" title="Site Visits" description="Plan site visits and review upcoming, overdue and completed appointments." actions={<><Button variant="secondary" onClick={load} aria-label="Refresh site visits"><RefreshCw size={17} aria-hidden="true" />Refresh</Button><Button onClick={() => setShowSchedule(true)}><Plus size={17} aria-hidden="true" />Schedule Visit</Button></>} />
 
       {error && (
-        <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        <ErrorState message={error} onRetry={load} />
       )}
 
       {/* Filters */}
@@ -196,9 +204,7 @@ export default function SiteVisits() {
 
       {/* Visit list */}
       {visits === null ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-400">
-          Loading site visits...
-        </div>
+        <LoadingState label="Loading site visits..." />
       ) : visible.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
           <p className="font-semibold text-slate-700">
@@ -222,7 +228,7 @@ export default function SiteVisits() {
               aria-current={String(visit.followup_id) === params.get("followup") ? "true" : undefined}
               className={`crm-visit-card flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 ${String(visit.followup_id) === params.get("followup") ? "ring-2 ring-slate-900" : ""}`}
             >
-              <div className="crm-visit-details min-w-[260px] flex-1">
+              <div className="crm-visit-details min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-bold text-slate-500">
                     {visit.reference_no}
@@ -257,7 +263,7 @@ export default function SiteVisits() {
                   </p>
                 )}
               </div>
-              <div className="crm-visit-actions flex flex-col items-end gap-2">
+              <div className="crm-visit-actions flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
                 <div className="flex gap-2">
                   {visit.customer_mobile && (
                     <a
@@ -284,7 +290,7 @@ export default function SiteVisits() {
                   >
                     {(visit.followup_id ? ["SCHEDULED", "COMPLETED"] : STATUS_OPTIONS).map((value) => (
                       <option key={value} value={value}>
-                        Mark: {stageLabel(value)}
+                        Mark: {value === "NO_SHOW" ? "Did Not Show" : stageLabel(value)}
                       </option>
                     ))}
                   </select>
@@ -311,11 +317,15 @@ export default function SiteVisits() {
 
 function ScheduleVisitModal({ onClose, onCreated, initialOpportunity = "" }) {
   const [opportunities, setOpportunities] = useState([]);
-  const [_properties, setProperties] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [properties, setProperties] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [mode, setMode] = useState(initialOpportunity ? "opportunity" : "opportunity");
   const [form, setForm] = useState({
     opportunity: initialOpportunity,
+    customer: "",
+    property: "",
     scheduled_date: todayISO(),
     scheduled_time: "",
     contact_person: "",
@@ -328,34 +338,58 @@ function ScheduleVisitModal({ onClose, onCreated, initialOpportunity = "" }) {
       .get("/quotations/leads/?queue=active")
       .then(({ data }) => setOpportunities(data.results || data))
       .catch(() => { });
+    api
+      .get("/quotations/customers/?include_saved=1")
+      .then(({ data }) => setCustomers((data.results || data).filter((c) => c.connection_status === "CONNECTED")))
+      .catch(() => { });
   }, []);
 
   const selected = opportunities.find((o) => String(o.id) === String(form.opportunity));
+  const activeCustomerId = mode === "opportunity" ? selected?.customer : form.customer;
 
   useEffect(() => {
-    if (!selected?.customer) {
+    if (!activeCustomerId) {
       setProperties([]);
       return;
     }
     api
-      .get(`/quotations/properties/?customer=${selected.customer}`)
+      .get(`/quotations/properties/?customer=${activeCustomerId}`)
       .then(({ data }) => setProperties(data.results || data))
       .catch(() => setProperties([]));
-  }, [selected]);
+  }, [activeCustomerId]);
 
   async function submit(event) {
     event.preventDefault();
-    if (!form.opportunity) {
+    if (mode === "opportunity" && !form.opportunity) {
       setError("Select an opportunity for this visit.");
+      return;
+    }
+    if (mode === "customer" && !form.customer) {
+      setError("Select a connected customer for this visit.");
       return;
     }
     setSaving(true);
     setError("");
     try {
-      await api.post("/quotations/site-visits/", {
-        ...form,
-        scheduled_time: form.scheduled_time || null,
-      });
+      const payload = mode === "opportunity"
+        ? {
+            opportunity: form.opportunity,
+            scheduled_date: form.scheduled_date,
+            scheduled_time: form.scheduled_time || null,
+            contact_person: form.contact_person,
+            contact_mobile: form.contact_mobile,
+            notes: form.notes,
+          }
+        : {
+            customer: form.customer,
+            property: form.property || null,
+            scheduled_date: form.scheduled_date,
+            scheduled_time: form.scheduled_time || null,
+            contact_person: form.contact_person,
+            contact_mobile: form.contact_mobile,
+            notes: form.notes,
+          };
+      await api.post("/quotations/site-visits/", payload);
       onCreated();
     } catch (requestError) {
       setError(
@@ -374,27 +408,81 @@ function ScheduleVisitModal({ onClose, onCreated, initialOpportunity = "" }) {
           <div role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         )}
         <div className="mt-4 space-y-3">
-          <label className="block text-sm font-semibold">
-            Opportunity *
-            <select
-              required
-              value={form.opportunity}
-              onChange={(event) => setForm({ ...form, opportunity: event.target.value })}
-              className={(`mt-2 w-full ${input}`) + " bp-ui-control"}
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setMode("opportunity")}
+              className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-bold ${mode === "opportunity" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}
             >
-              <option value="">Select an open opportunity</option>
-              {opportunities.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.reference_no} · {item.title} · {item.customer_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {selected && (
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              Client: <strong>{selected.customer_name}</strong>
-              {selected.customer ? ` · ${selected.customer_mobile || ""}` : ""}
-            </p>
+              From Opportunity
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("customer")}
+              className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-bold ${mode === "customer" ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}
+            >
+              Direct Customer / Property
+            </button>
+          </div>
+          {mode === "opportunity" ? (
+            <>
+              <label className="block text-sm font-semibold">
+                Opportunity *
+                <select
+                  required
+                  value={form.opportunity}
+                  onChange={(event) => setForm({ ...form, opportunity: event.target.value })}
+                  className={(`mt-2 w-full ${input}`) + " bp-ui-control"}
+                >
+                  <option value="">Select an open opportunity</option>
+                  {opportunities.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.reference_no} · {item.title} · {item.customer_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selected && (
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                  Client: <strong>{selected.customer_name}</strong>
+                  {selected.customer ? ` · ${selected.customer_mobile || ""}` : ""}
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Customer *
+                <select
+                  required
+                  value={form.customer}
+                  onChange={(event) => setForm({ ...form, customer: event.target.value, property: "" })}
+                  className={(`mt-2 w-full ${input}`) + " bp-ui-control"}
+                >
+                  <option value="">Select connected customer</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.mobile}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">
+                Property
+                <select
+                  value={form.property}
+                  onChange={(event) => setForm({ ...form, property: event.target.value })}
+                  className={(`mt-2 w-full ${input}`) + " bp-ui-control"}
+                >
+                  <option value="">Optional property</option>
+                  {properties.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name || p.property_type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-semibold">

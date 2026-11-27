@@ -45,7 +45,7 @@ export default function Dashboard() {
             ? "/jobs/applicator-dashboard/"
             : "/quotations/contractor-crm/dashboard/",
         ),
-        api.get("/billing/me/"),
+        api.get("/billing/me/").catch(() => null),
         user.role === "CONTRACTOR"
           ? api.get("/quotations/invoices/").catch(() => null)
           : Promise.resolve(null),
@@ -56,7 +56,7 @@ export default function Dashboard() {
       setData(user.role === "CONTRACTOR"
         ? dashboardWithInvoiceCount(dashboardResponse.data, invoiceResponse?.data)
         : dashboardResponse.data);
-      setBilling(billingResponse.data);
+      setBilling(billingResponse?.data ?? null);
       setRevenue(revenueResponse?.data ?? null);
       setError("");
       return true;

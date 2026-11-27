@@ -1,0 +1,48 @@
+{
+  "journey": "PASS: login -> dashboard -> customers -> 25/50/75/100% scroll -> properties -> admin report",
+  "overview": {
+    "engaged_ms": 15009,
+    "module_views": 3,
+    "screen_views": 3,
+    "active_users": 1,
+    "sessions": 1
+  },
+  "scroll": [
+    {
+      "screen": "/customers",
+      "milestone": 25,
+      "events": 1,
+      "users": 1
+    },
+    {
+      "screen": "/customers",
+      "milestone": 50,
+      "events": 1,
+      "users": 1
+    },
+    {
+      "screen": "/customers",
+      "milestone": 75,
+      "events": 1,
+      "users": 1
+    },
+    {
+      "screen": "/customers",
+      "milestone": 100,
+      "events": 1,
+      "users": 1
+    }
+  ],
+  "widths_without_horizontal_overflow": [
+    1440,
+    768,
+    430,
+    390,
+    360
+  ],
+  "ingestion_requests": 1,
+  "ingestion_statuses": [
+    201
+  ],
+  "browser_errors": []
+}

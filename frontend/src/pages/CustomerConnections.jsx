@@ -97,7 +97,7 @@ export default function CustomerConnections() {
       const question = action === "reject" ? "Are you sure you want to reject this connection request?"
         : "Are you sure you want to remove this contractor connection?";
       if (!await confirmAction({ question, detail: item.contractor?.business_name })) return;
-    } else if (!window.confirm(confirmText(item, action))) return;
+    } else if (!await confirmAction({ question: confirmText(item, action), detail: item.contractor?.business_name })) return;
     setBusy(true);
     setError("");
     try {

@@ -126,10 +126,10 @@ export default function Properties() {
     <div className="space-y-6 crm-page crm-properties-page">
       <MobilePageBack />
       {selectedCustomerId && <Link to={`/customers/${selectedCustomerId}`} className="inline-flex items-center text-sm font-semibold text-slate-600">Back to customer</Link>}
-      <PageHeader eyebrow="Site management" title={calculatorMode ? "Area calculations" : selectedCustomer ? `${selectedCustomer.name}'s properties` : "Properties"} description={calculatorMode ? "Choose a property to review or continue its saved measurements." : "Manage customer sites, property details and their connected work."} actions={<Button onClick={() => setShowForm(true)}><Plus className="h-4 w-4" aria-hidden="true" />Add property</Button>} />
+      <PageHeader eyebrow="Site management" title={calculatorMode ? "Room Measurements" : selectedCustomer ? `${selectedCustomer.name}'s properties` : "Properties"} description={calculatorMode ? "Choose a property to measure rooms or review saved sizes." : "Manage customer sites, property details and their connected work."} actions={<Button onClick={() => setShowForm(true)}><Plus className="h-4 w-4" aria-hidden="true" />Add property</Button>} />
 
       {error && (
-        <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700"><span>{error}</span><button type="button" onClick={() => window.location.reload()} className="font-bold underline">Retry</button></div>
       )}
 
       <section className={calculatorMode ? "space-y-5" : "overflow-hidden rounded-2xl border bg-white"}>
@@ -145,14 +145,14 @@ export default function Properties() {
               className="w-full bg-transparent text-sm outline-none bp-ui-control"
             />
           </label>
-          {calculatorMode && <select aria-label="Filter calculation type" value={calculationTypeFilter} onChange={(event) => setCalculationTypeFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none focus:border-violet-500 bp-ui-control"><option value="ALL">All calculation types</option><option value="INTERIOR">Interior</option><option value="EXTERIOR">Exterior</option></select>}
+          {calculatorMode && <select aria-label="Filter calculation type" value={calculationTypeFilter} onChange={(event) => setCalculationTypeFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 outline-none focus:border-[#EA580C] bp-ui-control"><option value="ALL">All area types</option><option value="INTERIOR">Interior</option><option value="EXTERIOR">Exterior</option></select>}
         </div>
         {loading ? (
           <p className="p-12 text-center text-slate-500">Loading properties...</p>
         ) : calculatorMode && filtered.length ? (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex justify-end border-b border-slate-200 bg-white px-5 py-3">
-              <span className="w-fit rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">{calculatorRows.length} properties</span>
+              <span className="w-fit rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-[#C2410C]">{calculatorRows.length} properties</span>
             </div>
             <div className="divide-y divide-slate-200 md:hidden">
               {calculatorPageRows.map((property) => {
@@ -161,14 +161,14 @@ export default function Properties() {
                 const expanded = expandedPropertyId === property.id;
                 return <article key={property.id} className="bg-white">
                   <button type="button" aria-expanded={expanded} onClick={() => setExpandedPropertyId(expanded ? null : property.id)} className="flex w-full items-center gap-3 px-4 py-4 text-left bp-ui-action">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><Building2 className="h-5 w-5" /></span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#EA580C]"><Building2 className="h-5 w-5" /></span>
                     <span className="min-w-0 flex-1"><span className="block truncate font-bold text-slate-950">{property.name || "Unnamed project"}</span><span className="mt-0.5 block truncate text-sm text-slate-500">Owner: {owner?.name || "Not provided"}</span></span>
                     <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition ${expanded ? "rotate-180" : ""}`} />
                   </button>
                   {expanded && <div className="space-y-3 border-t bg-slate-50/70 px-4 py-4 text-sm">
                     <div><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Location</p><p className="mt-1 text-slate-700">{address || "Not provided"}</p></div>
-                    <div className="grid grid-cols-2 gap-3"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Type</p><p className="mt-1 font-semibold">{property.property_type || "Property"}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Calculation</p><p className="mt-1 font-semibold">{property.has_measurements ? "Available" : "Not started"}</p></div></div>
-                    <Link to={`/properties/${property.id}`} state={propertyListState} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-bold text-white"><Eye className="h-4 w-4" />View</Link>
+                    <div className="grid grid-cols-2 gap-3"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Type</p><p className="mt-1 font-semibold">{property.property_type || "Property"}</p></div><div><p className="text-xs font-bold uppercase tracking-wide text-slate-400">Measurements</p><p className="mt-1 font-semibold">{property.has_measurements ? "Available" : "Not started"}</p></div></div>
+                    <Link to={`/properties/${property.id}`} state={propertyListState} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] font-bold text-white"><Eye className="h-4 w-4" />Open Property</Link>
                   </div>}
                 </article>;
               })}
@@ -183,7 +183,7 @@ export default function Properties() {
                     <CalculatorHead label="Owner" sortKey="owner" sort={calculatorSort} onSort={changeCalculatorSort} />
                     <CalculatorHead label="Location" sortKey="location" sort={calculatorSort} onSort={changeCalculatorSort} />
                     <CalculatorHead label="Property / Area type" sortKey="type" sort={calculatorSort} onSort={changeCalculatorSort} />
-                    <CalculatorHead label="Calculation" sortKey="status" sort={calculatorSort} onSort={changeCalculatorSort} />
+                    <CalculatorHead label="Measurements" sortKey="status" sort={calculatorSort} onSort={changeCalculatorSort} />
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -192,14 +192,14 @@ export default function Properties() {
                     const owner = customerMap[property.customer];
                     const address = [property.flat_number, property.block_name, property.address, property.city, property.pincode].filter(Boolean).join(", ");
                     return (
-                      <tr key={property.id} className={`group transition hover:bg-violet-50/60 ${index % 2 ? "bg-slate-50/60" : "bg-white"}`}>
+                      <tr key={property.id} className={`group transition hover:bg-orange-50/50 ${index % 2 ? "bg-slate-50/60" : "bg-white"}`}>
                         <td className="px-4 py-4 font-bold tabular-nums text-slate-400">{calculatorStart + index + 1}</td>
                         <td className="px-4 py-4"><p className="truncate font-bold text-slate-950">{property.name || "Unnamed project"}</p><p className="mt-1 text-xs text-slate-400">Property #{property.id}</p></td>
                         <td className="px-4 py-4"><p className="truncate font-semibold text-slate-800">{owner?.name || "Owner not provided"}</p><p className="mt-1 text-xs text-slate-500">{owner?.mobile || "No mobile"}</p></td>
                         <td className="px-4 py-4"><p className="line-clamp-2 leading-5 text-slate-600">{address || "Address not provided"}</p></td>
-                        <td className="px-4 py-4"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700">{property.property_type || "Property"}</span><p className={`mt-2 text-xs font-bold ${property.measurement_type === "EXTERIOR" ? "text-sky-700" : "text-violet-700"}`}>{property.measurement_type === "EXTERIOR" ? "Exterior" : "Interior"} · {property.linear_unit_label || property.measurement_unit || "FEET"}</p></td>
+                        <td className="px-4 py-4"><span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-700">{property.property_type || "Property"}</span><p className={`mt-2 text-xs font-bold ${property.measurement_type === "EXTERIOR" ? "text-sky-700" : "text-[#C2410C]"}`}>{property.measurement_type === "EXTERIOR" ? "Exterior" : "Interior"} · {property.linear_unit_label || property.measurement_unit || "FEET"}</p></td>
                         <td className="px-4 py-4"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold ${property.has_measurements ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}><span className={`h-1.5 w-1.5 rounded-full ${property.has_measurements ? "bg-emerald-500" : "bg-amber-500"}`} />{property.has_measurements ? "Available" : "Not started"}</span></td>
-                        <td className="px-4 py-4"><div className="flex justify-end"><Link to={`/properties/${property.id}`} state={propertyListState} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"><Eye className="h-4 w-4" />View</Link></div></td>
+                        <td className="px-4 py-4"><div className="flex justify-end"><Link to={`/properties/${property.id}`} state={propertyListState} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#EA580C] px-3 py-2 text-xs font-bold text-white hover:bg-[#C2410C]"><Eye className="h-4 w-4" />Open Property</Link></div></td>
                       </tr>
                     );
                   })}
@@ -209,7 +209,7 @@ export default function Properties() {
             <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2 text-sm text-slate-600">
                 <span>Rows per page</span>
-                <select value={calculatorPageSize} onChange={(event) => setCalculatorPageSize(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold outline-none focus:border-violet-500 bp-ui-control">
+                <select value={calculatorPageSize} onChange={(event) => setCalculatorPageSize(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold outline-none focus:border-[#EA580C] bp-ui-control">
                   {["25", "50", "75", "100", "ALL"].map((size) => <option key={size} value={size}>{size === "ALL" ? "All" : size}</option>)}
                 </select>
                 <span className="text-xs text-slate-400">{calculatorRows.length ? `${calculatorStart + 1}–${calculatorStart + calculatorPageRows.length} of ${calculatorRows.length}` : "0 records"}</span>

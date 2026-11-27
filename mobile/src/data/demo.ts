@@ -24,5 +24,6 @@ export const demoRecords: Record<ModuleId, RecordItem[]> = {
   subcontracts: [{ id: '1', title: 'Prestige Lakeside Habitat', subtitle: 'You received this work · Sample contractor', status: 'SENT', note: 'Sample subcontract work order. Financial and workflow actions are not enabled.' }],
   employees: [],
   'wage-register': [],
+  'labour-feed': [],
   settings: [],
 };

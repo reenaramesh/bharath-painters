@@ -3,17 +3,35 @@ export const CORE_HEADINGS = [
   "Cleaning",
   "Carpentry",
   "Plumbing",
+  "Electrical",
+  "Waterproofing & Civil",
   "Basic Repair",
 ];
 
 const HEADING_KEYWORDS = [
+  [
+    "Electrical",
+    [
+      "electric", "switch", "socket", "holder", "fan", "regulator",
+      "bulb", "light", "tube", "led", "chandelier", "mcb", "rccb",
+      "breaker", "wiring", "wire", "inverter", "ups", "doorbell",
+      "exhaust", "geyser point", "ac point", "power point", "plug",
+    ],
+  ],
+  [
+    "Waterproofing & Civil",
+    [
+      "waterproof", "damp proof", "dampness", "seepage", "terrace leak",
+      "roof leak", "epoxy grout", "masonry", "plaster",
+    ],
+  ],
   [
     "Plumbing",
     [
       "plumb", "pipe", "tap", "faucet", "sink", "basin", "drain", "flush",
       "toilet", "commode", "cistern", "valve", "bibcock", "angle cock",
       "shower", "geyser", "water tank", "leak", "leakage", "pvc", "cpvc",
-      "upvc", "trap", "jet spray", "health faucet", "mixer", "seepage",
+      "upvc", "trap", "jet spray", "health faucet", "mixer",
     ],
   ],
   [
@@ -42,18 +60,15 @@ const HEADING_KEYWORDS = [
       "paint", "primer", "putty", "emulsion", "enamel", "distemper",
       "texture", "stucco", "royal", "royale", "apex", "ultima", "tractor",
       "ace", "luster", "lustre", "velvet", "acrylic", "coat", "repaint",
-      "whitewash", "lime wash", "wall care", "damp proof", "waterproof",
-      "stencil", "wallpaper", "wall paper",
+      "whitewash", "lime wash", "wall care", "stencil", "wallpaper", "wall paper",
     ],
   ],
   [
     "Basic Repair",
     [
       "repair", "fix", "patch", "crack", "grout", "seal", "silicone",
-      "caulk", "handyman", "maintenance", "minor", "switch", "socket",
-      "holder", "fan", "bulb", "mcb", "wiring", "bell", "curtain rod",
-      "drill", "mount", "bracket", "screw", "tile fix", "cement",
-      "masonry", "plaster", "mesh", "mosquito net",
+      "caulk", "handyman", "maintenance", "minor", "bell", "curtain rod",
+      "drill", "mount", "bracket", "screw", "tile fix", "cement", "mesh", "mosquito net",
     ],
   ],
 ];
@@ -67,11 +82,13 @@ export function headingSortIndex(name) {
   const normalized = String(name || "").trim().toLowerCase();
   const exactIndex = CORE_HEADINGS.findIndex((entry) => entry.toLowerCase() === normalized);
   if (exactIndex >= 0) return exactIndex;
-  if (normalized.includes("paint") || normalized.includes("texture") || normalized.includes("wallpaper") || normalized.includes("waterproof")) return 0;
+  if (normalized.includes("paint") || normalized.includes("texture") || normalized.includes("wallpaper")) return 0;
   if (normalized.includes("clean")) return 1;
   if (normalized.includes("carpent") || normalized.includes("wood")) return 2;
   if (normalized.includes("plumb")) return 3;
-  if (normalized.includes("repair") || normalized.includes("handyman")) return 4;
+  if (normalized.includes("electr")) return 4;
+  if (normalized.includes("waterproof") || normalized.includes("civil")) return 5;
+  if (normalized.includes("repair") || normalized.includes("handyman")) return 6;
   return CORE_HEADINGS.length;
 }
 

@@ -51,6 +51,17 @@ export const PROPERTY_TURNKEY_PACKS = [
       { label: "Tile Grouting & Silicone Sealing", quantity: 1, unitName: "Job", rate: 900, heading: "Basic Repair" },
     ],
   },
+  {
+    id: "electrical-fixtures",
+    title: "Electrical Safety & Fixtures",
+    subtitle: "Switchboards, ceiling fans, LED lights, MCB check & geyser points",
+    items: [
+      { label: "Switch / Socket Replacement", quantity: 3, unitName: "Nos", rate: 300, heading: "Electrical" },
+      { label: "Ceiling Fan Installation / Repair", quantity: 2, unitName: "Nos", rate: 450, heading: "Electrical" },
+      { label: "Light / Tube Fixture Installation", quantity: 3, unitName: "Nos", rate: 350, heading: "Electrical" },
+      { label: "MCB / Distribution Box Repair", quantity: 1, unitName: "Job", rate: 850, heading: "Electrical" },
+    ],
+  },
 ];
 
 const UNIT_ALIASES = [

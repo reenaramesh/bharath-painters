@@ -73,8 +73,14 @@ export default function CustomerRegister() {
       <span className="grid h-12 w-12 place-items-center rounded-xl bg-amber-400"><MessageCircle /></span>
        <h1 className="mt-5 text-3xl font-bold bp-ui-page-title">{invitation ? "Create an account to join this property" : "Customer account"}</h1>
        <p className="mt-2 text-sm text-slate-500">{invitation ? `You’re joining ${invitation.property_name}${invitation.city ? ` · ${invitation.city}` : ""}${invitation.relationship ? ` as ${roleLabel(invitation.relationship)}` : ""} with ${accessLabel(invitation.access_level)}.` : "Create your account directly. No contractor registration is required."}</p>
+       <div className="bp-auth-progress-track mt-4" aria-hidden="true">
+         <div
+           className={`bp-auth-progress-fill ${verification || (form.name.trim() && form.mobile.trim() && form.password.length >= 8) ? "is-complete" : ""} ${saving ? "is-submitting" : ""}`}
+           style={{ width: `${verification ? 100 : Math.max(10, (Boolean(form.name.trim()) + Boolean(form.mobile.trim()) + Boolean(form.email.trim()) + (form.password.length >= 8 ? 1 : 0)) * 25)}%` }}
+         />
+       </div>
        {invitationToken && !invitation && !error && <p role="status" className="mt-4 rounded-xl bg-slate-100 p-3 text-sm text-slate-600">Checking your property invitation…</p>}
-      {verification ? <RegistrationEmailVerification initialVerification={verification} mobile={form.mobile} password={form.password} email={form.email} onVerified={() => finishRegistration()} /> : <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
+      {verification ? <div className="bp-auth-step-panel"><RegistrationEmailVerification initialVerification={verification} mobile={form.mobile} password={form.password} email={form.email} onVerified={() => finishRegistration()} /></div> : <form onSubmit={submit} aria-busy={saving} className="bp-auth-step-panel mt-6 grid gap-4 sm:grid-cols-2">
         <Field aria-describedby="registration-error" aria-invalid={Boolean(error)} disabled={saving} label="Name" name="name" value={form.name} onChange={update} />
         <div>
           <Field aria-describedby="registration-error" aria-invalid={Boolean(error)} disabled={saving} label="Mobile number" name="mobile" inputMode="tel" value={form.mobile} onChange={update} />

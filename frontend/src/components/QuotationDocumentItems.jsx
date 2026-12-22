@@ -4,6 +4,7 @@ import { quotationItemHeaders, quotationItemPresentation } from '../utils/quotat
 import { quotationTotals } from '../utils/quotationPricing.js';
 import { groupQuotationItems } from '../utils/quotationHeadingGroups.js';
 import QuotationGroupingToggle from './QuotationGroupingToggle.jsx';
+import LineItemImageStrip from './LineItemImageStrip.jsx';
 import './quotation-document-items.css';
 
 const money = value => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(value || 0));
@@ -31,20 +32,32 @@ export function QuotationDocumentItemDetails({item,masters,rooms,form}) {
     : String(item?.paid_by || 'OWNER').toUpperCase() === 'SHARED'
       ? 'Shared 50/50'
       : 'Owner';
+  const unitLabel = item.unit_name || item.custom_unit || (typeof item.unit === 'string' && !/^\d+$/.test(item.unit) ? item.unit : masters?.units?.find(unit => String(unit.id) === String(item.unit))?.name) || 'Job';
+  const showCoats = !item?.is_additional_service && String(values.category || '').toLowerCase().includes('paint');
   const fields=[
     ['Service / Product Category',values.category],
     ['Room / Area & Surface',areaLabel],
     ['Description',values.description],
     ['Brand / Product',values.brandProduct],
-    ['Coats',values.coats],
-    ['Sqft',line.quantity],
-    ['Unit',item.unit_name || item.custom_unit || (typeof item.unit==='string' ? item.unit : masters?.units?.find(unit=>String(unit.id)===String(item.unit))?.name) || '-'],
+    ['Coats', showCoats ? values.coats : '—'],
+    ['Quantity', `${line.quantity} ${unitLabel}`],
+    ['Unit', unitLabel],
     ['Rate',money(item.rate)],
     ['Allocation', item?.is_optional ? `Optional (${paidLabel})` : `Must-Do (${paidLabel})`],
     ...(line.discount > 0 ? [['Gross amount',money(line.amount)],['Line discount',money(line.discount)]] : []),
     ['Total',money(line.net)],
   ];
-  return <dl className="quotation-document-detail-grid">{fields.map(([label,value])=><div key={label} className={['Service / Product Category','Room / Area & Surface','Description','Brand / Product','Total'].includes(label)?'is-wide':''}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+  return (
+    <div className="space-y-3">
+      <dl className="quotation-document-detail-grid">{fields.map(([label,value])=><div key={label} className={['Service / Product Category','Room / Area & Surface','Description','Brand / Product','Total'].includes(label)?'is-wide':''}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {(item.images || []).length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Inspection Photos</p>
+          <LineItemImageStrip images={item.images} itemLabel={values.description} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function QuotationDocumentItems({
@@ -87,6 +100,7 @@ export default function QuotationDocumentItems({
     const included = totals.lines[index].included !== false;
     const areaText = item.area_tag || item.specification_details?.area_tag || values.roomSurface;
     const badges = itemBadges(item, included);
+    const isPaintingRow = !item?.is_additional_service && String(values.category || '').toLowerCase().includes('paint');
     return {
       item,
       index,
@@ -100,7 +114,7 @@ export default function QuotationDocumentItems({
         areaText,
         values.description,
         values.brandProduct,
-        values.coats,
+        isPaintingRow ? values.coats : '—',
         totals.lines[index].quantity,
         money(item.rate),
         included ? money(totals.lines[index].net) : `(${money(totals.lines[index].net)})`,
@@ -142,6 +156,11 @@ export default function QuotationDocumentItems({
             <span className="quotation-document-card-product">{values.product}{badges.length ? ` · ${badges.map((b) => b.label).join(' · ')}` : ''}</span>
           </span>
           <span className="quotation-document-card-metrics">{[["Quantity",`${Number(cells[5]).toLocaleString('en-IN',{maximumFractionDigits:2})} ${unit}`],["Rate",cells[6]],["Amount",cells[7]]].map(([label,value])=><span key={label}><small>{label}</small><b>{value}</b></span>)}</span>
+          {(item.images || []).length > 0 && (
+            <span className="mt-1.5 inline-block rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
+              {item.images.length} inspection photo{item.images.length === 1 ? '' : 's'}
+            </span>
+          )}
         </button> : <div className="qdi-preview-card">
           <div className="qdi-preview-top">
             <div className="qdi-preview-main">
@@ -163,11 +182,16 @@ export default function QuotationDocumentItems({
                   ))}
                 </div>
               )}
+              {(item.images || []).length > 0 && (
+                <div className="mt-2">
+                  <LineItemImageStrip images={item.images} compact itemLabel={cells[2] || cells[0]} />
+                </div>
+              )}
             </div>
             <strong className={`qdi-preview-total ${!included ? 'line-through text-slate-400' : ''}`}>{cells[7]}</strong>
           </div>
           <div className="qdi-preview-metrics">
-            <span><small>Sq.ft</small><b>{Number(cells[5]).toLocaleString('en-IN',{maximumFractionDigits:2})}</b></span>
+            <span><small>{unit || 'Qty'}</small><b>{Number(cells[5]).toLocaleString('en-IN',{maximumFractionDigits:2})}</b></span>
             <span><small>Rate</small><b>{cells[6]}</b></span>
             <span><small>Total</small><b>{cells[7]}</b></span>
           </div>
@@ -204,6 +228,11 @@ export default function QuotationDocumentItems({
                         {badges.map((badge) => (
                           <span key={badge.label} className={`qdi-pill ${badge.tone}`}>{badge.label}</span>
                         ))}
+                      </div>
+                    )}
+                    {(item.images || []).length > 0 && (
+                      <div className="mt-2">
+                        <LineItemImageStrip images={item.images} compact itemLabel={value} />
                       </div>
                     )}
                   </div>

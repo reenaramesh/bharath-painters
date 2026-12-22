@@ -45,7 +45,7 @@ def render_document(language, kind, reference, company, metadata, headings, rows
     archive = pymupdf.Archive(str(FONT_DIR))
     for name, data, caption in media:
         archive.add((data, name))
-    html = '<div>' + ''.join(f"<img src='{text(name)}' width='100' height='100' alt='{text(caption)}'> " for name, data, caption in media[:3]) + '</div>' if media else ''
+    html = '<div>' + ''.join(f"<img src='{text(name)}' width='100' height='100' alt='{text(caption)}' style='margin:4pt;border:0.5pt solid #cad4df;'> " for name, data, caption in media) + '</div>' if media else ''
     html += f"<h2>{text(company)}</h2><h1>{text(label(language, kind))}</h1><p>{text(reference)}</p>"
     html += "".join(f"<p><b>{text(label(language, key))}:</b> {text(value)}</p>" for key, value in metadata)
     if headings or rows:
@@ -93,7 +93,7 @@ def quotation_pdf(quotation, language, included_sections=None, group_by=None):
         from .heading_classifier import heading_sort_key
         from .pricing import is_item_included
         effective_group_by = str(group_by or getattr(quotation, "group_by_mode", None) or "TRADE").strip().upper()
-        items = list(quotation.items.select_related("paint_type", "paint_brand", "service_category", "service_type", "room", "unit"))
+        items = list(quotation.items.select_related("paint_type", "paint_brand", "service_category", "service_type", "room", "unit").prefetch_related("images"))
         def _item_heading(entry):
             return (
                 entry.service_category_name_snapshot
@@ -108,7 +108,7 @@ def quotation_pdf(quotation, language, included_sections=None, group_by=None):
             items.sort(key=lambda entry: (getattr(entry, "area_tag", "") or quotation_room_area_label(entry) or "General").lower())
         else:
             items.sort(key=lambda entry: heading_sort_key(_item_heading(entry)))
-        for item in items:
+        for serial_no, item in enumerate(items, 1):
             heading = _item_heading(item)
             areas = getattr(item, "area_tag", "") or quotation_room_area_label(item)
             material = item.product_type_name_snapshot or item.custom_product_type or (item.paint_type.name if item.paint_type else "")
@@ -121,6 +121,15 @@ def quotation_pdf(quotation, language, included_sections=None, group_by=None):
             paid_tag = "[Tenant]" if paid_by == "TENANT" else "[50/50]" if paid_by == "SHARED" else ""
             details = [f"[{heading}]", item.description, opt_tag, paid_tag, f"{label(language, 'included_areas')}: {areas}" if areas else "", f"{label(language, 'work')}: {service}" if service else "", f"{label(language, 'material')}: {material}" if material else "", f"{label(language, 'brand')}: {brand}" if brand else "", f"{label(language, 'coats')}: {item.coats}" if not item.is_additional_service else ""]
             rows.append((" · ".join(value for value in details if value), item.quantity, item.rate, item.amount))
+    media_items = []
+    if allowed("item_images") and allowed("quotation_items"):
+        for serial_no, item in enumerate(items, 1):
+            for idx, img in enumerate(item.images.all()):
+                try:
+                    with img.image.open("rb") as fh:
+                        media_items.append((f"item_{serial_no}_{idx}.jpg", fh.read(), f"#{serial_no} {item.description}"))
+                except Exception:
+                    continue
     metadata = []
     if allowed("customer_details"):
         metadata.append(("customer", quotation_party_details(quotation)[0]["name"]))
@@ -136,6 +145,7 @@ def quotation_pdf(quotation, language, included_sections=None, group_by=None):
         totals.append(("total_words", system_text(currency_words(quotation.grand_total), language)))
     return render_document(language, "quotation", quotation.quotation_number, company_name(quotation),
         metadata, ["description", "quantity", "rate", "amount"], rows, totals,
+        media=media_items,
         terms=quotation.terms_conditions if included_sections is None or "terms_conditions" in included_sections else "",
         notes=quotation.notes if included_sections is None or "notes" in included_sections else "")
 

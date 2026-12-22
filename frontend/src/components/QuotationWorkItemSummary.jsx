@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { QuotationLineItemPopup } from './QuotationLineItemPopup';
 import QuotationGroupingToggle from './QuotationGroupingToggle.jsx';
+import LineItemImageStrip from './LineItemImageStrip.jsx';
 import { quotationTotals } from '../utils/quotationPricing.js';
 import { quotationLineKey, quotationServiceDetails } from '../utils/quotationServiceDetails.js';
 import { groupQuotationItems } from '../utils/quotationHeadingGroups.js';
@@ -34,7 +35,7 @@ export default function QuotationWorkItemSummary({ items, masters, onEdit, onDel
           const complete=entry.rate !== '' && entry.rate != null && Number.isFinite(Number(entry.rate)) && Number(entry.quantity)>0;
           const titleText=entry.description || details.product || details.service || 'Work item';
           const metaParts=[details.product && details.product !== titleText ? details.product : null, details.brand ? `Brand: ${details.brand}` : null, entry.coats > 1 ? `${entry.coats} coats` : null].filter(Boolean);
-          return <tr key={quotationLineKey(entry,index)}><td>{index+1}</td><td>{details.category || group.heading}</td><td><span>{roomName(entry)}</span>{details.surface && <small>{details.surface}</small>}</td><td><p><strong>{titleText}</strong></p>{metaParts.length > 0 && <small>{metaParts.join(' · ')}</small>}{entry.calculation_method==='LUMPSUM' && <small>Fixed lump-sum</small>}</td><td>{line.quantity}</td><td>{details.unit || 'Job'}</td><td>{entry.rate !== '' && entry.rate != null ? money(Number(entry.rate)) : '—'}</td><td>{complete ? money(line.amount) : '—'}{form && line.discount > 0 && <small>Net {money(line.net)}</small>}</td><td><div className="lsq-actions"><button className="bp-ui-icon-action" type="button" disabled={!canEdit} aria-label={`Edit work item ${index+1}`} title="Edit" onClick={()=>onEdit(entry)}><Pencil size={16} aria-hidden="true" /></button><button className="lsq-delete bp-ui-icon-action" type="button" disabled={!canEdit} aria-label={`Delete work item ${index+1}`} title="Delete" onClick={()=>onDelete(entry)}><Trash2 size={16} aria-hidden="true" /></button></div></td></tr>;
+          return <tr key={quotationLineKey(entry,index)}><td>{index+1}</td><td>{details.category || group.heading}</td><td><span>{roomName(entry)}</span>{details.surface && <small>{details.surface}</small>}</td><td><p><strong>{titleText}</strong></p>{metaParts.length > 0 && <small>{metaParts.join(' · ')}</small>}{entry.calculation_method==='LUMPSUM' && <small>Fixed lump-sum</small>}{(entry.images || []).length > 0 && <div className="mt-1.5"><LineItemImageStrip images={entry.images} compact itemLabel={titleText} /></div>}</td><td>{line.quantity}</td><td>{details.unit || 'Job'}</td><td>{entry.rate !== '' && entry.rate != null ? money(Number(entry.rate)) : '—'}</td><td>{complete ? money(line.amount) : '—'}{form && line.discount > 0 && <small>Net {money(line.net)}</small>}</td><td><div className="lsq-actions"><button className="bp-ui-icon-action" type="button" disabled={!canEdit} aria-label={`Edit work item ${index+1}`} title="Edit" onClick={()=>onEdit(entry)}><Pencil size={16} aria-hidden="true" /></button><button className="lsq-delete bp-ui-icon-action" type="button" disabled={!canEdit} aria-label={`Delete work item ${index+1}`} title="Delete" onClick={()=>onDelete(entry)}><Trash2 size={16} aria-hidden="true" /></button></div></td></tr>;
         })}
       </Fragment>)}</tbody></table>
     </div>
@@ -63,6 +64,11 @@ export default function QuotationWorkItemSummary({ items, masters, onEdit, onDel
             <span className="text-slate-600 tabular-nums">{line.quantity} {details.unit || 'Job'} × {entry.rate !== '' && entry.rate != null ? money(Number(entry.rate)) : 'Rate needed'}</span>
             <strong className="text-sm font-extrabold text-slate-950 tabular-nums">{complete ? money(line.amount) : '—'}</strong>
           </div>
+          {(entry.images || []).length > 0 && (
+            <div className="mt-2 pt-2 border-t border-slate-100">
+              <LineItemImageStrip images={entry.images} compact itemLabel={titleText} />
+            </div>
+          )}
           {form && line.discount > 0 && <span className="mt-1 block text-right text-xs text-slate-500">Discount {money(line.discount)} · Net {money(line.net)}</span>}
         </li>;
       })}</ul>

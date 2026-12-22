@@ -39,7 +39,7 @@ QUOTATION_PDF_SECTION_KEYS = frozenset({
     "notes", "terms_conditions", "work_duration", "payment_terms",
     "product_details", "work_procedures", "company_name", "contractor_address",
     "contractor_contact", "contractor_registration", "quotation_metadata",
-    "customer_details", "property_details", "quotation_items", "subtotal",
+    "customer_details", "property_details", "quotation_items", "item_images", "subtotal",
     "discount", "gst", "grand_total", "total_words", "prepared_signature",
     "authorized_signature", "footer_logo", "prepared_by", "inspected_by",
 })
@@ -893,9 +893,37 @@ def build_quotation_pdf(quotation, included_sections=None, group_by=None):
     effective_group_by = str(group_by or getattr(quotation, "group_by_mode", None) or "TRADE").strip().upper()
     if effective_group_by not in ("TRADE", "AREA"):
         effective_group_by = "TRADE"
-    all_items = list(quotation.items.select_related("room", "service_category", "service_type", "paint_type", "paint_brand", "unit").all())
+    all_items = list(
+        quotation.items.select_related("room", "service_category", "service_type", "paint_type", "paint_brand", "unit")
+        .prefetch_related("images")
+        .all()
+    )
+    has_painting_or_area_items = any(not item.is_additional_service or item.calculation_method == "AREA" for item in all_items) or not all_items
+    if not has_painting_or_area_items:
+        headers = ["Service / Product Category", "Room / Area", "Description", "Details / Unit", "Coats", "Qty", "Rate", "Total"]
+        rows = [[Paragraph(_text(label), header_style) for label in headers]]
+    show_item_images = "item_images" in included_sections
+
+    def _pdf_item_thumb(image_field, max_w=14*mm, max_h=12*mm):
+        try:
+            with image_field.open("rb") as fh:
+                pil = PILImage.open(fh)
+                pil = ImageOps.exif_transpose(pil)
+                if pil.mode != "RGB":
+                    pil = pil.convert("RGB")
+                pil.thumbnail((320, 280), PILImage.Resampling.LANCZOS)
+                buf = BytesIO()
+                pil.save(buf, format="JPEG", quality=80)
+                buf.seek(0)
+                w, h = pil.size
+                scale = min(max_w / max(w, 1), max_h / max(h, 1))
+                return Image(buf, width=w * scale, height=h * scale)
+        except Exception:
+            return None
+
+    evidence_photos = []
     grouped_rows = {}
-    for item in all_items:
+    for serial_no, item in enumerate(all_items, 1):
         details = item.specification_details or {}
         category = item.service_category_name_snapshot or item.custom_service_category or (item.service_category.name if item.service_category else "")
         service = item.service_name_snapshot or item.custom_service_type or (item.service_type.name if item.service_type else "")
@@ -920,7 +948,7 @@ def build_quotation_pdf(quotation, included_sections=None, group_by=None):
             badges.append("[50/50 Split]")
         if badges:
             description = f"{description} {' '.join(badges)}"
-        coats = str(item.coats or 1)
+        coats = "-" if item.is_additional_service else str(item.coats or 1)
         total = item.amount
         if quotation.discount_mode in ("LINE", "BOTH") and "discount" in included_sections:
             from .discounts import line_discount
@@ -928,8 +956,15 @@ def build_quotation_pdf(quotation, included_sections=None, group_by=None):
         total_dec = Decimal(str(total or 0))
         displayed_total = _indian_number(total, 2) if active else f"({_indian_number(total, 2)})"
         col_one = trade_heading if effective_group_by == "AREA" else heading
-        values = [col_one, _joined([area_heading if effective_group_by == "TRADE" else room, surface], " / ") or "-", description, _joined([brand, product], " / ") or "-", coats, _indian_number(item.quantity, 2), _indian_number(item.rate, 2), displayed_total]
-        grouped_rows.setdefault(heading, []).append((values, total_dec if active else Decimal("0.00")))
+        unit_label = item.unit_name_snapshot or item.custom_unit or (item.unit.name if item.unit else "")
+        brand_or_unit = _joined([brand, product], " / ") or (unit_label if not has_painting_or_area_items else "-")
+        item_images = list(item.images.all()) if show_item_images else []
+        primary_thumb = _pdf_item_thumb(item_images[0].image) if item_images else None
+        if item_images:
+            for photo in item_images:
+                evidence_photos.append((serial_no, area_heading or room or "General", description, photo))
+        values = [col_one, _joined([area_heading if effective_group_by == "TRADE" else room, surface], " / ") or "-", description, brand_or_unit, coats, _indian_number(item.quantity, 2), _indian_number(item.rate, 2), displayed_total]
+        grouped_rows.setdefault(heading, []).append((values, total_dec if active else Decimal("0.00"), primary_thumb))
 
     extra_table_styles = []
     ordered_headings = (
@@ -948,9 +983,16 @@ def build_quotation_pdf(quotation, included_sections=None, group_by=None):
             ("BOTTOMPADDING", (0, heading_row_idx), (-1, heading_row_idx), 4),
         ])
         section_total = Decimal("0.00")
-        for values, row_total in entries:
+        for values, row_total, primary_thumb in entries:
             section_total += row_total
-            rows.append([Paragraph(_text(value), table_body_style if index < 4 else numeric_cell) for index, value in enumerate(values)])
+            row_cells = []
+            for index, value in enumerate(values):
+                cell_para = Paragraph(_text(value), table_body_style if index < 4 else numeric_cell)
+                if index == 2 and primary_thumb is not None:
+                    row_cells.append([cell_para, Spacer(1, 1.5*mm), primary_thumb])
+                else:
+                    row_cells.append(cell_para)
+            rows.append(row_cells)
         subtotal_row_idx = len(rows)
         item_label = "item" if len(entries) == 1 else "items"
         rows.append([
@@ -1035,6 +1077,52 @@ def build_quotation_pdf(quotation, included_sections=None, group_by=None):
         included_sections,
         palette,
     )
+    if show_item_images and evidence_photos:
+        evidence_cells = []
+        caption_style = ParagraphStyle("bp-evidence-cap", parent=s["body"], fontSize=6.8, leading=8.5, spaceAfter=0)
+        for serial_no, area_txt, desc_txt, photo in evidence_photos:
+            card_img = _pdf_item_thumb(photo.image, max_w=54*mm, max_h=38*mm)
+            if card_img is None:
+                continue
+            label_parts = [f"<b>#{serial_no} · {_text(area_txt)}</b>", _text(desc_txt[:60])]
+            if photo.caption:
+                label_parts.append(f"<i>{_text(photo.caption)}</i>")
+            evidence_cells.append([card_img, Spacer(1, 1.5*mm), Paragraph("<br/>".join(label_parts), caption_style)])
+        if evidence_cells:
+            grid_rows = []
+            for offset in range(0, len(evidence_cells), 3):
+                chunk = evidence_cells[offset:offset + 3]
+                while len(chunk) < 3:
+                    chunk.append("")
+                grid_rows.append(chunk)
+            evidence_table = Table(
+                grid_rows,
+                colWidths=[60*mm, 60*mm, 60*mm],
+                cornerRadii=[6]*4,
+                style=TableStyle([
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("BOX", (0, 0), (-1, -1), .5, LINE),
+                    ("INNERGRID", (0, 0), (-1, -1), .4, LINE),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]),
+            )
+            evidence_header = Table(
+                [[Paragraph("INSPECTION PHOTO EVIDENCE", ParagraphStyle("quotation-evidence-heading", parent=s["label_inverse"], textColor=palette["on_dark"]))]],
+                colWidths=[180*mm],
+                style=TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), palette["dark"]),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), palette["on_dark"]),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ]),
+            )
+            evidence_header.keepWithNext = True
+            story += [Spacer(1, 4*mm), evidence_header, Spacer(1, 1.5*mm), evidence_table]
     signature_headers = []
     signature_values = []
     if "prepared_signature" in included_sections:

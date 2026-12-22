@@ -133,6 +133,16 @@ from .views import (
 )
 from .views import InvoiceListCreateView, InvoiceDetailView, InvoicePdfView, InvoiceReceiptPdfView, InvoicePaymentListCreateView, InvoicePaymentDetailView, CustomerInvoiceListView, CustomerInvoicePdfView, CustomerInvoiceReceiptPdfView
 from .views import ClientSearchView, SiteVisitListCreateView, SiteVisitDetailView
+from .inspection_views import (
+    SiteVisitInspectionItemListCreateView,
+    SiteVisitInspectionItemDetailView,
+    InspectionItemImageUploadView,
+    InspectionItemImageDeleteView,
+    StagedItemImageUploadView,
+    QuotationItemImageUploadView,
+    QuotationItemImageDeleteView,
+    SiteVisitBuildQuotationView,
+)
 
 
 urlpatterns = [
@@ -140,6 +150,14 @@ urlpatterns = [
     path("catalogues/<int:pk>/", CatalogueDetailView.as_view(), name="catalogue-detail"),
     path("catalogues/<int:pk>/versions/", CatalogueVersionCreateView.as_view(), name="catalogue-version-create"),
     path("catalogues/<int:pk>/versions/<int:version_id>/file/", CatalogueVersionFileView.as_view(), name="catalogue-version-file"),
+    path("site-visits/<int:visit_id>/inspection-items/", SiteVisitInspectionItemListCreateView.as_view(), name="site-visit-inspection-item-list-create"),
+    path("site-visits/<int:visit_id>/inspection-items/<int:item_id>/", SiteVisitInspectionItemDetailView.as_view(), name="site-visit-inspection-item-detail"),
+    path("site-visits/<int:visit_id>/build-quotation/", SiteVisitBuildQuotationView.as_view(), name="site-visit-build-quotation"),
+    path("inspection-items/<int:item_id>/images/", InspectionItemImageUploadView.as_view(), name="inspection-item-image-upload"),
+    path("inspection-images/<int:image_id>/", InspectionItemImageDeleteView.as_view(), name="inspection-item-image-delete"),
+    path("item-images/upload/", StagedItemImageUploadView.as_view(), name="staged-item-image-upload"),
+    path("quotation-items/<int:item_id>/images/", QuotationItemImageUploadView.as_view(), name="quotation-item-image-upload"),
+    path("quotation-item-images/<int:image_id>/", QuotationItemImageDeleteView.as_view(), name="quotation-item-image-delete"),
     path("<int:pk>/versions/", QuotationVersionSaveView.as_view(), name="quotation-version-save"),
     path("<int:pk>/draft/", QuotationDraftSaveView.as_view(), name="quotation-draft-save"),
     path("push-subscription/", WebPushSubscriptionView.as_view(), name="push-subscription"),

@@ -33,6 +33,7 @@ import {
   PremiumServiceDirectory,
 } from "../components/dashboard/PremiumDashboardComponents";
 import ContractorWorkspaceFeed from "../components/dashboard/ContractorWorkspaceFeed";
+import PropertyStage3D from "../components/three/PropertyStage3D.jsx";
 import "../components/dashboard/premium-dashboard.css";
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -191,7 +192,8 @@ export default function ContractorDashboard({ data = {}, revenue, revenueLoading
   return (
     <div className="contractor-dashboard pilot-dashboard">
       {/* Block 1: Compact greeting, single primary action, and calm quick links */}
-      <header className="contractor-clean-hero">
+      <header className="contractor-clean-hero bp-clean-hero-with-3d">
+        <PropertyStage3D variant="hero" mediaQuery="(min-width: 768px)" className="contractor-hero-3d hidden md:block" service="painting" />
         <div className="contractor-clean-hero__top">
           <div>
             <p className="contractor-clean-hero__eyebrow"><span className="pilot-workspace-dot" aria-hidden="true" />Home</p>

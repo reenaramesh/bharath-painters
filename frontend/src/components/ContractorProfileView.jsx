@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from "react";
-import { Paintbrush, House, Building2, Droplets, Hammer, CalendarDays, Images, Globe, MessageCircle, ContactRound, Download, X } from "lucide-react";
+import { Paintbrush, House, Building2, Droplets, Hammer, CalendarDays, Images, Globe, MessageCircle, ContactRound, Download, X, Copy, Check, ExternalLink } from "lucide-react";
 import "./ContractorProfileView.css";
 import { profileImageStyle } from "../utils/profileImagePosition";
 
@@ -91,6 +91,7 @@ export default function ContractorProfileView({
   profile,
   onBack,
   onShare,
+  onOpenPublicProfile,
   onCall,
   onSaveContact,
   onMessage,
@@ -108,7 +109,19 @@ export default function ContractorProfileView({
   const [downloading, setDownloading] = useState(false);
   const [downloadNotice, setDownloadNotice] = useState('');
   const [shareFile, setShareFile] = useState(null);
+  const [copiedTarget, setCopiedTarget] = useState('');
   useEffect(() => { setShareFile(null); }, [profile, tab, aboutExpanded]);
+
+  async function copyValue(value, target) {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedTarget(target);
+      window.setTimeout(() => setCopiedTarget((curr) => (curr === target ? '' : curr)), 1800);
+    } catch {
+      setDownloadNotice('Could not copy to clipboard.');
+    }
+  }
 
   async function downloadPng(shareImage = false) {
     if (!profileRef.current || downloadingRef.current) return;
@@ -242,6 +255,17 @@ export default function ContractorProfileView({
                 Verified
               </span>
             )}
+            {profile.bharathId && (
+              <button
+                type="button"
+                className="cp-id-pill bp-ui-action"
+                onClick={() => copyValue(profile.bharathId, 'id')}
+                title="Copy Profile ID"
+              >
+                {copiedTarget === 'id' ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                <span>ID: {profile.bharathId}</span>
+              </button>
+            )}
             {isOwnProfile && <button className="cp-btn cp-btn-primary cp-edit-btn cp-edit-top bp-ui-action" onClick={onEditProfile}>Edit Profile</button>}
           </div>
 
@@ -280,15 +304,28 @@ export default function ContractorProfileView({
               <span className="cp-rating-stars" aria-hidden="true">{'\u2605'.repeat(Math.min(5, Math.max(0, Math.floor(Number(profile.rating))))) + '\u2606'.repeat(5 - Math.min(5, Math.max(0, Math.floor(Number(profile.rating)))))}</span>
               <strong>{profile.rating}/5</strong>
             </span>}
-            <button type="button" className="cp-icon-button cp-gallery-placeholder bp-ui-icon-action" aria-label="Gallery (coming soon)" aria-disabled="true" title="Gallery (coming soon)"><Images className="cp-icon" /></button>
           </div>
 
           <ProfileSocialLinks links={profile.socialLinks || []} own={isOwnProfile} onEdit={onEditSocial}/>
-          <div className="cp-actions cp-actions-icons">
-            <button type="button" aria-label="Call" className="cp-btn cp-btn-primary bp-ui-action" onClick={onCall} disabled={!onCall} title={onCall ? 'Call' : 'Public phone unavailable'}><Icon type="phone"/></button>
-            <button type="button" aria-label="Message" className="cp-btn cp-btn-secondary bp-ui-action" onClick={onMessage} disabled={!onMessage} title={onMessage ? 'Message' : 'Message is available to connected customers'}><Icon type="message"/></button>
-            <button type="button" aria-label={requestActionLabel} className="cp-btn cp-btn-primary bp-ui-action" onClick={onRequestQuote} disabled={!onRequestQuote} title={onRequestQuote ? requestActionLabel : 'Appointments are available to connected customers'}>{['Book Appointment', 'Appointments'].includes(requestActionLabel) ? <CalendarDays className="cp-icon"/> : <Icon type="quote"/>}</button>
-            {onSaveContact && <button type="button" aria-label="Save contact" title="Save contact" className="cp-btn cp-btn-secondary bp-ui-icon-action" onClick={onSaveContact}><ContactRound className="cp-icon"/></button>}
+          <div className="cp-actions cp-actions-labeled">
+            <button type="button" className="cp-btn cp-btn-primary bp-ui-action" onClick={onCall} disabled={!onCall} title={onCall ? 'Call' : 'Public phone unavailable'}>
+              <Icon type="phone"/><span>Call</span>
+            </button>
+            <button type="button" className="cp-btn cp-btn-secondary bp-ui-action" onClick={onMessage} disabled={!onMessage} title={onMessage ? 'Message' : 'Message is available to connected customers'}>
+              <Icon type="message"/><span>Message</span>
+            </button>
+            <button type="button" className="cp-btn cp-btn-primary bp-ui-action" onClick={onRequestQuote} disabled={!onRequestQuote} title={onRequestQuote ? requestActionLabel : 'Appointments are available to connected customers'}>
+              {['Book Appointment', 'Appointments'].includes(requestActionLabel) ? <CalendarDays className="cp-icon"/> : <Icon type="quote"/>}
+              <span>{requestActionLabel}</span>
+            </button>
+            {onSaveContact && <button type="button" className="cp-btn cp-btn-secondary bp-ui-action" onClick={onSaveContact}>
+              <ContactRound className="cp-icon"/><span>Save Contact</span>
+            </button>}
+            {isOwnProfile && onOpenPublicProfile && (
+              <button type="button" className="cp-btn cp-btn-secondary cp-public-btn bp-ui-action" onClick={onOpenPublicProfile}>
+                <ExternalLink className="cp-icon"/><span>Public Profile</span>
+              </button>
+            )}
           </div>
 
         </section>
@@ -366,6 +403,39 @@ export default function ContractorProfileView({
               {serviceAreas.length > 0 && <section className="cp-section cp-service-areas" aria-label="Service areas"><h3>Service areas</h3><div className="cp-area-chips">{serviceAreas.map(area => <span className="cp-area-chip" key={area}>{area}</span>)}</div></section>}
 
               <ProfileProjects projects={projects} onViewAll={() => setProjectsOpen(true)} />
+
+              {(profile.bharathId || profile.qrImage || profile.publicUrl) && (
+                <section className="cp-section cp-public-card" aria-label="Public Profile Identity">
+                  <div className="cp-public-card-copy">
+                    <h3>Public Profile &amp; Verification ID</h3>
+                    <p className="cp-public-card-sub">Share your verified Profile ID or public link with customers and contractors.</p>
+                    {profile.bharathId && (
+                      <div className="cp-public-meta-row">
+                        <span className="cp-public-meta-label">Profile ID</span>
+                        <code className="cp-public-code">{profile.bharathId}</code>
+                        <button type="button" className="cp-mini-btn" onClick={() => copyValue(profile.bharathId, 'card-id')}>
+                          {copiedTarget === 'card-id' ? 'Copied' : 'Copy ID'}
+                        </button>
+                      </div>
+                    )}
+                    {profile.publicUrl && (
+                      <div className="cp-public-meta-row">
+                        <span className="cp-public-meta-label">Public URL</span>
+                        <span className="cp-public-url">{profile.publicUrl}</span>
+                        <button type="button" className="cp-mini-btn" onClick={() => copyValue(profile.publicUrl, 'card-url')}>
+                          {copiedTarget === 'card-url' ? 'Copied' : 'Copy Link'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {profile.qrImage && (
+                    <div className="cp-public-qr">
+                      <img src={profile.qrImage} alt="Profile verification QR" />
+                      <span>Scan to verify</span>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {profile.verifications?.length > 0 && (
                 <section className="cp-section">

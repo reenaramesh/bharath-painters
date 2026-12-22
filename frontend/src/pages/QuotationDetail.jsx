@@ -171,6 +171,7 @@ export default function QuotationDetail() {
     { key: "customer_details", label: "Customer details", group: "Parties" },
     { key: "property_details", label: "Property site details", group: "Parties" },
     { key: "quotation_items", label: "Quotation items table", group: "Estimate" },
+    { key: "item_images", label: "Line-item inspection photos", group: "Estimate", available: quotation.items?.some((item) => (item.images || []).length > 0) },
     { key: "subtotal", label: "Subtotal", group: "Estimate" },
     { key: "discount", label: "Discount", group: "Estimate", available: Number(quotation.discount) > 0 },
     { key: "gst", label: "GST", group: "Estimate", available: Number(quotation.gst_amount) > 0 },

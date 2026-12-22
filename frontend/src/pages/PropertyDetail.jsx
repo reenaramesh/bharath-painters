@@ -160,6 +160,8 @@ export default function PropertyDetail() {
           <div className="property-overview-actions flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
             {user?.role === "CONTRACTOR" && <button type="button" onClick={() => setShareOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-3 text-sm font-semibold text-white hover:bg-[#C2410C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EA580C] bp-ui-action"><Share2 aria-hidden="true" className="h-4 w-4" />Share Access</button>}
             {property.google_maps_url && <a href={property.google_maps_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"><MapPin className="h-4 w-4" />Open in Google Maps</a>}
+            {user?.role === "CONTRACTOR" && <Link to={`/site-visits?customer=${property.customer}&property=${property.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Schedule Visit</Link>}
+            {user?.role === "CONTRACTOR" && <Link to={`/quotations/quick?customer=${property.customer}&property=${property.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--bp-color-brand,#5740ec)] px-3 py-2 text-sm font-semibold text-white hover:opacity-95">Live Quote Pad</Link>}
             <Link to={`/quotations/new?customer=${property.customer}&property=${property.id}`} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Create Quotation</Link>
             <button
               type="button"

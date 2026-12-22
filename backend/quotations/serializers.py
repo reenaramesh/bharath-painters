@@ -26,7 +26,7 @@ from .models import (
     Property,
     Quotation,
     QuotationRoom,
-    QuotationItem, WorkChange, WorkChangeItem,
+    QuotationItem, QuotationItemImage, MAX_LINE_ITEM_IMAGES, WorkChange, WorkChangeItem,
     CustomerWorkHistory,
     WorkPhoto, PropertyRoom, PropertyMeasurement, ActivityLog,
     ProjectScope,
@@ -295,6 +295,19 @@ class ConnectionScopedCustomerMixin:
                     raise serializers.ValidationError({"mobile": "Add a separate customer to use a different mobile number."})
                 validated_data["mobile"] = normalized
             save_contact_details(instance, connection.contractor, validated_data)
+            syncable = ("name", "email", "whatsapp", "gst_number", "address", "city", "pincode")
+            customer_updates = []
+            for field in syncable:
+                if field in validated_data and (instance.contractor_id == connection.contractor_id or not getattr(instance, field)):
+                    setattr(instance, field, validated_data[field])
+                    customer_updates.append(field)
+            if customer_updates:
+                instance.save(update_fields=tuple(customer_updates) + ("updated_at",))
+                if "name" in customer_updates and instance.portal_user_id:
+                    parts = str(instance.name or "").strip().split(maxsplit=1)
+                    instance.portal_user.first_name = parts[0] if parts else ""
+                    instance.portal_user.last_name = parts[1] if len(parts) > 1 else ""
+                    instance.portal_user.save(update_fields=("first_name", "last_name"))
             scoped_values = {
                 connection_name: validated_data[public_name]
                 for public_name, connection_name in self.scoped_customer_fields.items()
@@ -906,8 +919,31 @@ class QuotationRoomSerializer(serializers.ModelSerializer):
 
 
 
+class QuotationItemImageSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QuotationItemImage
+        fields = ("id", "image_url", "caption", "sort_order", "created_at")
+        read_only_fields = fields
+
+    def get_image_url(self, obj):
+        if not getattr(obj, "image", None):
+            return ""
+        raw_url = obj.image.url
+        request = self.context.get("request")
+        return request.build_absolute_uri(raw_url) if request is not None else raw_url
+
+
 class QuotationItemSerializer(serializers.ModelSerializer):
 
+    images = QuotationItemImageSerializer(many=True, read_only=True)
+    staged_image_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        write_only=True,
+        required=False,
+        default=list,
+    )
     discount_amount = serializers.SerializerMethodField()
     net_amount = serializers.SerializerMethodField()
 
@@ -997,6 +1033,8 @@ class QuotationItemSerializer(serializers.ModelSerializer):
             "discount_value",
             "discount_amount",
             "net_amount",
+            "images",
+            "staged_image_ids",
 
             "created_at",
         )
@@ -2023,6 +2061,7 @@ class QuotationSerializer(serializers.ModelSerializer):
         for item_data in items_data:
 
             item_data = item_data.copy()
+            staged_image_ids = item_data.pop("staged_image_ids", None) or []
             item_data = self.resolve_item_masters(item_data)
 
             item_data.pop(
@@ -2075,10 +2114,11 @@ class QuotationSerializer(serializers.ModelSerializer):
 
             item_data["amount"] = amount
 
-            QuotationItem.objects.create(
+            created_item = QuotationItem.objects.create(
                 quotation=quotation,
                 **item_data
             )
+            self._attach_staged_images(created_item, staged_image_ids, quotation.contractor)
 
         # -------------------------------------------------
         # CALCULATE TOTALS
@@ -2202,6 +2242,7 @@ class QuotationSerializer(serializers.ModelSerializer):
             for item_data in items_data:
 
                 item_data = item_data.copy()
+                staged_image_ids = item_data.pop("staged_image_ids", None) or []
                 item_data = self.resolve_item_masters(item_data)
 
                 item_id = item_data.pop(
@@ -2339,6 +2380,7 @@ class QuotationSerializer(serializers.ModelSerializer):
                         )
 
                     item.save()
+                    self._attach_staged_images(item, staged_image_ids, instance.contractor)
 
                 # -------------------------------------------------
                 # CREATE NEW ITEM
@@ -2350,6 +2392,7 @@ class QuotationSerializer(serializers.ModelSerializer):
                         quotation=instance,
                         **item_data
                     )
+                    self._attach_staged_images(created_item, staged_image_ids, instance.contractor)
 
                     retained_item_ids.add(created_item.id)
 
@@ -2371,6 +2414,36 @@ class QuotationSerializer(serializers.ModelSerializer):
         self.freeze_measurement_source(measurement)
 
         return instance
+
+    @staticmethod
+    def _attach_staged_images(quotation_item, staged_ids, contractor):
+        if not staged_ids:
+            return
+        unique_ids = []
+        for raw_id in staged_ids:
+            try:
+                val = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            if val > 0 and val not in unique_ids:
+                unique_ids.append(val)
+        if not unique_ids:
+            return
+        existing_count = quotation_item.images.count()
+        remaining = max(0, MAX_LINE_ITEM_IMAGES - existing_count)
+        if remaining <= 0:
+            return
+        staged_rows = list(
+            QuotationItemImage.objects.filter(
+                pk__in=unique_ids,
+                contractor=contractor,
+                quotation_item__isnull=True,
+            ).order_by("id")[:remaining]
+        )
+        for offset, img in enumerate(staged_rows):
+            img.quotation_item = quotation_item
+            img.sort_order = existing_count + offset
+            img.save(update_fields=["quotation_item", "sort_order"])
 
 
 

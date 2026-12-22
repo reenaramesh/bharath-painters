@@ -3,20 +3,44 @@ import { recentFirst } from "../utils/workspaceLists.js";
 import "./mobile-workspace.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarDays, Search } from "lucide-react";
+import { CalendarDays, Search, Star } from "lucide-react";
 import api from "../api/client";
 import useAuth from "../context/useAuth";
+import ContractorDialog from "../components/ContractorDialog";
 import { EmptyState, ErrorState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
 import HiringWorkspaceNav from "../components/HiringWorkspaceNav";
 import "./jobs-schedules.css";
 import "./painter-portal.css";
 
 const sections = [
-  ["ALL", "All activity"],
-  ["POSTS", "My posts"],
-  ["ACCEPTED", "Accepted work"],
-  ["HISTORY", "Work history"],
+  ["ALL", "All"],
+  ["POSTS", "Jobs I Posted"],
+  ["ACCEPTED", "Active Work"],
+  ["HISTORY", "Finished"],
 ];
+
+const QUICK_REASONS = [
+  "Customer postponed work",
+  "Found another worker",
+  "Personal / health issue",
+  "Timing or travel issue",
+];
+
+function friendlyActivityStatus(status) {
+  return (
+    {
+      APPLIED: "Waiting for reply",
+      ACCEPTED: "Worker confirmed",
+      CANCELLATION_REQUESTED: "Cancel requested",
+      TRANSFER_REQUESTED: "Shift requested",
+      COMPLETED: "Work finished",
+      CANCELLED: "Cancelled",
+      REJECTED: "Not selected",
+      FILLED: "Team full",
+      OPEN: "Open for replies",
+    }[status] || String(status || "").replaceAll("_", " ")
+  );
+}
 
 export default function JobActivity() {
   const mobile = useMobileView();
@@ -31,6 +55,7 @@ export default function JobActivity() {
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState(null);
   const [transferTargets, setTransferTargets] = useState({});
+  const [modal, setModal] = useState(null);
 
   useEffect(() => { setSection(routeSection); }, [routeSection]);
 
@@ -63,24 +88,34 @@ export default function JobActivity() {
     load();
   }, [load]);
 
-  async function cancellation(row, action) {
+  function cancellation(row, action) {
     const defaultReason =
       action === "APPROVE"
         ? row.cancellation_reason
         : user?.role === "CONTRACTOR"
-          ? "Customer cancelled the service"
-          : "Personal reason";
-    const needsReason = action !== "REJECT";
-    const reason = needsReason
-      ? prompt("Reason for cancellation:", defaultReason || "")
-      : "";
-    if (needsReason && (reason === null || !reason.trim())) return;
+          ? "Customer postponed work"
+          : "Personal / health issue";
+    if (action === "REJECT") {
+      submitCancellation(row, action, "");
+      return;
+    }
+    setModal({
+      kind: "cancel",
+      row,
+      action,
+      reason: defaultReason || "",
+    });
+  }
+
+  async function submitCancellation(row, action, reason) {
+    if (action !== "REJECT" && !String(reason || "").trim()) return;
     setSavingId(row.id);
     try {
       await api.post(`/jobs/applications/${row.application_id}/cancellation/`, {
         action,
-        reason,
+        reason: String(reason || "").trim(),
       });
+      setModal(null);
       await load();
     } catch (requestError) {
       setError(
@@ -93,18 +128,18 @@ export default function JobActivity() {
     }
   }
 
-  async function rate(row) {
-    const subject =
-      user?.role === "CONTRACTOR" ? "Paint Applicator" : "contractor";
-    const rating = prompt(`Optional rating for the ${subject} (1 to 5):`, "5");
-    if (rating === null || rating === "") return;
-    const review = prompt("Optional feedback:", "") ?? "";
+  function rate(row) {
+    setModal({ kind: "rate", row, rating: 5, review: "" });
+  }
+
+  async function submitRating(row, rating, review) {
     setSavingId(row.id);
     try {
       await api.post(`/jobs/applications/${row.application_id}/rating/`, {
-        rating,
-        review,
+        rating: String(rating),
+        review: String(review || "").trim(),
       });
+      setModal(null);
       await load();
     } catch (requestError) {
       setError(
@@ -117,20 +152,25 @@ export default function JobActivity() {
     }
   }
 
-  async function requestTransfer(row) {
+  function requestTransfer(row) {
     const targetJobId = transferTargets[row.id];
     if (!targetJobId) return;
-    const reason = prompt(
-      "Reason for requesting this transfer:",
-      "Personal request",
-    );
-    if (reason === null) return;
+    setModal({
+      kind: "transfer",
+      row,
+      targetJobId,
+      reason: "Personal / health issue",
+    });
+  }
+
+  async function submitTransfer(row, targetJobId, reason) {
     setSavingId(row.id);
     try {
       await api.post(`/jobs/applications/${row.application_id}/reassign/`, {
         target_job_id: targetJobId,
-        reason,
+        reason: String(reason || "").trim(),
       });
+      setModal(null);
       await load();
     } catch (requestError) {
       setError(
@@ -183,7 +223,7 @@ export default function JobActivity() {
 
   return (
     <div className={`space-y-6 jobs-schedules-page bp-job-activity-page ${user?.role === "PAINTER" ? "painter-portal-page painter-job-activity-page" : ""}`}>
-      <PageHeader eyebrow={user?.role === "CONTRACTOR" ? "Jobs & Applications" : "People and workforce"} title={user?.role === "CONTRACTOR" ? "Applications & Invitations" : "Job Activity"} description="Review applications, assignments and their latest activity."  />
+      <PageHeader eyebrow={user?.role === "CONTRACTOR" ? "Work & Labour" : "My Work"} title={user?.role === "CONTRACTOR" ? "Work Updates & Replies" : "My Work Updates"} description="See worker replies, active jobs, cancellations, and finished work in simple steps."  />
       <HiringWorkspaceNav />
       {user?.role === "PAINTER" && <section className="painter-activity-focus" aria-label="Painter job activity summary"><div><span>Accepted work</span><strong>{rows.filter((row) => row.status === "ACCEPTED").length}</strong><small>Jobs you have accepted</small></div><div className="is-action"><span>Waiting on action</span><strong>{rows.filter((row) => ["CANCELLATION_REQUESTED", "TRANSFER_REQUESTED"].includes(row.status)).length}</strong><small>Requests to review</small></div><div><span>History records</span><strong>{rows.filter((row) => row.section === "HISTORY").length}</strong><small>Past work activity</small></div></section>}
       {error && <ErrorState message={error} onRetry={load} className="min-h-0 rounded-2xl border border-red-100 bg-white p-5" />}
@@ -242,7 +282,7 @@ export default function JobActivity() {
                       {row.person || "—"}
                     </p>
                   </div>
-                  <StatusBadge status={row.status} label={String(row.status).replaceAll("_", " ")} tone={activityTone(row.status)} />
+                  <StatusBadge status={row.status} label={friendlyActivityStatus(row.status)} tone={activityTone(row.status)} />
                 </div>
               </header>
               <div className="grid grid-cols-2 gap-px bg-slate-200">
@@ -346,7 +386,7 @@ export default function JobActivity() {
                     {row.location || "—"}
                   </td>
                   <td className="px-4 py-4">
-                    <StatusBadge status={row.status} label={String(row.status).replaceAll("_", " ")} tone={activityTone(row.status)} />
+                    <StatusBadge status={row.status} label={friendlyActivityStatus(row.status)} tone={activityTone(row.status)} />
                   </td>
                   <td className="max-w-xs px-4 py-4 text-slate-500">
                     {row.cancellation_reason && (
@@ -387,6 +427,138 @@ export default function JobActivity() {
           {!visible.length && <EmptyState title="No job activity found"  />}
         </div>
       </SectionCard>
+
+      {modal?.kind === "cancel" && (
+        <ContractorDialog
+          title={modal.action === "APPROVE" ? "Confirm cancellation" : "Why are you cancelling?"}
+          icon={CalendarDays}
+          size="md"
+          onClose={() => !savingId && setModal(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitCancellation(modal.row, modal.action, modal.reason);
+            }}
+            className="mt-3 space-y-4"
+          >
+            <p className="text-sm text-slate-600">{modal.row.title}</p>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_REASONS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setModal((m) => ({ ...m, reason: chip }))}
+                  className={`min-h-10 rounded-full border px-3 text-xs font-semibold ${modal.reason === chip ? "border-[#5740ec] bg-indigo-50 text-[#5740ec]" : "border-slate-300 bg-white text-slate-700"}`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm font-semibold text-slate-800">
+              Reason
+              <input
+                required
+                value={modal.reason}
+                onChange={(e) => setModal((m) => ({ ...m, reason: e.target.value }))}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t pt-3">
+              <button type="button" onClick={() => setModal(null)} className="min-h-11 rounded-xl border px-4 text-sm font-semibold">Back</button>
+              <button disabled={Boolean(savingId) || !modal.reason.trim()} className="min-h-11 rounded-xl bg-red-600 px-5 text-sm font-bold text-white disabled:opacity-50">
+                {savingId ? "Saving..." : "Confirm Cancel"}
+              </button>
+            </div>
+          </form>
+        </ContractorDialog>
+      )}
+
+      {modal?.kind === "transfer" && (
+        <ContractorDialog title="Shift to another job" icon={CalendarDays} size="md" onClose={() => !savingId && setModal(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitTransfer(modal.row, modal.targetJobId, modal.reason);
+            }}
+            className="mt-3 space-y-4"
+          >
+            <div className="flex flex-wrap gap-2">
+              {QUICK_REASONS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setModal((m) => ({ ...m, reason: chip }))}
+                  className={`min-h-10 rounded-full border px-3 text-xs font-semibold ${modal.reason === chip ? "border-[#5740ec] bg-indigo-50 text-[#5740ec]" : "border-slate-300 bg-white text-slate-700"}`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm font-semibold text-slate-800">
+              Short note
+              <input
+                required
+                value={modal.reason}
+                onChange={(e) => setModal((m) => ({ ...m, reason: e.target.value }))}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t pt-3">
+              <button type="button" onClick={() => setModal(null)} className="min-h-11 rounded-xl border px-4 text-sm font-semibold">Back</button>
+              <button disabled={Boolean(savingId)} className="min-h-11 rounded-xl bg-[#5740ec] px-5 text-sm font-bold text-white disabled:opacity-50">
+                {savingId ? "Sending..." : "Send Shift Request"}
+              </button>
+            </div>
+          </form>
+        </ContractorDialog>
+      )}
+
+      {modal?.kind === "rate" && (
+        <ContractorDialog
+          title={`Rate ${user?.role === "CONTRACTOR" ? "worker" : "contractor"}`}
+          icon={Star}
+          size="md"
+          onClose={() => !savingId && setModal(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitRating(modal.row, modal.rating, modal.review);
+            }}
+            className="mt-3 space-y-4"
+          >
+            <p className="text-sm text-slate-600">Tap how the experience was (1 to 5 stars):</p>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setModal((m) => ({ ...m, rating: star }))}
+                  className={`flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border text-sm font-bold ${Number(modal.rating) >= star ? "border-amber-400 bg-amber-50 text-amber-700" : "border-slate-200 bg-white text-slate-400"}`}
+                >
+                  ★ {star}
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm font-semibold text-slate-800">
+              Short note (optional)
+              <input
+                value={modal.review}
+                onChange={(e) => setModal((m) => ({ ...m, review: e.target.value }))}
+                placeholder="Good work, came on time..."
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bp-ui-control"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t pt-3">
+              <button type="button" onClick={() => setModal(null)} className="min-h-11 rounded-xl border px-4 text-sm font-semibold">Skip</button>
+              <button disabled={Boolean(savingId)} className="min-h-11 rounded-xl bg-[#5740ec] px-5 text-sm font-bold text-white disabled:opacity-50">
+                {savingId ? "Saving..." : "Save Rating"}
+              </button>
+            </div>
+          </form>
+        </ContractorDialog>
+      )}
     </div>
   );
 }

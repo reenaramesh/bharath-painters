@@ -12,6 +12,8 @@ import {
   parseBatchServiceLines,
 } from "../utils/batchServiceParser.js";
 import { findSqftUnit } from "../utils/quotationUnits.js";
+import LineItemImageStrip from "./LineItemImageStrip.jsx";
+import { deleteQuotationLineItemImage, uploadStagedLineItemImage } from "../utils/lineItemImages.js";
 import "./single-line-quick-add.css";
 
 const money = (value) =>
@@ -23,6 +25,25 @@ const money = (value) =>
 
 function sanitizeLine({ _headingName, _unitLabel, ...line }) {
   return line;
+}
+
+function defaultUnitForSelection(units = [], headingName = "", suggestion = null) {
+  if (suggestion?.defaultUnitId) {
+    const byId = units.find((u) => String(u.id) === String(suggestion.defaultUnitId));
+    if (byId) return byId;
+  }
+  if (suggestion?.defaultUnitName) {
+    const byName = units.find((u) => String(u.name || "").trim().toLowerCase() === String(suggestion.defaultUnitName).trim().toLowerCase());
+    if (byName) return byName;
+  }
+  const lowerHeading = String(headingName || "").toLowerCase();
+  if (lowerHeading.includes("paint") || lowerHeading.includes("waterproof")) {
+    return findSqftUnit(units) || units[0] || null;
+  }
+  if (lowerHeading.includes("electr")) {
+    return units.find((u) => /^(nos|point|job)$/i.test(String(u.name || "").trim())) || units[0] || null;
+  }
+  return units.find((u) => /^(job|nos|no\.?|unit)$/i.test(String(u.name || "").trim())) || findSqftUnit(units) || units[0] || null;
 }
 
 export default function SingleLineServiceQuickAdd({
@@ -46,11 +67,14 @@ export default function SingleLineServiceQuickAdd({
   const [headingOverride, setHeadingOverride] = useState("");
   const [roomKey, setRoomKey] = useState("");
   const [brandId, setBrandId] = useState("");
+  const [unitId, setUnitId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [rate, setRate] = useState("");
   const [saveToMaster, setSaveToMaster] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [formError, setFormError] = useState("");
+  const [stagedImages, setStagedImages] = useState([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [batchText, setBatchText] = useState("");
   const [batchHeadingOverrides, setBatchHeadingOverrides] = useState({});
   const [packFeedback, setPackFeedback] = useState("");
@@ -120,6 +144,8 @@ export default function SingleLineServiceQuickAdd({
     setQuery(entry.label);
     setSelectedSuggestion(entry);
     setHeadingOverride("");
+    const pickedUnit = defaultUnitForSelection(units, entry.headingName, entry);
+    setUnitId(pickedUnit ? String(pickedUnit.id) : "");
     if (entry.defaultRate !== "" && entry.defaultRate !== null && entry.defaultRate !== undefined) {
       setRate(String(entry.defaultRate));
     }
@@ -134,6 +160,27 @@ export default function SingleLineServiceQuickAdd({
     setHeadingOverride("");
     setDropdownOpen(true);
     setFormError("");
+  }
+
+  async function handleUploadSinglePhotos(files) {
+    setUploadingPhoto(true);
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        const res = await uploadStagedLineItemImage(file);
+        uploaded.push(res);
+      }
+      setStagedImages((current) => [...current, ...uploaded].slice(0, 3));
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function handleDeleteSinglePhoto(img) {
+    if (img?.id) {
+      try { await deleteQuotationLineItemImage(img.id); } catch { /* remove locally even if already detached */ }
+    }
+    setStagedImages((current) => current.filter((entry) => entry.id !== img.id));
   }
 
   function handleSubmit(event) {
@@ -159,8 +206,13 @@ export default function SingleLineServiceQuickAdd({
       suggestions.find((entry) => entry.label.toLowerCase() === label.toLowerCase()) ||
       null;
 
-    const unitId = sqftUnit ? String(sqftUnit.id) : "";
-    const customUnit = sqftUnit ? "" : "Sq ft";
+    const resolvedUnitObj =
+      (unitId && units.find((u) => String(u.id) === String(unitId))) ||
+      defaultUnitForSelection(units, effectiveHeadingName, matched) ||
+      sqftUnit ||
+      null;
+    const resolvedUnitId = resolvedUnitObj ? String(resolvedUnitObj.id) : "";
+    const customUnit = resolvedUnitObj ? "" : "Job";
 
     emitLines([
       {
@@ -182,7 +234,7 @@ export default function SingleLineServiceQuickAdd({
         is_additional_service: !effectiveHeadingName.toLowerCase().includes("paint"),
         coats: 1,
         quantity: qtyNum,
-        unit: unitId,
+        unit: resolvedUnitId,
         custom_unit: customUnit,
         rate: String(rateNum),
         property_room_id: chosenRoom?.propertyRoomId || "",
@@ -190,6 +242,8 @@ export default function SingleLineServiceQuickAdd({
         room_name: chosenRoom?.name || "General",
         included_areas: [chosenRoom?.name || "General"],
         lumpsum_item_pending: false,
+        images: stagedImages,
+        staged_image_ids: stagedImages.map((img) => img.id),
         specification_details: {
           surface: null,
           single_line_heading: effectiveHeadingName,
@@ -201,8 +255,10 @@ export default function SingleLineServiceQuickAdd({
     setSelectedSuggestion(null);
     setHeadingOverride("");
     setBrandId("");
+    setUnitId("");
     setQuantity("1");
     setRate("");
+    setStagedImages([]);
     setSaveToMaster(false);
     setDropdownOpen(false);
     setFormError("");
@@ -405,14 +461,20 @@ export default function SingleLineServiceQuickAdd({
 
             <label className="slq-field">
               <span className="slq-field-label">Unit</span>
-              <input
+              <select
                 aria-label="Quick-add Unit"
-                type="text"
-                readOnly
-                value="Sq.ft"
+                className="bp-ui-control slq-control"
+                value={unitId || (defaultUnitForSelection(units, effectiveHeadingName, selectedSuggestion)?.id ? String(defaultUnitForSelection(units, effectiveHeadingName, selectedSuggestion).id) : "")}
                 disabled={disabled}
-                className="bp-ui-control slq-control cursor-default bg-slate-50 font-semibold text-slate-700"
-              />
+                onChange={(event) => setUnitId(event.target.value)}
+              >
+                {units.length === 0 && <option value="">Job</option>}
+                {units.map((u) => (
+                  <option key={u.id} value={String(u.id)}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label className="slq-field">
@@ -441,13 +503,28 @@ export default function SingleLineServiceQuickAdd({
               <button
                 type="button"
                 className="slq-add-btn bp-ui-action"
-                disabled={disabled || !query.trim()}
+                disabled={disabled || uploadingPhoto || !query.trim()}
                 onClick={handleSubmit}
               >
                 <Plus size={16} aria-hidden="true" />
                 Add Work
               </button>
             </div>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">
+              Line-item inspection photos (optional, up to 3)
+            </p>
+            <LineItemImageStrip
+              images={stagedImages}
+              editable={!disabled}
+              busy={uploadingPhoto}
+              compact
+              itemLabel={query.trim() || "New work item"}
+              onUploadFiles={handleUploadSinglePhotos}
+              onDeleteImage={handleDeleteSinglePhoto}
+            />
           </div>
 
           <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">

@@ -21,6 +21,10 @@ export function mapContractorProfile(data, directory = {}, { isOwnProfile = fals
   }));
   return {
     id: directory.id || card.bharath_id,
+    bharathId: card.bharath_id || directory.bharath_id || undefined,
+    publicUrl: data?.profile_url || undefined,
+    qrImage: data?.qr_image || undefined,
+    pdfUrl: data?.pdf_url || undefined,
     name: card.title || directory.company_name || directory.business_name || directory.owner_name,
     contractorName: card.owner_name || directory.owner_name,
     coreService: card.services?.[0] || directory.services?.[0],

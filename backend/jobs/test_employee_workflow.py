@@ -1,4 +1,4 @@
-﻿from datetime import timedelta
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 from django.test import TestCase
@@ -87,8 +87,10 @@ class EmployeeWorkflowTests(TestCase):
         self.assertEqual(self.client.post(self.url, {'date': str(self.today), 'status': 'PRESENT'}, format='json').status_code, 404)
 
     def test_employee_directory_includes_attendance_totals_filtered_by_month_and_date(self):
-        ApplicatorAttendance.objects.create(membership=self.member, date=self.today-timedelta(days=2), status='PRESENT', overtime_hours=Decimal('1.5'))
-        ApplicatorAttendance.objects.create(membership=self.member, date=self.today-timedelta(days=1), status='HALF_DAY', overtime_hours=Decimal('0.5'))
+        present_day = self.today.replace(day=15 if self.today.day != 15 else 14)
+        half_day = self.today.replace(day=16 if self.today.day != 16 else 17)
+        ApplicatorAttendance.objects.create(membership=self.member, date=present_day, status='PRESENT', overtime_hours=Decimal('1.5'))
+        ApplicatorAttendance.objects.create(membership=self.member, date=half_day, status='HALF_DAY', overtime_hours=Decimal('0.5'))
         ApplicatorAttendance.objects.create(membership=self.member, date=self.today, status='ABSENT')
         url = '/api/jobs/in-house-applicators/'
 

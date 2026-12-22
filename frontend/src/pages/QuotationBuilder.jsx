@@ -7,6 +7,8 @@ import QuotationDiscountControls from "../components/QuotationDiscountControls.j
 import QuotationPricingRows from "../components/QuotationPricingRows.jsx";
 import QuotationWorkItemSummary from "../components/QuotationWorkItemSummary.jsx";
 import SingleLineServiceQuickAdd from "../components/SingleLineServiceQuickAdd.jsx";
+import LineItemImageStrip from "../components/LineItemImageStrip.jsx";
+import { deleteQuotationLineItemImage, uploadQuotationLineItemImage, uploadStagedLineItemImage } from "../utils/lineItemImages.js";
 import { QuotationLineItemPopup } from "../components/QuotationLineItemPopup.jsx";
 import { findSqftUnit } from "../utils/quotationUnits.js";
 import { missingQuotationFields, missingLumpSumItemFields, isUnfinishedLumpSumItem, retainedItemValidationMessage, clearItemValidationMessage } from "../utils/quotationItemValidation.js";
@@ -118,6 +120,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const sourceLead = searchParams.get("lead") ?? recovered?.sourceLead ?? initialQuotation?.lead ?? null;
+  const sourceSiteVisit = searchParams.get("site_visit") ?? recovered?.sourceSiteVisit ?? initialQuotation?.linked_site_visit ?? null;
   const [leadContext, setLeadContext] = useState(null);
   const [step, setStep] = useState(recovered?.step ?? (location.state?.resumeReview ? 2 : 0));
   const [useMeasurements, setUseMeasurements] = useState(recovered?.useMeasurements ?? (initialQuotation ? initialQuotation.quotation_type === "MEASUREMENT" : (Boolean(searchParams.get("measurement")) || !location.pathname.endsWith("new-manual"))));
@@ -737,7 +740,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
   const submissionLock = useRef(false);
   const builderSnapshot=JSON.stringify({form,items,groupAssignments,selectedRoomIds,selectedFieldIds});
   const initialSnapshot=useRef(recovered?.initialSnapshot || builderSnapshot);
-  const recoveryState = useMemo(() => ({form,items,groupAssignments,selectedRoomIds,selectedFieldIds,specialWalls,selectedMeasurementId,useMeasurements,step,customerSearch,workEditorRecovery,specialWallEditor,specialWallRecovery:specialWallEditor ? specialWallRecovery : null,initialSnapshot:initialSnapshot.current,savedRooms,measurements,measurementRecords,sourceLead}), [form,items,groupAssignments,selectedRoomIds,selectedFieldIds,specialWalls,selectedMeasurementId,useMeasurements,step,customerSearch,workEditorRecovery,specialWallEditor,specialWallRecovery,savedRooms,measurements,measurementRecords,sourceLead]);
+  const recoveryState = useMemo(() => ({form,items,groupAssignments,selectedRoomIds,selectedFieldIds,specialWalls,selectedMeasurementId,useMeasurements,step,customerSearch,workEditorRecovery,specialWallEditor,specialWallRecovery:specialWallEditor ? specialWallRecovery : null,initialSnapshot:initialSnapshot.current,savedRooms,measurements,measurementRecords,sourceLead,sourceSiteVisit}), [form,items,groupAssignments,selectedRoomIds,selectedFieldIds,specialWalls,selectedMeasurementId,useMeasurements,step,customerSearch,workEditorRecovery,specialWallEditor,specialWallRecovery,savedRooms,measurements,measurementRecords,sourceLead,sourceSiteVisit]);
   const latestRecovery = useRef(recoveryState);
   latestRecovery.current = recoveryState;
   useEffect(() => {
@@ -1056,6 +1059,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
         delete item.surface_id;
         delete item.property_room_id;
         delete item.opening_type;
+        delete item.images;
         for (const key of ["parent_field_id", "name", "finish", "primer_coats", "notes", "work_description", "custom_work_name", "work_type_name", "specification_base_description"]) delete item[key];
         return Object.fromEntries(
           Object.entries(item)
@@ -1108,6 +1112,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
         ...form,
         quotation_type: savedQuotation?.quotation_type || (useMeasurements ? "MEASUREMENT" : "MANUAL_LUMPSUM"),
         lead: sourceLead ? Number(sourceLead) : null,
+        linked_site_visit: sourceSiteVisit ? Number(sourceSiteVisit) : null,
         customer: Number(form.customer),
         property: Number(form.property),
         measurement_record: useMeasurements && selectedMeasurementId ? Number(selectedMeasurementId) : null,
@@ -1874,11 +1879,13 @@ function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selec
   const saveItem = async () => {
     if (lumpsum && currentMissing.length) { setItemError("invalid"); return; }
     if (!await canClose()) return;
-    if (sqftUnit) {
-      updateItem(index, "unit", sqftUnit.id);
-      updateItem(index, "custom_unit", "");
-    } else if (!item.unit && !item.custom_unit) {
-      updateItem(index, "custom_unit", "Sq ft");
+    if (!item.unit && !item.custom_unit) {
+      if (sqftUnit) {
+        updateItem(index, "unit", sqftUnit.id);
+        updateItem(index, "custom_unit", "");
+      } else {
+        updateItem(index, "custom_unit", "Job");
+      }
     }
     if (!lumpsum) { close(); return; }
     updateItem(index, "lumpsum_item_pending", false);
@@ -1921,7 +1928,22 @@ function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selec
               <input placeholder="Qty" inputMode="decimal" type="number" min="0.01" step="0.01" value={item.quantity} readOnly={Boolean(item.calculation_method && item.calculation_method!=="MANUAL") || Boolean(item.field_id)} aria-invalid={Number(item.quantity || 0) <= 0} onChange={(event) => updateItem(index, "quantity", event.target.value)} className={(requiredControl(Number(item.quantity || 0) <= 0)) + " bp-ui-control"} />{fieldError("Quantity")}
             </label>
             <label className="block text-sm font-semibold">Unit
-              <input aria-label={lumpsum ? "MOU" : "Unit"} type="text" readOnly value="Sq.ft" className={`${control} min-h-[44px] cursor-default bg-slate-50 font-semibold text-slate-700 bp-ui-control`} />
+              <select
+                aria-label={lumpsum ? "MOU" : "Unit"}
+                value={item.unit ? String(item.unit) : (sqftUnit ? String(sqftUnit.id) : "")}
+                disabled={Boolean(item.field_id)}
+                onChange={(event) => {
+                  updateItem(index, "unit", event.target.value);
+                  updateItem(index, "custom_unit", "");
+                }}
+                className={`${control} min-h-[44px] bg-white font-semibold text-slate-800 bp-ui-control`}
+              >
+                {masters.units.map((u) => (
+                  <option key={u.id} value={String(u.id)}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="col-span-2 block text-sm font-semibold sm:col-span-1">{item.field_id || lumpsum ? "Rate per unit (₹)" : "Rate"}
               <input placeholder="Enter rate in ₹" inputMode="decimal" type="number" min="0" step="0.01" value={item.rate} aria-invalid={item.rate === "" || item.rate === null || item.rate === undefined} onChange={(event) => updateItem(index, "rate", event.target.value)} className={(requiredControl(item.rate === "" || item.rate === null || item.rate === undefined)) + " min-h-[44px] bp-ui-control"} />{fieldError("Rate")}
@@ -1951,6 +1973,51 @@ function MobileRateDialog({ item, index, masters, savedRooms, roomOptions, selec
               {String(item.description || "").trim() && !descriptionSaved && <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-800"><input type="checkbox" checked={Boolean(item.promote_to_master)} onChange={(event) => updateItem(index, "promote_to_master", event.target.checked)} className="h-4 w-4 accent-[#EA580C]" />Save this description for future quotations</label>}
             </div>
           </details>
+          <div className={`rounded-xl border border-slate-200 bg-white p-3 ${lumpsum ? "lsq-item-form__full" : ""}`}>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+              Line-item inspection photos (up to 3)
+            </p>
+            <LineItemImageStrip
+              images={item.images || []}
+              editable
+              itemLabel={item.description || `Work item ${index + 1}`}
+              onUploadFiles={async (files) => {
+                const uploaded = [];
+                for (const file of files) {
+                  uploaded.push(
+                    item.id
+                      ? await uploadQuotationLineItemImage(item.id, file)
+                      : await uploadStagedLineItemImage(file),
+                  );
+                }
+                updateItem(index, "images", [...(item.images || []), ...uploaded].slice(0, 3));
+                if (!item.id) {
+                  updateItem(
+                    index,
+                    "staged_image_ids",
+                    [...(item.staged_image_ids || []), ...uploaded.map((img) => img.id)],
+                  );
+                }
+              }}
+              onDeleteImage={async (img) => {
+                if (img?.id) {
+                  await deleteQuotationLineItemImage(img.id);
+                }
+                updateItem(
+                  index,
+                  "images",
+                  (item.images || []).filter((entry) => entry.id !== img.id),
+                );
+                if (!item.id) {
+                  updateItem(
+                    index,
+                    "staged_image_ids",
+                    (item.staged_image_ids || []).filter((idVal) => idVal !== img.id),
+                  );
+                }
+              }}
+            />
+          </div>
           <div className={`flex items-center justify-between rounded-2xl bg-[#0F172A] px-4 py-3 text-white ${lumpsum ? "lsq-item-form__full" : ""}`}><span className="text-xs font-bold uppercase tracking-wide text-slate-300">Item Total</span><b className="text-xl text-orange-400 tabular-nums">{money(amount)}</b></div>
         </div>
     </Frame>

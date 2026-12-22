@@ -434,6 +434,7 @@ def share_quotation_items(work_order, items):
         rows.append(SubcontractWorkOrderScope(
             work_order=work_order,
             category=item.service_category,
+            source_quotation_item=item,
             title_snapshot=(item.description or item.service_name_snapshot or "Service")[:200],
             category_name_snapshot=item.service_category_name_snapshot or item.custom_service_category or (item.service_category.name if item.service_category else ""),
             work_description_snapshot=(item.service_name_snapshot or item.custom_service_type or (item.service_type.name if item.service_type else ""))[:200],

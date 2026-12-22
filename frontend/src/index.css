@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root {
   font-family:
@@ -1102,10 +1102,12 @@ textarea.bp-control {
   .bp-topbar { min-height: 72px; }
 }
 @media (max-width: 639px) {
-  .bp-topbar-language { gap: 4px; padding-inline: 6px; }
-  .bp-topbar-language svg { display: none; }
-  .bp-topbar-language select { max-width: 80px; }
-  .bp-topbar-profile { gap: 0; padding-inline: 2px; }
+  .bp-topbar .bp-shell-icon-button { min-width: 40px; width: 40px; }
+  .bp-topbar-profile { gap: 0; min-width: 40px; justify-content: center; padding-inline: 2px; }
+}
+.bp-topbar-lang-wrap:focus-within .bp-topbar-lang-pill {
+  outline: 3px solid var(--bp-focus-ring);
+  outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .bp-shell-icon-button,

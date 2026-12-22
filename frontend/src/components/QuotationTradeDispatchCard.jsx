@@ -18,6 +18,8 @@ const TRADE_DOT_COLORS = {
   cleaning: "var(--bp-trade-cleaning, #0891b2)",
   carpentry: "var(--bp-trade-carpentry, #a16207)",
   plumbing: "var(--bp-trade-plumbing, #2563eb)",
+  electrical: "var(--bp-trade-electrical, #d97706)",
+  "waterproofing & civil": "var(--bp-trade-waterproofing, #0d9488)",
   "basic repair": "var(--bp-trade-repair, #7c3aed)",
 };
 

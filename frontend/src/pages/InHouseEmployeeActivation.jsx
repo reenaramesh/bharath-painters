@@ -56,6 +56,12 @@ export default function InHouseEmployeeActivation() {
       <span className="grid h-12 w-12 place-items-center rounded-xl bg-amber-400"><KeyRound aria-hidden="true" /></span>
       <p className="mt-5 text-xs font-bold uppercase tracking-widest text-slate-700">Bharath Apps · Permanent workforce</p>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-950 bp-ui-page-title">Set your password</h1>
+      <div className="bp-auth-progress-track mt-3" aria-hidden="true">
+        <div
+          className={`bp-auth-progress-fill ${success || (password.length >= 8 && password === confirmPassword) ? "is-complete" : ""} ${busy || loading ? "is-submitting" : ""}`}
+          style={{ width: `${success ? 100 : (password.length >= 8 ? 50 : 12) + (confirmPassword.length >= 8 && password === confirmPassword ? 50 : 0)}%` }}
+        />
+      </div>
       <p role="status" className="mt-3 text-sm leading-6 text-slate-600">{loading ? "Checking your employee activation link..." : success || (employee ? `Welcome, ${employee.name}. Create a password for your employee account ending in ${employee.mobile?.slice(-4)}.` : "Ask your employer for a new activation link if this one has expired.")}</p>
       <p id="employee-activation-error" role="alert" className={error ? "mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700" : "sr-only"}>{error}</p>
       {canRetry && <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-4 font-semibold text-slate-700 bp-ui-action">Retry loading activation</button>}

@@ -4126,7 +4126,11 @@ class SiteVisitListCreateView(APIView):
     def get(self, request):
         if request.user.role != BharathUser.Roles.CONTRACTOR:
             return Response({"detail": "Contractor access only."}, status=status.HTTP_403_FORBIDDEN)
-        queryset = SiteVisit.objects.filter(contractor=request.user).select_related("opportunity", "customer", "property", "assigned_person")
+        queryset = (
+            SiteVisit.objects.filter(contractor=request.user)
+            .select_related("opportunity", "customer", "property", "assigned_person")
+            .prefetch_related("inspection_items__images")
+        )
         status_filter = str(request.query_params.get("status") or "").upper()
         if status_filter:
             queryset = queryset.filter(status=status_filter)
@@ -4190,6 +4194,8 @@ class SiteVisitListCreateView(APIView):
 def site_visit_data(item):
     from .customer_contacts import contractor_customer_details
     contact = contractor_customer_details(item.customer, item.contractor)
+    inspected = list(item.inspection_items.all()) if hasattr(item, "inspection_items") else []
+    photo_count = sum(entry.images.count() for entry in inspected)
     return {
         "id": item.id, "reference_no": item.reference_no,
         "opportunity": item.opportunity_id,
@@ -4203,11 +4209,29 @@ def site_visit_data(item):
         "assigned_person": item.assigned_person_id,
         "contact_person": item.contact_person, "contact_mobile": item.contact_mobile,
         "status": item.status, "notes": item.notes, "created_at": item.created_at,
+        "inspection_item_count": len(inspected),
+        "inspection_photo_count": photo_count,
     }
 
 
 class SiteVisitDetailView(APIView):
     permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        if request.user.role != BharathUser.Roles.CONTRACTOR:
+            return Response({"detail": "Contractor access only."}, status=status.HTTP_403_FORBIDDEN)
+        visit = (
+            SiteVisit.objects.filter(pk=pk, contractor=request.user)
+            .select_related("opportunity", "customer", "property", "assigned_person")
+            .prefetch_related("inspection_items__service_category", "inspection_items__unit", "inspection_items__images")
+            .first()
+        )
+        if not visit:
+            return Response({"detail": "Site visit not found."}, status=status.HTTP_404_NOT_FOUND)
+        from .inspection_views import serialize_inspection_item
+        data = site_visit_data(visit)
+        data["inspection_items"] = [serialize_inspection_item(entry, request) for entry in visit.inspection_items.all()]
+        return Response(data)
 
     def patch(self, request, pk):
         visit = SiteVisit.objects.filter(pk=pk, contractor=request.user).first()
@@ -5637,7 +5661,7 @@ class CustomerQuotationView(APIView):
             "customer", "property", "contractor", "contractor__contractor_profile",
             "customer_contact__customer",
         ).prefetch_related(
-            "items__room__property_room__room_type", "items__service_type", "items__service_category", "items__paint_type", "items__paint_brand", "items__unit"
+            "items__room__property_room__room_type", "items__service_type", "items__service_category", "items__paint_type", "items__paint_brand", "items__unit", "items__images"
         ).filter(pk=pk).filter(
             Q(property_id__in=Subquery(allowed_property_ids))
             | Q(property__isnull=True, customer__portal_user=request.user)
@@ -5716,6 +5740,12 @@ class CustomerQuotationView(APIView):
                 "rate": item.rate, "amount": item.amount,
                 "discount_type": item.discount_type, "discount_value": item.discount_value,
                 "discount_amount": line_discount(item), "net_amount": item.amount - line_discount(item),
+                "images": [{
+                    "id": img.id,
+                    "image_url": request.build_absolute_uri(img.image.url) if getattr(img, "image", None) else "",
+                    "caption": img.caption,
+                    "sort_order": img.sort_order,
+                } for img in item.images.all()],
             } for index, item in enumerate(quotation.items.all(), 1)],
         })
         response["Cache-Control"] = "no-store, max-age=0"
@@ -6203,7 +6233,7 @@ class QuotationListCreateView(
     def get_queryset(self):
         queryset = Quotation.objects.filter(
             contractor=self.request.user, deleted_at__isnull=True,
-        )
+        ).prefetch_related("items__images")
         if self.request.query_params.get("include_converted") not in {"1", "true", "yes"}:
             queryset = queryset.exclude(status=Quotation.Status.CONVERTED)
         return queryset.order_by("-created_at")
@@ -6244,7 +6274,7 @@ class QuotationDetailView(
 
         return Quotation.objects.filter(
             contractor=self.request.user, deleted_at__isnull=True,
-        )
+        ).prefetch_related("items__images")
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):

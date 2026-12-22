@@ -10,6 +10,7 @@ import "./styles/premium-system.css";
 import "./styles/premium-roles.css";
 import "./styles/premium-auth.css";
 import "./styles/swiss-obsidian-theme.css";
+import "./styles/motion-system.css";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { LanguageProvider } from "./i18n/LanguageContext.jsx";
 import { installPopupInputProtection } from "./utils/popupInputProtection.js";

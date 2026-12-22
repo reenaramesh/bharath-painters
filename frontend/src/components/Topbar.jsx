@@ -127,13 +127,40 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
     [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
     user?.mobile ||
     "User";
-  const page =
+  const rawSegment =
     location.pathname.split("/").filter(Boolean).pop()?.replaceAll("-", " ") ||
     "dashboard";
+  const MOBILE_ROUTE_LABELS = {
+    "/dashboard": "Dashboard",
+    "/customer-dashboard": "Dashboard",
+    "/applicator": "Dashboard",
+    "/in-house-applicators": user?.role === "PAINTER" ? "My Employment" : "In-House Team",
+    "/in-house-applicators/new": "Add Worker",
+    "/job-activity": user?.role === "PAINTER" ? "My Work" : "Job Activity",
+    "/labour-feed": "Labour Feed",
+    "/jobs": user?.role === "PAINTER" ? "Available Work" : "Jobs",
+    "/subcontract-work-orders": "Work Orders",
+    "/contractor-network": "Partner Network",
+    "/quotations": "Quotations",
+    "/quotations/quick": "Quick Quote",
+    "/quotations/new": "New Quote",
+    "/properties": "Properties",
+    "/customers": "Customers",
+    "/site-visits": "Site Visits",
+    "/messages": "Messages",
+    "/service-requests": "Service Requests",
+    "/profile": "Digital Profile",
+    "/settings": "Settings",
+  };
+  const page = t(
+    location.pathname.endsWith("/inspect")
+      ? "Site Inspection"
+      : MOBILE_ROUTE_LABELS[location.pathname] || rawSegment,
+  );
   const crumbs = location.pathname
     .split("/")
     .filter(Boolean)
-    .map((part) => part.replaceAll("-", " "));
+    .map((part) => t(part.replaceAll("-", " ")));
   const dashboardPath = user?.role === "CUSTOMER" ? "/customer-dashboard" : "/dashboard";
   const isDashboardHome = ["/dashboard", "/customer-dashboard", "/applicator"].includes(location.pathname);
   const navigationExpanded = desktopLayout ? !sidebarCollapsed : mobileMenuOpen;
@@ -149,8 +176,8 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
     navigate(target);
   };
   return (
-    <header className={`bp-topbar flex items-center justify-between px-3 sm:px-4 md:px-7 ${compactMobileHeader ? "compact-mobile-topbar" : ""}`}>
-      <div className="bp-topbar-main flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+    <header className={`bp-topbar flex items-center justify-between gap-2 px-2.5 sm:px-4 md:px-7 ${compactMobileHeader ? "compact-mobile-topbar" : ""}`}>
+      <div className="bp-topbar-main flex min-w-0 flex-1 items-center gap-1 sm:gap-3 md:gap-4">
         <button
           type="button"
           ref={menuButtonRef}
@@ -185,7 +212,7 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
           <Home className="h-5 w-5" />
         </button>)}
 
-        <p className="max-w-[170px] truncate text-sm font-semibold capitalize text-[var(--bp-ink)] md:hidden">
+        <p className="min-w-0 flex-1 truncate text-[13px] font-semibold capitalize text-[var(--bp-ink)] sm:text-sm md:hidden" title={page}>
           {page}
         </p>
         <div className="bp-topbar-workspace hidden items-center gap-2 md:flex">
@@ -234,13 +261,13 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
         </div>
       </div>
 
-      <div className="bp-topbar-right flex shrink-0 items-center gap-1 sm:gap-3 xl:gap-4">
+      <div className="bp-topbar-right flex shrink-0 items-center gap-1 sm:gap-2.5 xl:gap-4">
         <button
           type="button"
           onClick={toggleThemeMode}
           aria-label={themeMode === "obsidian" ? "Switch to Swiss Slate light theme" : "Switch to Obsidian Pro dark theme"}
           title={themeMode === "obsidian" ? "Swiss Slate (Light)" : "Obsidian Pro (Dark)"}
-          className="bp-shell-icon-button bp-ui-icon-action"
+          className="bp-shell-icon-button hidden sm:grid bp-ui-icon-action"
         >
           {themeMode === "obsidian" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </button>
@@ -289,10 +316,10 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
                     >
                       <div className="flex items-start justify-between gap-3">
                         <strong className="min-w-0 break-words text-sm">{item.event_type === "MESSAGE" ? "New message" : <ScriptKnownText source={item.title} />}</strong>
-                        {!item.is_read && <span className="bp-topbar-unread shrink-0">Unread</span>}
+                        {!item.is_read && <span className="bp-topbar-unread shrink-0">{t("Unread")}</span>}
                       </div>
                       <p className="mt-1 line-clamp-2 break-words text-sm text-[var(--bp-muted)]">
-                        {item.event_type === "MESSAGE" ? "Open your inbox to view it." : <ScriptKnownText source={item.message} />}
+                        {item.event_type === "MESSAGE" ? t("Open your inbox to view it.") : <ScriptKnownText source={item.message} />}
                       </p>
                       <p className="mt-2 text-xs text-[var(--bp-muted)]">
                         {new Date(item.created_at).toLocaleString()}
@@ -301,7 +328,7 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
                   ))
                 ) : (
                   <div className="p-10 text-center text-sm text-[var(--bp-muted)]">
-                    No notifications yet.
+                    {t("No notifications yet.")}
                   </div>
                 )}
               </div>
@@ -339,7 +366,7 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
             aria-controls="topbar-profile-menu"
             className="bp-topbar-profile flex items-center gap-2 text-left hover:bg-[var(--bp-color-surface-muted)] bp-ui-action"
           >
-            <div className="bp-topbar-avatar flex h-9 w-9 items-center justify-center rounded-xl text-sm font-bold shadow-sm ring-2 ring-white">
+            <div className="bp-topbar-avatar flex h-8 w-8 items-center justify-center rounded-xl text-sm font-bold shadow-sm ring-2 ring-white sm:h-9 sm:w-9">
               {name.charAt(0).toUpperCase()}
             </div>
 
@@ -366,6 +393,14 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
                 )}
               </div>
               <div className="p-2">
+                <button
+                  type="button"
+                  onClick={() => { toggleThemeMode(); setProfileOpen(false); }}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-[var(--bp-color-surface-muted)] sm:hidden bp-ui-action"
+                >
+                  {themeMode === "obsidian" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {themeMode === "obsidian" ? t("Light theme") : t("Dark theme")}
+                </button>
                 {["CONTRACTOR", "PAINTER", "CUSTOMER"].includes(user?.role) && (
                   <button
                     type="button"

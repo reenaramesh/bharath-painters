@@ -2255,6 +2255,145 @@ class QuotationItem(models.Model):
         super().save(*args, **kwargs)
 
 
+MAX_LINE_ITEM_IMAGES = 3
+
+
+class SiteInspectionItem(models.Model):
+    """Structured defect/work line captured during an on-site property inspection."""
+
+    class Severity(models.TextChoices):
+        ROUTINE = "ROUTINE", "Routine"
+        URGENT = "URGENT", "Urgent"
+        SAFETY = "SAFETY", "Safety Risk"
+
+    site_visit = models.ForeignKey(
+        SiteVisit,
+        on_delete=models.CASCADE,
+        related_name="inspection_items",
+    )
+    area_tag = models.CharField(max_length=80, blank=True, default="General")
+    service_category = models.ForeignKey(
+        ServiceCategory,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    custom_service_category = models.CharField(max_length=150, blank=True)
+    service_type = models.ForeignKey(
+        ServiceType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    description = models.CharField(max_length=255)
+    severity = models.CharField(
+        max_length=16,
+        choices=Severity.choices,
+        default=Severity.ROUTINE,
+    )
+    quantity = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("1.00"),
+    )
+    unit = models.ForeignKey(
+        Unit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    custom_unit = models.CharField(max_length=40, blank=True)
+    estimated_rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    paid_by = models.CharField(
+        max_length=16,
+        choices=QuotationItem.PaidBy.choices,
+        default=QuotationItem.PaidBy.OWNER,
+    )
+    is_optional = models.BooleanField(default=False)
+    notes = models.TextField(blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return f"{self.area_tag or 'General'}: {self.description}"
+
+
+class SiteInspectionImage(models.Model):
+    """Photo proof attached to a specific inspected issue during a site visit."""
+
+    inspection_item = models.ForeignKey(
+        SiteInspectionItem,
+        on_delete=models.CASCADE,
+        related_name="images",
+    )
+    image = models.ImageField(upload_to="inspection_items/%Y/%m/")
+    caption = models.CharField(max_length=180, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+
+class QuotationItemImage(models.Model):
+    """Photo evidence linked to a quotation line item (or staged before draft save)."""
+
+    quotation_item = models.ForeignKey(
+        QuotationItem,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="images",
+    )
+    contractor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="quotation_item_images",
+    )
+    source_inspection_image = models.ForeignKey(
+        SiteInspectionImage,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quotation_copies",
+    )
+    image = models.ImageField(upload_to="quotation_items/%Y/%m/")
+    caption = models.CharField(max_length=180, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_quotation_item_images",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+
 class WorkChange(models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, Palette, LifeBuoy } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, LifeBuoy, LoaderCircle, Palette } from "lucide-react";
 import useAuth from "../context/useAuth";
 import api from "../api/client";
 import { useAuthLifecycle } from "../utils/authFlow.js";
 import "../styles/auth-reference.css";
 import { Dialog } from "../components/ui/Dialog";
-import ServiceIllustration from "../components/ServiceIllustration";
+import PropertyStage3D from "../components/three/PropertyStage3D.jsx";
 import LanguageSelector from "../components/LanguageSelector";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -118,50 +118,93 @@ export default function Login() {
     finally { setLoading(false); }
   }
 
+  const hasIdentifier = identifier.trim().length >= 3;
+  const hasPassword = password.length >= 1;
+  const formProgress = (hasIdentifier ? 50 : 0) + (hasPassword ? 50 : 0);
+
   return (
     <main className="bp-public-auth bp-auth-login auth-reference-page min-h-screen bg-slate-950 grid lg:grid-cols-2">
-      <section className="auth-brand-panel hidden lg:flex p-14 flex-col justify-between text-white bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950">
-        <div className="flex items-center gap-3">
+      <section className="auth-brand-panel bp-auth-brand-stage hidden lg:flex p-14 flex-col justify-between text-white bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950">
+        <span className="bp-auth-brand-glow" aria-hidden="true" />
+        <span className="bp-auth-brand-glow bp-auth-brand-glow-secondary" aria-hidden="true" />
+        <div className="bp-auth-stagger-1 relative flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-amber-400 text-slate-950"><Palette /></span>
           <span className="text-xl font-bold">Bharath Apps</span>
         </div>
-        <div className="max-w-xl">
-          <p className="auth-brand-eyebrow text-amber-400 font-semibold tracking-wide uppercase text-sm">Business workspace</p>
-          <ServiceIllustration service="painting" className="auth-service-art" />
-          <h1 className="text-5xl font-bold leading-tight mt-4 bp-ui-page-title">Manage every service project from lead to finish.</h1>
-          
+        <div className="relative max-w-xl">
+          <p className="auth-brand-eyebrow bp-auth-stagger-2 text-amber-400 font-semibold tracking-wide uppercase text-sm">Business workspace</p>
+          <PropertyStage3D
+            variant="login"
+            mediaQuery="(min-width: 1024px)"
+            formProgress={formProgress}
+            submitting={loading}
+            hasError={Boolean(error)}
+            service="painting"
+            className="bp-auth-stagger-2 bp-auth-stage-box my-5"
+          />
+          <h1 className="bp-auth-stagger-3 text-5xl font-bold leading-tight mt-4 bp-ui-page-title">Manage every service project from lead to finish.</h1>
+          <div className="bp-auth-stagger-4 mt-6 flex flex-wrap gap-2 text-xs font-semibold text-slate-200/90" aria-hidden="true">
+            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur-xs">Photo Inspections</span>
+            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur-xs">Multi-Trade Quotes</span>
+            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur-xs">Work Orders &amp; Billing</span>
+          </div>
         </div>
-        <p className="text-sm text-slate-500">Bharath Apps Business Workspace</p>
+        <p className="bp-auth-stagger-4 relative text-sm text-slate-500">Bharath Apps Business Workspace</p>
       </section>
 
       <section className="bg-slate-50 flex items-center justify-center p-6">
         <div className="auth-form-card w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-3 mb-10">
+          <div className="lg:hidden flex items-center gap-3 mb-4 bp-auth-stagger-1">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white"><Palette className="w-5 h-5" /></span>
             <span className="font-bold text-slate-900">Bharath Apps</span>
           </div>
-          <h2 className="text-3xl font-bold text-slate-950 bp-ui-section-heading">{t("auth:welcome")}</h2>
-          <p className="text-slate-500 mt-2">{t("auth:signInHint")}</p>
+          <PropertyStage3D
+            variant="compact"
+            mediaQuery="(max-width: 1023px)"
+            formProgress={formProgress}
+            submitting={loading}
+            hasError={Boolean(error)}
+            service="painting"
+            className="lg:hidden mb-4 bp-auth-stage-compact"
+          />
+          <h2 className="bp-auth-stagger-1 text-3xl font-bold text-slate-950 bp-ui-section-heading">{t("auth:welcome")}</h2>
+          <p className="bp-auth-stagger-2 text-slate-500 mt-2">{t("auth:signInHint")}</p>
+          <div className="bp-auth-progress-track mt-4" aria-hidden="true">
+            <div
+              className={`bp-auth-progress-fill ${formProgress === 100 ? "is-complete" : ""} ${loading ? "is-submitting" : ""}`}
+              style={{ width: `${Math.max(10, formProgress)}%` }}
+            />
+          </div>
           {location.state?.registered && <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Registration successful. Your verified profile, Bharath ID and QR badge are ready. Sign in to continue.</p>}
           {location.state?.customerRegistered && <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Customer account created. Sign in to open your messages.</p>}
           {location.state?.emailVerified && <p role="status" className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Email verified. Sign in to continue.</p>}
           {location.state?.passwordReset && <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Password reset successful. Sign in with your new password.</p>}
 
-          {googleClientId && <div className="mt-8">
+          {googleClientId && <div className="mt-8 bp-auth-stagger-2">
             <div ref={googleButtonRef} className="flex min-h-11 w-full justify-center" />
             <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400"><span className="h-px flex-1 bg-slate-200" /><span>or use mobile / email</span><span className="h-px flex-1 bg-slate-200" /></div>
           </div>}
 
-          <form aria-busy={loading} onSubmit={handleSubmit} className={`${googleClientId ? "" : "mt-8"} space-y-5`}>
-            <label className="block text-sm font-semibold text-slate-700">
-              {t("auth:identifier")}
+          <form aria-busy={loading} onSubmit={handleSubmit} className={`${googleClientId ? "" : "mt-8"} space-y-5 bp-auth-stagger-3`}>
+            <label className="bp-auth-field-row block text-sm font-semibold text-slate-700">
+              <span className="flex items-center justify-between gap-2">
+                <span>{t("auth:identifier")}</span>
+                <span className={`bp-auth-field-badge ${hasIdentifier ? "is-visible" : ""}`} aria-hidden="true">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </span>
+              </span>
               <input aria-describedby="login-error" aria-invalid={Boolean(error)} disabled={loading} required type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t("auth:identifierPlaceholder")} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 bp-ui-control" />
             </label>
-            <label className="block text-sm font-semibold text-slate-700">
-              {t("password")}
+            <label className="bp-auth-field-row block text-sm font-semibold text-slate-700">
+              <span className="flex items-center justify-between gap-2">
+                <span>{t("password")}</span>
+                <span className={`bp-auth-field-badge ${hasPassword ? "is-visible" : ""}`} aria-hidden="true">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </span>
+              </span>
               <span className="relative mt-2 block">
-                <input aria-describedby="login-error" aria-invalid={Boolean(error)} disabled={loading} required type={showPassword ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200" />
-                <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"} className="absolute inset-y-0 right-1 grid w-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 bp-ui-action">
+                <input aria-describedby="login-error" aria-invalid={Boolean(error)} disabled={loading} required type={showPassword ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200 bp-ui-control" />
+                <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide password" : "Show password"} title={showPassword ? "Hide password" : "Show password"} className="bp-auth-eye-btn absolute inset-y-0 right-1 grid w-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300 bp-ui-action">
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </span>
@@ -169,7 +212,7 @@ export default function Login() {
             <div className="text-right"><Link to="/forgot-password" className="text-sm font-semibold text-slate-700 hover:text-slate-950">Forgot password?</Link></div>
             <p id="login-error" role="alert" className={error ? "rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" : "sr-only"}>{error}</p>
             <button disabled={loading} className="w-full rounded-xl bg-slate-950 px-5 py-3.5 font-semibold text-white flex items-center justify-center gap-2 hover:bg-slate-800 disabled:opacity-60 bp-ui-action">
-               {loading ? t("auth:signingIn") : t("signIn")}<ArrowRight className="w-4 h-4" />
+               {loading ? t("auth:signingIn") : t("signIn")}{loading ? <LoaderCircle className="w-4 h-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="bp-auth-submit-arrow w-4 h-4" aria-hidden="true" />}
             </button>
           </form>
           <p className="mt-6 text-center text-sm text-slate-500">New to Bharath Apps? <Link to="/register" className="font-semibold text-slate-950">Create an account</Link></p>

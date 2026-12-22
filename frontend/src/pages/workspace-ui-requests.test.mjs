@@ -29,7 +29,7 @@ test('attendance section keeps the employee tabs visible above its content', () 
 
 test('attendance employee search input has no decorative search icon', () => {
   const attendance = source('../components/InHouseAttendanceWorkspace.jsx');
-  assert.match(attendance, /import \{ Check \} from "lucide-react"/);
+  assert.match(attendance, /import \{ Check(?:, X)? \} from "lucide-react"/);
   assert.doesNotMatch(attendance, /<Search\b/);
   assert.match(attendance, /placeholder="Name or ID"/);
 });
@@ -54,4 +54,12 @@ test('opportunities workspace presents the existing CRM records as Leads', () =>
   assert.match(opportunities, /title=\{contractor\s*\?\s*"Leads & follow-ups"\s*:\s*"My leads"\}/);
   assert.match(opportunities, /New lead/);
   assert.doesNotMatch(opportunities, /Sales Opportunities|Opportunity records|No opportunities found/);
+});
+
+test('mobile header compact language selector avoids clipped select labels', () => {
+  const selector = source('../components/LanguageSelector.jsx');
+  assert.match(selector, /COMPACT_CODES/);
+  assert.match(selector, /bp-topbar-lang-pill/);
+  const topbar = source('../components/Topbar.jsx');
+  assert.match(topbar, /MOBILE_ROUTE_LABELS/);
 });

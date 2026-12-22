@@ -9,6 +9,8 @@ CORE_PROPERTY_HEADINGS = (
     "Cleaning",
     "Carpentry",
     "Plumbing",
+    "Electrical",
+    "Waterproofing & Civil",
     "Basic Repair",
 )
 
@@ -16,12 +18,28 @@ HEADING_SORT_ORDER = {name.casefold(): index for index, name in enumerate(CORE_P
 
 HEADING_KEYWORDS = (
     (
+        "Electrical",
+        (
+            "electric", "switch", "socket", "holder", "fan", "regulator",
+            "bulb", "light", "tube", "led", "chandelier", "mcb", "rccb",
+            "breaker", "wiring", "wire", "inverter", "ups", "doorbell",
+            "exhaust", "geyser point", "ac point", "power point", "plug",
+        ),
+    ),
+    (
+        "Waterproofing & Civil",
+        (
+            "waterproof", "damp proof", "dampness", "seepage", "terrace leak",
+            "roof leak", "epoxy grout", "masonry", "plaster",
+        ),
+    ),
+    (
         "Plumbing",
         (
             "plumb", "pipe", "tap", "faucet", "sink", "basin", "drain", "flush",
             "toilet", "commode", "cistern", "valve", "bibcock", "angle cock",
             "shower", "geyser", "water tank", "leak", "leakage", "pvc", "cpvc",
-            "upvc", "trap", "jet spray", "health faucet", "mixer", "seepage",
+            "upvc", "trap", "jet spray", "health faucet", "mixer",
         ),
     ),
     (
@@ -50,18 +68,15 @@ HEADING_KEYWORDS = (
             "paint", "primer", "putty", "emulsion", "enamel", "distemper",
             "texture", "stucco", "royal", "royale", "apex", "ultima", "tractor",
             "ace", "luster", "lustre", "velvet", "acrylic", "coat", "repaint",
-            "whitewash", "lime wash", "wall care", "damp proof", "waterproof",
-            "stencil", "wallpaper", "wall paper",
+            "whitewash", "lime wash", "wall care", "stencil", "wallpaper", "wall paper",
         ),
     ),
     (
         "Basic Repair",
         (
             "repair", "fix", "patch", "crack", "grout", "seal", "silicone",
-            "caulk", "handyman", "maintenance", "minor", "switch", "socket",
-            "holder", "fan", "bulb", "mcb", "wiring", "bell", "curtain rod",
-            "drill", "mount", "bracket", "screw", "tile fix", "cement",
-            "masonry", "plaster", "mesh", "mosquito net",
+            "caulk", "handyman", "maintenance", "minor", "bell", "curtain rod",
+            "drill", "mount", "bracket", "screw", "tile fix", "cement", "mesh", "mosquito net",
         ),
     ),
 )
@@ -81,7 +96,7 @@ def heading_sort_key(name):
     lower = normalized.casefold()
     if lower in HEADING_SORT_ORDER:
         return (0, HEADING_SORT_ORDER[lower], lower)
-    if "paint" in lower or "texture" in lower or "wallpaper" in lower or "waterproof" in lower:
+    if "paint" in lower or "texture" in lower or "wallpaper" in lower:
         return (0, 0, lower)
     if "clean" in lower:
         return (0, 1, lower)
@@ -89,8 +104,12 @@ def heading_sort_key(name):
         return (0, 2, lower)
     if "plumb" in lower:
         return (0, 3, lower)
-    if "repair" in lower or "handyman" in lower:
+    if "electr" in lower:
         return (0, 4, lower)
+    if "waterproof" in lower or "civil" in lower:
+        return (0, 5, lower)
+    if "repair" in lower or "handyman" in lower:
+        return (0, 6, lower)
     return (1, 0, lower)
 
 

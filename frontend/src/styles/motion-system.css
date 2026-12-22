@@ -1,0 +1,589 @@
+/* ============================================================================
+   Bharath Apps — Application-Wide & Form-Filling Motion System
+   GPU-friendly keyframes (opacity, translate, scale) respecting reduced motion.
+   Never transforms ancestor route frames so position:fixed dialogs stay safe.
+   ============================================================================ */
+
+:root {
+  --bp-motion-fast: 150ms;
+  --bp-motion-base: 240ms;
+  --bp-motion-slow: 420ms;
+  --bp-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --bp-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes bp-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes bp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bp-step-enter {
+  from {
+    opacity: 0;
+    transform: perspective(950px) rotateY(7deg) translate3d(12px, 0, -14px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(950px) rotateY(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bp-soft-scale {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(6deg) translate3d(0, 12px, -16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bp-dialog-in {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(5deg) translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes bp-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes bp-shake-x {
+  0%, 100% { translate: 0 0; }
+  18% { translate: -6px 0; }
+  36% { translate: 6px 0; }
+  54% { translate: -4px 0; }
+  72% { translate: 4px 0; }
+  90% { translate: -2px 0; }
+}
+
+@keyframes bp-field-typing {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--bp-brand, #2563eb) 28%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--bp-brand, #2563eb) 0%, transparent);
+  }
+}
+
+@keyframes bp-shimmer-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes bp-float-gentle {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+@keyframes bp-ambient-glow {
+  0%, 100% {
+    opacity: 0.55;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.9;
+    scale: 1.06;
+  }
+}
+
+@keyframes bp-check-pop {
+  0% { scale: 0.82; }
+  60% { scale: 1.14; }
+  100% { scale: 1; }
+}
+
+@keyframes bp-dot-ping {
+  0% { scale: 0.9; opacity: 0.9; }
+  70%, 100% { scale: 1.5; opacity: 0; }
+}
+
+/* ----------------------------------------------------------------------------
+   1. Page Headers, Dashboard Surfaces & Staggered Workspace Cards
+   ---------------------------------------------------------------------------- */
+
+.bp-ui.minimia-shell main :is(.bp-page-header, .bp-ui-page-header, .contractor-welcome) {
+  animation: bp-fade-up 300ms var(--bp-motion-ease) backwards;
+}
+
+.bp-ui.minimia-shell main :is(
+  .bp-stat-card,
+  .bp-section-card,
+  .bp-card,
+  .crm-visit-card,
+  .bp-dashboard-shortcuts,
+  .contractor-service-categories,
+  .people-surface,
+  .lead-panel,
+  .quotation-results-card,
+  .schedule-card,
+  .work-schedule-card,
+  .aa-panel,
+  .painter-dashboard-focus
+) {
+  animation: bp-fade-up 320ms var(--bp-motion-ease) backwards;
+  transition:
+    box-shadow var(--bp-motion-base) var(--bp-motion-ease),
+    border-color var(--bp-motion-fast) ease,
+    translate var(--bp-motion-base) var(--bp-motion-ease),
+    background-color var(--bp-motion-fast) ease;
+}
+
+.bp-ui.minimia-shell main :is(.bp-stat-card:nth-child(2), .crm-visit-card:nth-child(2), .bp-section-card:nth-of-type(2)) { animation-delay: 45ms; }
+.bp-ui.minimia-shell main :is(.bp-stat-card:nth-child(3), .crm-visit-card:nth-child(3), .bp-section-card:nth-of-type(3)) { animation-delay: 90ms; }
+.bp-ui.minimia-shell main :is(.bp-stat-card:nth-child(4), .crm-visit-card:nth-child(4), .bp-section-card:nth-of-type(4)) { animation-delay: 135ms; }
+.bp-ui.minimia-shell main :is(.bp-stat-card:nth-child(n+5), .crm-visit-card:nth-child(n+5), .bp-section-card:nth-of-type(n+5)) { animation-delay: 170ms; }
+
+.bp-ui.minimia-shell main :is(
+  a .bp-stat-card,
+  .bp-stat-card-action,
+  .crm-visit-card,
+  .bp-dashboard-shortcut,
+  .contractor-tools-grid > a,
+  .contractor-service-grid > a,
+  .customer-quick-action,
+  .employee-quick-actions > a
+) {
+  transition:
+    translate var(--bp-motion-base) var(--bp-motion-ease),
+    box-shadow var(--bp-motion-base) var(--bp-motion-ease),
+    border-color var(--bp-motion-fast) ease,
+    background-color var(--bp-motion-fast) ease;
+}
+
+.bp-ui.minimia-shell main :is(
+  a:hover .bp-stat-card,
+  .bp-stat-card-action:hover,
+  .bp-dashboard-shortcut:hover,
+  .contractor-tools-grid > a:hover,
+  .contractor-service-grid > a:hover,
+  .customer-quick-action:hover,
+  .employee-quick-actions > a:hover
+) {
+  translate: 0 -2px;
+}
+
+.bp-ui.minimia-shell main :is(
+  .contractor-welcome-art,
+  .dashboard-welcome-symbol
+) {
+  animation: bp-float-gentle 5.5s ease-in-out infinite;
+}
+
+/* ----------------------------------------------------------------------------
+   2. App-Wide Form Filling Animations (Inputs, Labels, Checkboxes, Alerts, Submit)
+   ---------------------------------------------------------------------------- */
+
+:is(main, dialog, .bp-public-auth) :is(label, .bp-field) {
+  transition: color var(--bp-motion-fast) ease;
+}
+
+:is(main, dialog, .bp-public-auth) label:has(:is(input, select, textarea):focus),
+:is(main, dialog, .bp-public-auth) .bp-field:focus-within .bp-field-label,
+:is(main, dialog, .bp-public-auth) [data-bp-focus="true"] {
+  color: var(--bp-brand, var(--auth-accent, #2563eb));
+}
+
+:is(main, dialog, .bp-public-auth) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  transition:
+    border-color var(--bp-motion-fast) ease,
+    box-shadow var(--bp-motion-base) var(--bp-motion-ease),
+    background-color var(--bp-motion-fast) ease,
+    translate var(--bp-motion-fast) var(--bp-motion-ease);
+}
+
+:is(main, dialog, .bp-public-auth) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  translate: 0 -1px;
+}
+
+:is(main, dialog, .bp-public-auth) [data-bp-typing="true"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  animation: bp-field-typing 280ms ease-out;
+}
+
+:is(main, dialog, .bp-public-auth) :is(input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:placeholder-shown):valid:not([aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--ui-success, #059669) 48%, var(--bp-line, #cbd5e1));
+}
+
+:is(main, dialog, .bp-public-auth) :is(input[type="checkbox"], input[type="radio"]) {
+  transition: transform var(--bp-motion-fast) var(--bp-motion-spring), box-shadow var(--bp-motion-fast) ease;
+}
+
+:is(main, dialog, .bp-public-auth) :is(input[type="checkbox"], input[type="radio"]):checked {
+  animation: bp-check-pop 240ms var(--bp-motion-spring);
+}
+
+:is(main, dialog, .bp-public-auth) [data-bp-shake="true"],
+:is(main, dialog, .bp-public-auth) [aria-invalid="true"][data-bp-shake="true"] {
+  animation: bp-shake-x 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) !important;
+}
+
+:is(main, dialog, .bp-public-auth) [role="alert"]:not(.sr-only),
+:is(main, dialog, .bp-public-auth) .bp-field-error {
+  animation: bp-fade-up 220ms var(--bp-motion-ease) backwards;
+}
+
+/* Interactive buttons & active submission pulse */
+:is(.bp-button, .bp-ui-action, .bp-public-auth button) {
+  position: relative;
+  transition:
+    transform var(--bp-motion-fast) var(--bp-motion-ease),
+    translate var(--bp-motion-fast) var(--bp-motion-ease),
+    background-color var(--bp-motion-fast) ease,
+    border-color var(--bp-motion-fast) ease,
+    box-shadow var(--bp-motion-base) var(--bp-motion-ease),
+    filter var(--bp-motion-fast) ease;
+}
+
+:is(.bp-button, .bp-ui-action):hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+:is(.bp-button, .bp-ui-action):active:not(:disabled) {
+  translate: 0 0;
+  transform: scale(0.985);
+}
+
+form[aria-busy="true"] button:is([type="submit"], :not([type="button"])),
+.bp-button[aria-busy="true"],
+button[data-bp-submitting="true"] {
+  background-size: 220% 100% !important;
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.22) 48%,
+    transparent 76%
+  ) !important;
+  animation: bp-shimmer-sweep 1.3s linear infinite;
+}
+
+/* Smooth disclosure / accordion expand */
+details[open] > *:not(summary) {
+  animation: bp-fade-up 220ms var(--bp-motion-ease) backwards;
+}
+
+/* ----------------------------------------------------------------------------
+   3. Login & Auth Form-Filling Dedicated Animations
+   ---------------------------------------------------------------------------- */
+
+.bp-auth-brand-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.bp-auth-brand-glow {
+  position: absolute;
+  inset: -18% auto auto -12%;
+  width: 340px;
+  height: 340px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(251 146 60 / 0.24) 0%, rgb(59 130 246 / 0.14) 45%, transparent 72%);
+  pointer-events: none;
+  animation: bp-ambient-glow 6.5s ease-in-out infinite;
+}
+
+.bp-auth-brand-glow-secondary {
+  inset: auto -14% -16% auto;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgb(56 189 248 / 0.22) 0%, rgb(99 102 241 / 0.14) 50%, transparent 74%);
+  animation-delay: 2.2s;
+}
+
+.bp-public-auth .auth-brand-panel .auth-service-art {
+  animation: bp-float-gentle 5s ease-in-out infinite;
+}
+
+.bp-auth-stagger-1 { animation: bp-fade-up 340ms var(--bp-motion-ease) 40ms backwards; }
+.bp-auth-stagger-2 { animation: bp-fade-up 360ms var(--bp-motion-ease) 100ms backwards; }
+.bp-auth-stagger-3 { animation: bp-fade-up 380ms var(--bp-motion-ease) 160ms backwards; }
+.bp-auth-stagger-4 { animation: bp-fade-up 400ms var(--bp-motion-ease) 220ms backwards; }
+
+.bp-public-auth :is(.auth-form-card, .auth-registration-card, .bp-auth-card, .share-contact-panel) {
+  animation: bp-soft-scale 340ms var(--bp-motion-ease) backwards;
+}
+
+.bp-auth-step-panel {
+  animation: bp-step-enter 280ms var(--bp-motion-ease) backwards;
+}
+
+.bp-auth-progress-track {
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--auth-accent, #2563eb) 12%, #e2e8f0);
+}
+
+.bp-auth-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--auth-accent, #2563eb), var(--ui-secondary, #0284c7));
+  transition: width 280ms var(--bp-motion-ease), background-color 240ms ease;
+}
+
+.bp-auth-progress-fill.is-complete {
+  background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.bp-auth-progress-fill.is-submitting {
+  width: 100% !important;
+  background-size: 200% 100%;
+  background-image: linear-gradient(90deg, var(--auth-accent, #2563eb) 0%, #38bdf8 50%, var(--auth-accent, #2563eb) 100%);
+  animation: bp-shimmer-sweep 1.1s linear infinite;
+}
+
+.bp-auth-field-row {
+  position: relative;
+}
+
+.bp-auth-field-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #059669;
+  opacity: 0;
+  translate: -4px 0;
+  transition: opacity 180ms ease, translate 200ms var(--bp-motion-ease);
+}
+
+.bp-auth-field-badge.is-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.bp-auth-eye-btn svg {
+  transition: transform 180ms var(--bp-motion-spring);
+}
+
+.bp-auth-eye-btn:active svg {
+  transform: scale(0.84) rotate(-8deg);
+}
+
+.bp-auth-submit-arrow {
+  transition: transform 180ms var(--bp-motion-ease);
+}
+
+button:hover:not(:disabled) .bp-auth-submit-arrow {
+  transform: translateX(3px);
+}
+
+.bp-public-auth .auth-role-option {
+  transition:
+    transform var(--bp-motion-fast) var(--bp-motion-ease),
+    border-color var(--bp-motion-fast) ease,
+    background-color var(--bp-motion-fast) ease,
+    box-shadow var(--bp-motion-base) var(--bp-motion-ease);
+}
+
+.bp-public-auth .auth-role-option[aria-pressed="true"] svg {
+  animation: bp-check-pop 260ms var(--bp-motion-spring);
+}
+
+/* ----------------------------------------------------------------------------
+   3B. 3D WebGL Architectural Stages & Interactive CSS 3D Tilt Depth
+   ---------------------------------------------------------------------------- */
+
+.bp-stage-3d,
+.bp-stage-3d-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.bp-auth-stage-box {
+  width: 100%;
+  max-width: 440px;
+  height: 230px;
+  border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: radial-gradient(circle at 50% 45%, rgb(37 99 235 / 0.24), rgb(15 23 42 / 0.45));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 22px 46px rgb(2 6 23 / 0.45);
+  overflow: hidden;
+}
+
+.bp-auth-stage-compact {
+  width: 100%;
+  height: 124px;
+  border-radius: 16px;
+  border: 1px solid #1e293b;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  box-shadow: 0 10px 24px rgb(15 23 42 / 0.16);
+  overflow: hidden;
+}
+
+.bp-stage-3d-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+
+.bp-clean-hero-with-3d {
+  position: relative;
+  overflow: hidden;
+}
+
+.contractor-hero-3d {
+  position: absolute;
+  right: 16px;
+  top: 8px;
+  width: 215px;
+  height: 138px;
+  pointer-events: none;
+  opacity: 0.94;
+}
+
+@media (min-width: 960px) {
+  .bp-clean-hero-with-3d .contractor-clean-hero__top {
+    padding-right: 226px;
+  }
+}
+
+.dashboard-welcome-3d {
+  width: 170px;
+  height: 170px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .dashboard-welcome-3d {
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+  }
+}
+
+[data-bp-tilting="true"] {
+  transform: perspective(920px) rotateX(var(--bp-rx, 0deg)) rotateY(var(--bp-ry, 0deg)) translateY(-2px);
+  transition: transform 90ms linear, box-shadow 180ms ease, border-color 180ms ease !important;
+  will-change: transform;
+}
+
+/* ----------------------------------------------------------------------------
+   4. Dialogs, Toasts, Tables, Tabs, Sidebar & Quick Actions
+   ---------------------------------------------------------------------------- */
+
+.bp-dialog[open] {
+  animation: bp-dialog-in 220ms var(--bp-motion-ease) backwards;
+}
+
+.bp-dialog[open]::backdrop {
+  animation: bp-fade-in 200ms ease backwards;
+}
+
+#topbar-notifications-panel,
+.bp-topbar [role="menu"],
+.bp-topbar-search > div.absolute,
+[role="listbox"] {
+  transform-origin: top right;
+  animation: bp-soft-scale 180ms var(--bp-motion-ease) backwards;
+}
+
+.bp-topbar-search > div.absolute,
+[role="listbox"] {
+  transform-origin: top left;
+}
+
+.bp-premium-ui .premium-feedback-toast {
+  animation: bp-toast-in 260ms var(--bp-motion-ease) backwards;
+}
+
+.bp-ui.minimia-shell main :is(.bp-ui-table, .network-compact-table, .employee-table) tbody tr {
+  animation: bp-fade-in 200ms ease backwards;
+}
+
+.bp-ui.minimia-shell main :is(.bp-workspace-tabs > a, [role="tab"], .bp-segmented-control button, .view-mode-toggle button) {
+  transition:
+    background-color var(--bp-motion-fast) ease,
+    color var(--bp-motion-fast) ease,
+    border-color var(--bp-motion-fast) ease,
+    box-shadow var(--bp-motion-fast) ease,
+    transform var(--bp-motion-fast) ease;
+}
+
+.bp-ui.minimia-shell main :is(.bp-badge, .lead-stage, .lead-stage-badge) {
+  transition: transform var(--bp-motion-fast) ease, background-color var(--bp-motion-fast) ease;
+}
+
+.bp-ui .bp-shell-icon-button {
+  transition: background-color var(--bp-motion-fast) ease, border-color var(--bp-motion-fast) ease, transform var(--bp-motion-fast) var(--bp-motion-spring);
+}
+
+.bp-ui .bp-shell-icon-button:active {
+  transform: scale(0.93);
+}
+
+/* Respect Reduced Motion Strictly */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .bp-ui.minimia-shell main :is(
+    a:hover .bp-stat-card,
+    .bp-stat-card-action:hover,
+    .bp-dashboard-shortcut:hover,
+    .contractor-tools-grid > a:hover,
+    .contractor-service-grid > a:hover,
+    .customer-quick-action:hover,
+    .employee-quick-actions > a:hover,
+    .bp-button:hover,
+    .bp-ui-action:hover,
+    input:focus,
+    select:focus,
+    textarea:focus,
+    [data-bp-tilting="true"],
+    .bp-auth-step-panel,
+    .bp-dialog[open]
+  ) {
+    translate: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

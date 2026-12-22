@@ -83,6 +83,12 @@ export default function Register() {
         </Link>
         <div className="auth-registration-card mt-6 rounded-2xl border bg-white p-6 sm:p-8">
           <h1 className="text-3xl font-bold bp-ui-page-title">Create your account</h1>
+          <div className="bp-auth-progress-track mt-4" aria-hidden="true">
+            <div
+              className={`bp-auth-progress-fill ${verification || (form.name.trim() && form.mobile.trim() && form.email.trim() && form.password.length >= 8) ? "is-complete" : ""} ${saving ? "is-submitting" : ""}`}
+              style={{ width: `${verification ? 100 : Math.max(8, (Boolean(form.name.trim()) + Boolean(form.mobile.trim()) + Boolean(form.email.trim()) + (form.password.length >= 8 ? 1 : 0)) * 25)}%` }}
+            />
+          </div>
           
           <div className="mt-6 grid grid-cols-2 gap-3">
             {[
@@ -104,8 +110,8 @@ export default function Register() {
             ))}
           </div>
           <p id="registration-error" role="alert" className={error ? "mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700" : "sr-only"}>{error}</p>
-          {verification ? <RegistrationEmailVerification initialVerification={verification} mobile={form.mobile} password={form.password} email={form.email} onVerified={() => navigate("/login", { state: { registered: true } })} /> : <>
-          <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+          {verification ? <div className="bp-auth-step-panel"><RegistrationEmailVerification initialVerification={verification} mobile={form.mobile} password={form.password} email={form.email} onVerified={() => navigate("/login", { state: { registered: true } })} /></div> : <>
+          <form onSubmit={submit} aria-busy={saving} className="bp-auth-step-panel mt-6 grid gap-5 sm:grid-cols-2">
             <label className="text-sm font-medium sm:col-span-2">
               Name *
               <input aria-describedby="registration-error" aria-invalid={Boolean(error)} disabled={saving} required name="name" autoComplete="name" value={form.name} onChange={update} className={(input) + " bp-ui-control"} />
@@ -138,7 +144,7 @@ export default function Register() {
             </label>
             <div className="text-sm font-medium sm:col-span-2">
               <label htmlFor="registration-password">Password *</label>
-              <span className="relative block"><input aria-describedby="registration-error" aria-invalid={Boolean(error)} disabled={saving} required minLength="8" type={showPassword ? "text" : "password"} id="registration-password" name="password" autoComplete="new-password" value={form.password} onChange={update} className={`${input} pr-12`} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute inset-y-0 right-1 top-1.5 grid w-10 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 bp-ui-action">{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>
+              <span className="relative block"><input aria-describedby="registration-error" aria-invalid={Boolean(error)} disabled={saving} required minLength="8" type={showPassword ? "text" : "password"} id="registration-password" name="password" autoComplete="new-password" value={form.password} onChange={update} className={`${input} pr-12`} /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="bp-auth-eye-btn absolute inset-y-0 right-1 top-1.5 grid w-10 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 bp-ui-action">{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></span>
             </div>
             
             <RegistrationConsent role={role} onConsentChange={setConsent} />

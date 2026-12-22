@@ -4,7 +4,7 @@ import useAuth from '../context/useAuth';
 import ContractorProfileView from './ContractorProfileView';
 import { loadContractorPublicProfile } from '../utils/contractorPublicProfile';
 import { mapContractorProfile } from '../utils/contractorProfileMapping';
-import { contractorProfileLink } from '../utils/contractorProfileLink.js';
+import { contractorProfileLink, contractorProfilePath } from '../utils/contractorProfileLink.js';
 
 export default function ContractorProfileAdapter({ profile, data: suppliedData, own = false, contextActions = {}, onBack, onEditProfile }) {
   const { user } = useAuth();
@@ -32,7 +32,15 @@ export default function ContractorProfileAdapter({ profile, data: suppliedData, 
   const presentation = mapContractorProfile(resolved, profile, { isOwnProfile });
   const card = resolved?.digital_card;
   const phone = String(card?.mobile || profile?.mobile || '').replace(/[^+\d]/g, '');
-  const publicUrl = contractorProfileLink(card?.bharath_id || profile?.bharath_id) || null;
+  const resolvedBharathId = card?.bharath_id || profile?.bharath_id || '';
+  const publicPath = contractorProfilePath(resolvedBharathId) || null;
+  const publicUrl = contractorProfileLink(resolvedBharathId) || null;
+  const presentationWithLinks = {
+    ...presentation,
+    bharathId: presentation.bharathId || resolvedBharathId || undefined,
+    publicUrl: presentation.publicUrl || publicUrl || undefined,
+    qrImage: presentation.qrImage || resolved?.qr_image || undefined,
+  };
   function saveContact() {
     const escape = value => String(value || '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
     const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${escape(presentation.name)}`, `TEL;TYPE=WORK,VOICE:${phone}`];
@@ -53,9 +61,10 @@ export default function ContractorProfileAdapter({ profile, data: suppliedData, 
   const requestHref = contextActions.assignHref || contextActions.quoteHref;
   return <>
     {error && <p role="status">{error} <button className="bp-ui-action" type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></p>}
-    <ContractorProfileView profile={presentation} isOwnProfile={isOwnProfile}
+    <ContractorProfileView profile={presentationWithLinks} isOwnProfile={isOwnProfile}
       onBack={onBack || (() => window.history.state?.idx > 0 ? navigate(-1) : navigate(user?.role === 'CUSTOMER' ? '/customer-dashboard' : '/contractor-network'))}
       onShare={publicUrl ? share : undefined}
+      onOpenPublicProfile={publicPath ? () => navigate(publicPath) : undefined}
       onCall={phone ? () => { window.location.href = `tel:${phone}`; } : undefined}
       onSaveContact={phone ? saveContact : undefined}
       onMessage={isOwnProfile ? () => navigate('/messages') : contextActions.onMessage ? () => { if (!contextActions.busy) contextActions.onMessage(); } : undefined}

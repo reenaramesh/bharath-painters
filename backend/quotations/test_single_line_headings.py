@@ -43,7 +43,7 @@ class SingleLineHeadingTests(TestCase):
         names = list(ServiceCategory.objects.filter(is_active=True).values_list("name", flat=True))
         for heading in CORE_PROPERTY_HEADINGS:
             self.assertTrue(any(n.lower() == heading.lower() for n in names), f"Missing seeded heading: {heading}")
-        shuffled = ["Basic Repair", "Plumbing", "Painting", "Carpentry", "Cleaning"]
+        shuffled = ["Basic Repair", "Electrical", "Plumbing", "Painting", "Waterproofing & Civil", "Carpentry", "Cleaning"]
         self.assertEqual(sorted(shuffled, key=heading_sort_key), list(CORE_PROPERTY_HEADINGS))
 
     def test_keyword_inference_and_override_precedence(self):
@@ -51,7 +51,9 @@ class SingleLineHeadingTests(TestCase):
         self.assertEqual(infer_heading_name("Bathroom deep cleaning"), "Cleaning")
         self.assertEqual(infer_heading_name("Door hinge replacement"), "Carpentry")
         self.assertEqual(infer_heading_name("Sink pipe leakage repair"), "Plumbing")
-        self.assertEqual(infer_heading_name("Minor wall crack patch"), "Basic Repair")
+        self.assertEqual(infer_heading_name("Ceiling fan & switch socket replacement"), "Electrical")
+        self.assertEqual(infer_heading_name("Wall dampness seepage waterproofing"), "Waterproofing & Civil")
+        self.assertEqual(infer_heading_name("Bathroom tile grouting & silicone seal"), "Basic Repair")
 
         cleaning_cat = ServiceCategory.objects.filter(name__iexact="Cleaning").first()
         resolved_cat, custom = resolve_heading_for_item(

@@ -51,7 +51,12 @@ def visible_work_orders(user):
 
 
 def get_work_order_for(user, pk):
-    work_order = get_object_or_404(SubcontractWorkOrder.objects.select_related("quotation"), pk=pk)
+    work_order = get_object_or_404(
+        SubcontractWorkOrder.objects.select_related("quotation").prefetch_related(
+            "scopes__source_quotation_item__images"
+        ),
+        pk=pk,
+    )
     if authority_for(user, work_order) is None:
         raise ValidationError("You are not part of this work order.")
     if work_order.material_mode and work_order.status == "DRAFT" and user.id == work_order.receiving_contractor_id:
@@ -69,8 +74,10 @@ class WorkOrderListCreateView(generics.ListCreateAPIView):
     serializer_class = SubcontractWorkOrderSerializer
 
     def get_queryset(self):
-        return visible_work_orders(self.request.user).select_related(
-            "quotation", "main_contractor", "receiving_contractor"
+        return (
+            visible_work_orders(self.request.user)
+            .select_related("quotation", "main_contractor", "receiving_contractor")
+            .prefetch_related("scopes__source_quotation_item__images")
         )
 
     def get_serializer_context(self):

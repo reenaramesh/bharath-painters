@@ -11,6 +11,10 @@
   color: var(--chat-ink);
   box-shadow: 0 12px 34px #14375a14;
   font-family: Manrope, "Segoe UI", sans-serif;
+  height: calc(100dvh - 196px);
+  min-height: 460px;
+  position: relative;
+  z-index: 1;
 }
 .messenger-preview .chat-conversation-list { flex: 0 0 300px; width: 300px; border-color: var(--chat-line); }
 .messenger-preview .chat-sidebar-heading { padding: 20px var(--chat-space) 8px; border: 0; }
@@ -94,7 +98,7 @@
 .messenger-preview .chat-details-avatar { background: #e5eef8; color: #375b7b; }
 .messenger-preview .chat-details-section { border-color: var(--chat-line); padding: 17px var(--chat-space); }
 @media (max-width: 767px) {
-  .minimia-shell .chat-page.messenger-preview { border-radius: 0; box-shadow: none; }
+  .minimia-shell .chat-page.messenger-preview { border-radius: 0; box-shadow: none; height: calc(100dvh - 180px); min-height: 420px; }
   .messenger-preview .chat-conversation-list { flex: 1; width: 100%; }
   .messenger-preview .chat-thread > header { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
   .messenger-preview .chat-thread > header > div { flex-basis: calc(100% - 100px); }

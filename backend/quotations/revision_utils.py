@@ -2,7 +2,7 @@ import re
 from collections import defaultdict
 from django.db import models
 
-from .models import Quotation, QuotationItem, QuotationRoom
+from .models import Quotation, QuotationItem, QuotationItemImage, QuotationRoom
 
 
 def _copy_concrete_fields(instance, excluded):
@@ -72,13 +72,23 @@ def clone_quotation_revision(quotation, note, responded_at, *, customer_requeste
         )
         room_map[room.id] = cloned_room
 
-    for item in quotation.items.all().order_by("id"):
+    for item in quotation.items.prefetch_related("images").all().order_by("id"):
         item_values = _copy_concrete_fields(item, {"quotation", "room"})
-        QuotationItem.objects.create(
+        cloned_item = QuotationItem.objects.create(
             **item_values,
             quotation=revised,
             room=room_map.get(item.room_id),
         )
+        for img in item.images.all().order_by("sort_order", "id"):
+            QuotationItemImage.objects.create(
+                quotation_item=cloned_item,
+                contractor=quotation.contractor,
+                source_inspection_image=img.source_inspection_image,
+                image=img.image.name,
+                caption=img.caption,
+                sort_order=img.sort_order,
+                uploaded_by=img.uploaded_by,
+            )
     return revised
 
 

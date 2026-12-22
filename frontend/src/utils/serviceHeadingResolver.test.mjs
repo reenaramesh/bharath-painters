@@ -36,6 +36,8 @@ test("infers all 5 core property management headings from single-line text", () 
   assert.equal(inferHeadingFromText("Main door hinge alignment"), "Carpentry");
   assert.equal(inferHeadingFromText("Kitchen sink pipe leakage fix"), "Plumbing");
   assert.equal(inferHeadingFromText("Wall crack patch and grout sealing"), "Basic Repair");
+  assert.equal(inferHeadingFromText("Ceiling fan regulator & switch replacement"), "Electrical");
+  assert.equal(inferHeadingFromText("Bathroom dampness seepage waterproofing"), "Waterproofing & Civil");
   assert.equal(inferHeadingFromText("Miscellaneous checkup"), "Basic Repair");
 });
 
@@ -50,7 +52,7 @@ test("resolves exact master entries with default rate and unit", () => {
 });
 
 test("sorts core headings in canonical property management order", () => {
-  const shuffled = ["Basic Repair", "Plumbing", "Painting", "Carpentry", "Cleaning"];
+  const shuffled = ["Basic Repair", "Electrical", "Plumbing", "Painting", "Waterproofing & Civil", "Carpentry", "Cleaning"];
   assert.deepEqual([...shuffled].sort(compareHeadingNames), CORE_HEADINGS);
 });
 

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .draft_serializers import DraftQuotationSerializer
-from .models import ActivityLog, Quotation, QuotationItem, QuotationRoom
+from .models import ActivityLog, Quotation, QuotationItem, QuotationItemImage, QuotationRoom
 from .revision_utils import _base_number, _copy_concrete_fields
 from .serializers import QuotationSerializer
 from .views import IsVerifiedContractor
@@ -27,8 +27,18 @@ def clone_for_edit(source, root, next_version):
         cloned=QuotationRoom.objects.create(**_copy_concrete_fields(room,{'quotation'}),quotation=revised)
         room_map[room.pk]=cloned.pk
     item_map={}
-    for item in source.items.order_by('id'):
+    for item in source.items.prefetch_related('images').order_by('id'):
         cloned=QuotationItem.objects.create(**_copy_concrete_fields(item,{'quotation','room'}),quotation=revised,room_id=room_map.get(item.room_id))
+        for img in item.images.all().order_by('sort_order','id'):
+            QuotationItemImage.objects.create(
+                quotation_item=cloned,
+                contractor=source.contractor,
+                source_inspection_image=img.source_inspection_image,
+                image=img.image.name,
+                caption=img.caption,
+                sort_order=img.sort_order,
+                uploaded_by=img.uploaded_by,
+            )
         item_map[item.pk]=cloned.pk
     return revised,room_map,item_map
 

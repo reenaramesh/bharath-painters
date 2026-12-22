@@ -27,6 +27,23 @@ def user_label(user):
 
 
 class SubcontractWorkOrderScopeSerializer(serializers.ModelSerializer):
+    images = serializers.SerializerMethodField()
+
+    def get_images(self, instance):
+        source = getattr(instance, "source_quotation_item", None)
+        if not source:
+            return []
+        request = self.context.get("request")
+        results = []
+        for img in source.images.all().order_by("sort_order", "id"):
+            raw_url = img.image.url if getattr(img, "image", None) else ""
+            results.append({
+                "id": img.id,
+                "image_url": request.build_absolute_uri(raw_url) if request and raw_url else raw_url,
+                "caption": img.caption,
+            })
+        return results
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         viewer = self.context.get("viewer")
@@ -55,6 +72,7 @@ class SubcontractWorkOrderScopeSerializer(serializers.ModelSerializer):
             "sort_order",
             "source_quotation_item",
             "specification_snapshot",
+            "images",
         ]
         read_only_fields = ["id", "category", "title_snapshot","source_quotation_item","specification_snapshot"]
 

@@ -12,6 +12,7 @@ import {
 import api from "../api/client";
 import { EmptyState, ErrorState, LoadingState, SectionCard, StatusBadge } from "../components/ui";
 import WorkOrderPricingPanel from "../components/WorkOrderPricingPanel";
+import LineItemImageStrip from "../components/LineItemImageStrip";
 import { workOrderMoney } from "../utils/workOrderPricing";
 import SubcontractQuotePanel from "../components/SubcontractQuotePanel";
 import SubcontractTeamPanel from "../components/SubcontractTeamPanel";
@@ -285,6 +286,11 @@ function ScopeSnapshot({ scopes }) {
                   <p className="text-xs font-normal text-slate-500">
                     {scope.work_description_snapshot}
                   </p>
+                )}
+                {(scope.images || []).length > 0 && (
+                  <div className="mt-2">
+                    <LineItemImageStrip images={scope.images} compact itemLabel={scope.title_snapshot} />
+                  </div>
                 )}
               </td>
               <td className="py-3 pr-3 text-slate-600">{scope.category_name_snapshot || "—"}</td>

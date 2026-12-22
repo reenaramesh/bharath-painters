@@ -183,6 +183,9 @@
   background:var(--bp-card); box-shadow:var(--bp-reference-shadow);
   scroll-padding-inline:6px; overscroll-behavior-x:contain;
 }
+.bp-ui.minimia-shell main:has(.chat-page) .bp-workspace-tabs {
+  position:relative; top:auto; z-index:1;
+}
 .bp-ui.minimia-shell main .bp-workspace-tabs > a {
   min-height:44px; flex:0 0 auto; padding:8px 12px; gap:7px;
   border:1px solid transparent; font-size:12px; line-height:1.4;

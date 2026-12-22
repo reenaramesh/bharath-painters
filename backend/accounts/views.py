@@ -1074,6 +1074,14 @@ class CustomerProfileView(APIView):
                 setattr(customer, field, values[field])
         with transaction.atomic():
             customer.save(update_fields=[field for field in ("name", "address", "city", "pincode") if field in values] + ["updated_at"])
+            from quotations.models import SavedCustomerContact
+            sync_keys = {field: values[field] for field in ("name", "address", "city", "pincode") if field in values}
+            if sync_keys:
+                for contact in SavedCustomerContact.objects.select_for_update().filter(customer=customer):
+                    details = dict(contact.details or {})
+                    details.update(sync_keys)
+                    contact.details = details
+                    contact.save(update_fields=("details", "updated_at"))
             user_fields = []
             if "name" in values:
                 parts = values["name"].split(maxsplit=1)

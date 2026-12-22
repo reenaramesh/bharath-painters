@@ -6,7 +6,9 @@ import BackButton from "../components/BackButton";
 import SearchableSelect from "../components/SearchableSelect";
 import SingleLineServiceQuickAdd from "../components/SingleLineServiceQuickAdd";
 import QuotationGroupingToggle from "../components/QuotationGroupingToggle";
+import LineItemImageStrip from "../components/LineItemImageStrip";
 import { LoadingState, PageHeader } from "../components/ui";
+import { deleteQuotationLineItemImage, uploadStagedLineItemImage } from "../utils/lineItemImages.js";
 import { COMMON_AREA_TAGS } from "../utils/batchServiceParser";
 import { groupQuotationItems } from "../utils/quotationHeadingGroups";
 import { costSplitBreakdown, quotationTotals } from "../utils/quotationPricing";
@@ -50,6 +52,7 @@ export default function QuickQuotePad() {
   const [defaultPaidBy, setDefaultPaidBy] = useState("OWNER");
   const [defaultOptional, setDefaultOptional] = useState(false);
   const [expanded, setExpanded] = useState({});
+  const [photoBusyIndex, setPhotoBusyIndex] = useState(null);
   const [form, setForm] = useState({
     discount_mode: "OVERALL",
     discount_type: "FIXED",
@@ -165,6 +168,50 @@ export default function QuickQuotePad() {
   const updateItem = (index, patch) =>
     setItems((current) => current.map((row, idx) => (idx === index ? { ...row, ...patch } : row)));
 
+  const handleUploadRowPhotos = async (index, files) => {
+    setPhotoBusyIndex(index);
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        uploaded.push(await uploadStagedLineItemImage(file));
+      }
+      setItems((current) =>
+        current.map((row, idx) => {
+          if (idx !== index) return row;
+          const nextImages = [...(row.images || []), ...uploaded].slice(0, 3);
+          const nextStagedIds = [
+            ...(row.staged_image_ids || []),
+            ...uploaded.map((img) => img.id),
+          ];
+          return { ...row, images: nextImages, staged_image_ids: nextStagedIds };
+        }),
+      );
+    } finally {
+      setPhotoBusyIndex(null);
+    }
+  };
+
+  const handleDeleteRowPhoto = async (index, img) => {
+    setPhotoBusyIndex(index);
+    try {
+      if (img?.id) {
+        try { await deleteQuotationLineItemImage(img.id); } catch { /* ignore */ }
+      }
+      setItems((current) =>
+        current.map((row, idx) => {
+          if (idx !== index) return row;
+          return {
+            ...row,
+            images: (row.images || []).filter((entry) => entry.id !== img.id),
+            staged_image_ids: (row.staged_image_ids || []).filter((id) => id !== img.id),
+          };
+        }),
+      );
+    } finally {
+      setPhotoBusyIndex(null);
+    }
+  };
+
   const setItemHeading = (index, headingName) => {
     const category = findCategoryByHeadingName(masters.categories, headingName);
     updateItem(index, {
@@ -221,6 +268,7 @@ export default function QuickQuotePad() {
           paid_by: item.paid_by || "OWNER",
           discount_type: item.discount_type || "FIXED",
           discount_value: item.discount_value || "0",
+          staged_image_ids: (item.staged_image_ids || []).filter(Boolean),
           specification_details: item.specification_details || {},
         })),
       };
@@ -419,14 +467,28 @@ export default function QuickQuotePad() {
                             </button>
                           </div>
                         </div>
-                        {!open && (item.is_optional || item.paid_by !== "OWNER" || item.area_tag) && (
+                        {!open && (item.is_optional || item.paid_by !== "OWNER" || item.area_tag || (item.images || []).length > 0) && (
                           <div className="qqp-line-tags">
                             {item.area_tag && <span className="qqp-tag">{item.area_tag}</span>}
                             {item.is_optional && <span className="qqp-tag is-optional">Optional</span>}
                             {item.paid_by === "TENANT" && <span className="qqp-tag is-tenant">Tenant</span>}
                             {item.paid_by === "SHARED" && <span className="qqp-tag is-tenant">50/50</span>}
+                            {(item.images || []).length > 0 && (
+                              <span className="qqp-tag">{item.images.length} photo{item.images.length === 1 ? "" : "s"}</span>
+                            )}
                           </div>
                         )}
+                        <div className="mt-2 pt-2 border-t border-slate-100">
+                          <LineItemImageStrip
+                            images={item.images || []}
+                            editable
+                            compact
+                            busy={photoBusyIndex === index}
+                            itemLabel={item.description || `Line ${index + 1}`}
+                            onUploadFiles={(files) => handleUploadRowPhotos(index, files)}
+                            onDeleteImage={(img) => handleDeleteRowPhoto(index, img)}
+                          />
+                        </div>
                         {open && (
                           <div className="qqp-details">
                             <label className="qqp-label">Trade heading

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../context/useAuth";
 import { completeVisitHandoff, visitCompletionRequest, visitMeasurementPath, visitQuotationPath } from "../utils/salesHandoffs.js";
-import { CalendarDays, MapPin, Phone, Plus, RefreshCw } from "lucide-react";
+import { Camera, CalendarDays, MapPin, Phone, Plus, RefreshCw } from "lucide-react";
 import api from "../api/client";
 import { confirmAction } from "../utils/confirmAction.js";
 import ContractorDialog from "../components/ContractorDialog";
@@ -43,7 +43,7 @@ export default function SiteVisits() {
   const [dateFilter, setDateFilter] = useState(requestedDate);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
-  const [showSchedule, setShowSchedule] = useState(() => Boolean(params.get("opportunity")));
+  const [showSchedule, setShowSchedule] = useState(() => Boolean(params.get("opportunity") || params.get("customer")));
   const selectedVisitShown = useRef(false);
 
   async function load() {
@@ -236,6 +236,12 @@ export default function SiteVisits() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLES[visit.status] || "bg-slate-100"}`}>
                     {stageLabel(visit.status)}
                   </span>
+                  {!visit.followup_id && (visit.inspection_item_count > 0 || visit.inspection_photo_count > 0) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
+                      <Camera className="h-3 w-3" aria-hidden="true" />
+                      {visit.inspection_item_count || 0} items · {visit.inspection_photo_count || 0} photos
+                    </span>
+                  )}
                 </div>
                 <h3 className="mt-1.5 font-bold text-slate-900">
                   {visit.opportunity_title}
@@ -276,6 +282,16 @@ export default function SiteVisits() {
                 </div>
                 {visit.status !== "CANCELLED" && (
                   <div className="flex flex-wrap justify-end gap-2">
+                    {!visit.followup_id && (
+                      <Button
+                        variant="secondary"
+                        disabled={busyId === visit.id}
+                        onClick={() => navigate(`/site-visits/${visit.id}/inspect`)}
+                      >
+                        <Camera className="h-4 w-4" aria-hidden="true" />
+                        {visit.inspection_item_count > 0 ? `Inspect (${visit.inspection_item_count})` : "Inspect & Photos"}
+                      </Button>
+                    )}
                     {visitQuotationPath(visit) && <Button variant="secondary" disabled={busyId === visit.id} onClick={() => handoff(visit, "quotation")}>{visit.status === "COMPLETED" ? "Create quotation" : "Complete & create quotation"}</Button>}
                     {visit.property && <Button variant="secondary" disabled={busyId === visit.id} onClick={() => handoff(visit, "measurement")}>{visit.status === "COMPLETED" ? "Open measurement" : "Complete & open measurement"}</Button>}
                   </div>
@@ -304,6 +320,8 @@ export default function SiteVisits() {
       {showSchedule && (
         <ScheduleVisitModal
           initialOpportunity={params.get("opportunity") || ""}
+          initialCustomer={params.get("customer") || ""}
+          initialProperty={params.get("property") || ""}
           onClose={() => setShowSchedule(false)}
           onCreated={() => {
             setShowSchedule(false);
@@ -315,17 +333,17 @@ export default function SiteVisits() {
   );
 }
 
-function ScheduleVisitModal({ onClose, onCreated, initialOpportunity = "" }) {
+function ScheduleVisitModal({ onClose, onCreated, initialOpportunity = "", initialCustomer = "", initialProperty = "" }) {
   const [opportunities, setOpportunities] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [properties, setProperties] = useState([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [mode, setMode] = useState(initialOpportunity ? "opportunity" : "opportunity");
+  const [mode, setMode] = useState(initialCustomer && !initialOpportunity ? "customer" : "opportunity");
   const [form, setForm] = useState({
     opportunity: initialOpportunity,
-    customer: "",
-    property: "",
+    customer: initialCustomer,
+    property: initialProperty,
     scheduled_date: todayISO(),
     scheduled_time: "",
     contact_person: "",

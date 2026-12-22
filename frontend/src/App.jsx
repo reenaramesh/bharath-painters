@@ -1,7 +1,9 @@
 import { lazy, Suspense } from "react";
 import "./styles/mobile-responsive.css";
 import "./styles/application-ui.css";
+import { MotionConfig } from "motion/react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import GlobalMotionEffects from "./components/GlobalMotionEffects";
 import ConfirmationProvider from "./components/ConfirmationProvider";
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -79,6 +81,7 @@ const Opportunities = page("Opportunities");
 const NewOpportunity = page("NewOpportunity");
 const OpportunityDetail = page("OpportunityDetail");
 const SiteVisits = page("SiteVisits");
+const SiteVisitInspection = page("SiteVisitInspection");
 const LabourFeed = page("LabourFeed");
 const PainterSeeking = page("PainterSeeking");
 const PainterAssignments = page("PainterAssignments");
@@ -125,14 +128,17 @@ const SubcontractWorkOrdersPreview = import.meta.env.DEV
 
 function App() {
   return (
-    <BrowserRouter>
-      <ConfirmationProvider>
-      <PdfPreviewHost />
-      <PwaInstallPrompt />
-      <WhatsAppAppChooser />
-      <AppRoutes />
-      </ConfirmationProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <GlobalMotionEffects />
+      <BrowserRouter>
+        <ConfirmationProvider>
+        <PdfPreviewHost />
+        <PwaInstallPrompt />
+        <WhatsAppAppChooser />
+        <AppRoutes />
+        </ConfirmationProvider>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }
 
@@ -163,6 +169,7 @@ function AppRoutes() {
           {BharathAppsPreview && (
             <Route path="/preview/bharath-apps" element={<BharathAppsPreview />} />
           )}
+          <Route path="/contractor-profile" element={<PublicContractorProfile />} />
           <Route path="/contractor-profile/:bharathId" element={<PublicContractorProfile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/share-contact" element={<ShareContact />} />
@@ -258,6 +265,7 @@ function AppRoutes() {
             <Route path="/opportunities/new" element={<NewOpportunity />} />
             <Route path="/opportunities/:id" element={<OpportunityDetail />} />
             <Route path="/site-visits" element={<SiteVisits />} />
+            <Route path="/site-visits/:id/inspect" element={<SiteVisitInspection />} />
             <Route path="/labour-feed" element={<LabourFeed />} />
             <Route path="/painter-seeking" element={<PainterSeeking />} />
             <Route path="/find-painter" element={<Navigate to="/applicator-bookings" replace />} />

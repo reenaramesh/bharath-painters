@@ -1089,11 +1089,18 @@ class WorkScheduleProgressView(APIView):
             item.save(update_fields=("status", "work_started_at", "customer_seen_update_at", "updated_at"))
             WorkSchedulePainter.objects.filter(
                 schedule=item,
-                status__in=(WorkSchedulePainter.Status.ACCEPTED, WorkSchedulePainter.Status.ASSIGNED),
+                status=WorkSchedulePainter.Status.ACCEPTED,
             ).update(status=WorkSchedulePainter.Status.IN_PROGRESS, work_started_at=now)
         elif action == "COMPLETE":
             if item.status != WorkSchedule.Status.IN_PROGRESS:
                 return Response({"detail": "Start the work before marking it completed."}, status=status.HTTP_400_BAD_REQUEST)
+            if item.painter_assignments.exists() and not item.painter_assignments.exclude(
+                status__in=(WorkSchedulePainter.Status.DECLINED, WorkSchedulePainter.Status.RELEASED)
+            ).exists():
+                return Response(
+                    {"detail": "Assign or confirm at least one active Paint Applicator before completing this schedule."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             item.status = WorkSchedule.Status.COMPLETED; item.work_completed_at = timezone.now(); item.customer_seen_update_at = None
             item.customer_signoff_status = WorkSchedule.CustomerSignoffStatus.PENDING
             item.customer_signoff_note = ""

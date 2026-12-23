@@ -22,7 +22,7 @@ import { goBackFromBuilder } from "../utils/navigation";
 import { ArrowLeft, ArrowRight, Building2, Check, Eye, IndianRupee, Pencil, Plus, Ruler, Search, Trash2, UserRoundPlus, X } from "lucide-react";
 import api from "../api/client";
 import SearchableSelect from "../components/SearchableSelect";
-import CustomerConnectionFlow from "../components/CustomerConnectionFlow";
+import QuickCustomerPropertyStep from "../components/QuickCustomerPropertyStep";
 import PropertyForm from "../components/PropertyForm";
 import { previewPdf } from "../components/PdfPreview";
 import { Button, PageHeader, StatusBadge } from "../components/ui";
@@ -61,7 +61,7 @@ const emptyItem = {
   included_areas: [],
 };
 const steps = [
-  "1. Customer & Room Sizes",
+  "1. Customer & Property",
   "2. Paint & Rate per Sq.ft",
   "3. Total & Send",
 ];
@@ -179,16 +179,10 @@ export default function QuotationBuilder({ initialQuotation = null }) {
   const [previewingPdf, setPreviewingPdf] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(location.state?.submissionError || "");
-  const [showCustomerForm, setShowCustomerForm] = useState(false);
+  const [customerSetupMode, setCustomerSetupMode] = useState("existing");
   const [showPropertyForm, setShowPropertyForm] = useState(false);
   const [propertyError, setPropertyError] = useState("");
   const [savingProperty, setSavingProperty] = useState(false);
-  async function createCustomer(values) {
-    const { data } = await api.post("/quotations/customers/", values);
-    if (data.already_saved) return data;
-    selectCustomer(data);
-    return data;
-  }
   function selectCustomer(data) {
     if (data.connection_status !== "CONNECTED") {
       throw new Error("This customer relationship is unavailable for quotation sharing.");
@@ -201,6 +195,21 @@ export default function QuotationBuilder({ initialQuotation = null }) {
   async function useExistingCustomer(customer) {
     const { data } = await api.get(`/quotations/customers/${customer.id}/`);
     selectCustomer(data);
+    return data;
+  }
+  function handleCreatedAndMeasure({ customer, property }) {
+    setCustomers((current) => [customer, ...current.filter((item) => item.id !== customer.id)]);
+    setProperties((current) => [property, ...current.filter((item) => item.id !== property.id)]);
+    setCustomerSearch(customer.name);
+    setForm((current) => ({ ...current, customer: customer.id, property: property.id }));
+    setError("");
+    if (useMeasurements && property?.id) {
+      clearBrowserRecovery();
+      markBuilderSaved();
+      navigate(`/properties/${property.id}/measurements?new=1&from=quotation`);
+      return;
+    }
+    setCustomerSetupMode("existing");
   }
   async function createProperty(values) {
     setSavingProperty(true);
@@ -1330,24 +1339,30 @@ export default function QuotationBuilder({ initialQuotation = null }) {
       <section className={`quotation-step-card min-w-0 rounded-2xl border border-[#dce7ed] bg-white p-4 shadow-sm sm:p-6 ${step === 1 && groupedMode ? "quotation-grouped-step" : ""}`}>
         {step === 0 && (
           <div className="space-y-5">
-            {location.pathname.endsWith("new-manual") && !useMeasurements ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+            {location.pathname.endsWith("new-manual") || location.pathname.endsWith("new-measured") ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
                 <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <IndianRupee className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
-                  Direct Quote (Without Measurements)
+                  {useMeasurements ? (
+                    <Ruler className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
+                  ) : (
+                    <IndianRupee className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
+                  )}
+                  {useMeasurements ? "Room Measurement Quote" : "Direct Price Quote (No Measurements)"}
                 </span>
                 <button
                   disabled={sourceLocked}
                   type="button"
-                  onClick={() => changeQuotationType(true)}
-                  className="text-xs font-bold text-[#EA580C] hover:underline disabled:opacity-40"
+                  onClick={() => changeQuotationType(!useMeasurements)}
+                  className="min-h-[44px] text-xs font-bold text-[#EA580C] hover:underline disabled:opacity-40"
                 >
-                  Use Room Measurements instead →
+                  {useMeasurements
+                    ? "Use Direct Price (no measurements) →"
+                    : "Use Room Measurements instead →"}
                 </button>
               </div>
             ) : (
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900 bp-ui-section-heading">1. How do you want to make this quote?</h2>
+              <h2 className="text-lg font-extrabold text-slate-900 bp-ui-section-heading">How do you want to make this quote?</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <button
                   disabled={sourceLocked}
@@ -1377,16 +1392,66 @@ export default function QuotationBuilder({ initialQuotation = null }) {
             </div>
             )}
 
-            <div className="quotation-customer-fields grid gap-4 border-t border-[#dce7ed] pt-5 sm:gap-5 md:grid-cols-2">
-              <div className="md:col-span-2"><h2 className="text-lg font-extrabold text-[#193750] bp-ui-section-heading">2. Customer and property</h2></div>
+            <div className="space-y-4 border-t border-[#dce7ed] pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-extrabold text-slate-900 bp-ui-section-heading">1. Customer &amp; Property</h2>
+                {!sourceLocked && (
+                  <div
+                    role="tablist"
+                    aria-label="Customer and property setup mode"
+                    className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={customerSetupMode === "existing"}
+                      onClick={() => setCustomerSetupMode("existing")}
+                      className={`min-h-[44px] rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                        customerSetupMode === "existing"
+                          ? "bg-white text-slate-900 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Use Existing
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={customerSetupMode === "new"}
+                      onClick={async () => {
+                        if (await confirmSourceChange("Are you sure you want to start a new customer and discard these draft selections?")) {
+                          setCustomerSetupMode("new");
+                        }
+                      }}
+                      className={`min-h-[44px] rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                        customerSetupMode === "new"
+                          ? "bg-white text-[#EA580C] shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      + New Customer &amp; Property
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {customerSetupMode === "new" && !sourceLocked ? (
+                <QuickCustomerPropertyStep
+                  useMeasurements={useMeasurements}
+                  onCreatedAndMeasure={handleCreatedAndMeasure}
+                  onUseExistingCustomer={useExistingCustomer}
+                  onCancel={() => setCustomerSetupMode("existing")}
+                />
+              ) : (
+            <div className="quotation-customer-fields grid gap-4 sm:gap-5 md:grid-cols-2">
               <div className="quotation-selection-field text-sm font-medium">
-                <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-customer-search">Customer *</label><button disabled={sourceLocked} type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) setShowCustomerForm(true); }} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] bp-ui-action"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />New Customer</button></span>
+                <span className="flex items-center justify-between gap-2"><label htmlFor="quotation-customer-search">Customer *</label><button disabled={sourceLocked} type="button" onClick={async () => { if (await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) setCustomerSetupMode("new"); }} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] disabled:opacity-40 bp-ui-action"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />New Customer</button></span>
                 <span className="quotation-customer-search mt-2 flex items-center gap-2 rounded-xl border border-[#cbdce6] px-3 py-2.5 focus-within:border-[#EA580C]">
                   <Search className="h-4 w-4 text-slate-400" />
-                  <input id="quotation-customer-search" aria-label="Customer" readOnly={sourceLocked} value={quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer)} onChange={async (e) => { const value = e.target.value; if (form.customer) { e.target.value = quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer); if (!await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) return; setForm(current => ({ ...current, customer: "", property: "" })); } setCustomerSearch(value); }} placeholder="Search customers" className="w-full bg-transparent font-normal outline-none bp-ui-control" />
+                  <input id="quotation-customer-search" aria-label="Customer" readOnly={sourceLocked} value={quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer)} onChange={async (e) => { const value = e.target.value; if (form.customer) { e.target.value = quotationCustomerDisplay(customerSearch, selectedCustomer, form.customer); if (!await confirmSourceChange("Are you sure you want to change customer and discard these draft selections?")) return; setForm(current => ({ ...current, customer: "", property: "" })); } setCustomerSearch(value); }} placeholder="Search customers" className="w-full bg-transparent text-base font-normal outline-none bp-ui-control" />
                 </span>
-                {!sourceLocked && !customerSearch && recentCustomers.length > 0 && <span className="mt-2 block"><span className="mb-1 block text-xs font-semibold text-slate-400">Recent customers</span><span className="flex flex-wrap gap-1.5">{recentCustomers.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="min-h-[38px] rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 bp-ui-action">{item.name}</button>)}</span></span>}
-                {customerSearch && !form.customer && customerSearchResults.length > 0 && <span className="relative z-40 mt-2 block max-h-52 overflow-y-auto rounded-xl border bg-white p-1 shadow-xl">{customerSearchResults.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-normal hover:bg-slate-100 bp-ui-action"><b>{item.name}</b></button>)}</span>}
+                {!sourceLocked && !customerSearch && recentCustomers.length > 0 && <span className="mt-2 block"><span className="mb-1 block text-xs font-semibold text-slate-400">Recent customers</span><span className="flex flex-wrap gap-1.5">{recentCustomers.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="min-h-[44px] rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 bp-ui-action">{item.name}</button>)}</span></span>}
+                {customerSearch && !form.customer && customerSearchResults.length > 0 && <span className="relative z-40 mt-2 block max-h-52 overflow-y-auto rounded-xl border bg-white p-1 shadow-xl">{customerSearchResults.map((item) => <button key={item.id} type="button" onClick={() => chooseCustomer(item)} className="block min-h-[44px] w-full rounded-lg px-3 py-2 text-left text-sm font-normal hover:bg-slate-100 bp-ui-action"><b>{item.name}</b></button>)}</span>}
                 {customerSearch && !form.customer && customerSearchResults.length === 0 && <span className="mt-2 block text-xs font-normal text-red-600">No matching customers found.</span>}
               </div>
               <div className="quotation-selection-field text-sm font-medium">
@@ -1397,7 +1462,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
                   disabled={sourceLocked}
                   value={form.property}
                   onChange={async (e) => { const value = e.target.value; e.target.value = form.property; if (String(value) === String(form.property)) return; if (await confirmSourceChange("Are you sure you want to change property and discard these draft selections?")) update("property", value); }}
-                  className={(input) + " min-h-[44px] bp-ui-control"}
+                  className={(input) + " min-h-[44px] text-base bp-ui-control"}
                 >
                   <option value="">Select property</option>{sourceLocked && !availableProperties.some(entry=>String(entry.id)===String(form.property)) && <option value={form.property}>{selectedProperty?.name || form.property}</option>}
                   {availableProperties.map((item) => (
@@ -1412,7 +1477,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
                   <label htmlFor="quotation-area-calculation">Saved Room Measurement *</label>
                   <button type="button" disabled={sourceLocked || !form.property || measurementRecordsLoading} onClick={() => navigate(continueMeasurementPath(form.property, measurementRecords, user?.id, selectedMeasurementId))} className="inline-flex min-h-[44px] items-center gap-1 font-bold text-[#EA580C] disabled:cursor-not-allowed disabled:opacity-40 bp-ui-action"><Plus className="h-4 w-4" />{selectedMeasurementId ? "Edit / Add room sizes" : "Measure rooms"}</button>
                 </div>
-                <select id="quotation-area-calculation" value={selectedMeasurementId} onChange={async (event) => { const value = event.target.value; event.target.value = selectedMeasurementId; if (value === selectedMeasurementId) return; if ((groupAssignments.groups.length || groupAssignments.specials.length || groupAssignments.services?.length || items.length) && !await confirmAction({ question: "Are you sure you want to clear these draft items and change the saved measurement?" })) return; setSelectedMeasurementId(value); }} disabled={sourceLocked || !form.property || measurementRecordsLoading} className={(input) + " min-h-[44px] bp-ui-control"}>
+                <select id="quotation-area-calculation" value={selectedMeasurementId} onChange={async (event) => { const value = event.target.value; event.target.value = selectedMeasurementId; if (value === selectedMeasurementId) return; if ((groupAssignments.groups.length || groupAssignments.specials.length || groupAssignments.services?.length || items.length) && !await confirmAction({ question: "Are you sure you want to clear these draft items and change the saved measurement?" })) return; setSelectedMeasurementId(value); }} disabled={sourceLocked || !form.property || measurementRecordsLoading} className={(input) + " min-h-[44px] text-base bp-ui-control"}>
                   <option value="">{sourceLocked && !selectedMeasurementId ? "Saved scope - no measurement version recorded" : !form.property ? "Select a property first" : measurementRecordsLoading ? "Loading saved room measurements..." : "Select saved measurement"}</option>
                   {sourceLocked && selectedMeasurementId && !measurementRecords.some(record=>String(record.id)===String(selectedMeasurementId)) && <option value={selectedMeasurementId}>Saved measurement {selectedMeasurementId}</option>}
                   {measurementRecords.map((record) => <option key={record.id} value={record.id}>{record.reference_no} · {record.measured_on} · {record.total_sqft} sq ft</option>)}
@@ -1429,9 +1494,11 @@ export default function QuotationBuilder({ initialQuotation = null }) {
                 )}
               </div>}
             </div>
+              )}
+            </div>
           </div>
         )}
-        {step === 0 && useMeasurements && selectedMeasurementId && sourceReady && <div className="mt-6 space-y-4">
+        {step === 0 && (customerSetupMode === "existing" || sourceLocked) && useMeasurements && selectedMeasurementId && sourceReady && <div className="mt-6 space-y-4">
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-extrabold text-emerald-950">Measured Areas Loaded — Ready to Quote</p>
@@ -1450,7 +1517,25 @@ export default function QuotationBuilder({ initialQuotation = null }) {
                 </div>
               ))}
             </div>
-            <p className="mt-2.5 text-xs text-emerald-900">Tap Continue below to assign paint &amp; ₹ rates to these measured rooms.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={next}
+                disabled={!dataReady || !sourceReady || saving}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#C2410C] disabled:opacity-50 bp-ui-action"
+              >
+                Continue to Calculate Quote
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={sourceLocked || !form.property || measurementRecordsLoading}
+                onClick={() => navigate(continueMeasurementPath(form.property, measurementRecords, user?.id, selectedMeasurementId))}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 bp-ui-action"
+              >
+                Add / Edit Measurements
+              </button>
+            </div>
           </div>
           <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
             <summary className="cursor-pointer text-xs font-bold text-slate-700">View room-by-room measured breakdown table</summary>
@@ -1533,6 +1618,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
 </div>
         )}
        </section>
+        {!(step === 0 && customerSetupMode === "new" && !sourceLocked) && (
         <div className="quotation-builder-actions flex flex-wrap justify-end gap-3 rounded-2xl border border-[#dce7ed] bg-white p-3 shadow-sm sm:p-4">
         {step < 2 ? (
           <Button type="button"
@@ -1558,6 +1644,7 @@ export default function QuotationBuilder({ initialQuotation = null }) {
           </Button>
         </>)}
       </div>
+        )}
       </fieldset>
        {mobileItemIndex !== null && items[mobileItemIndex] && (
               <MobileRateDialog
@@ -1584,7 +1671,6 @@ export default function QuotationBuilder({ initialQuotation = null }) {
                 }}
               />
             )}
-       {showCustomerForm && <CustomerConnectionFlow quotationTheme onClose={() => setShowCustomerForm(false)} onNewCustomer={createCustomer} onExistingCustomer={useExistingCustomer} />}
        {showPropertyForm && <PropertyForm quotationTheme customers={customers} initialCustomer={form.customer} onSubmit={createProperty} onClose={() => { setShowPropertyForm(false); setPropertyError(""); }} saving={savingProperty} error={propertyError} />}
        {showPreview && (
         <QuotationPreviewDialog

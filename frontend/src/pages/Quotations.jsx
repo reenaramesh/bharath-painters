@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpDown, IndianRupee, Ruler, Search, Zap } from "lucide-react";
+import { ArrowUpDown, Calculator, IndianRupee, Plus, Ruler, Search, UserRound, Zap } from "lucide-react";
 import api from "../api/client";
 import MobilePageBack from "../components/MobilePageBack";
 import { EmptyState, ErrorState, LoadingState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
@@ -68,49 +68,75 @@ export default function Quotations() {
     <PageHeader
       eyebrow="Estimates and pricing"
       title="Quotations"
-      description="Choose With Measurements to auto-use saved room sq.ft, or Without Measurements for direct fixed prices."
+      description="Create a painting quote in 3 simple steps: add customer & property, measure rooms, then calculate the quote."
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/quotations/new-measured" className="bp-button bp-button-primary inline-flex min-h-[44px] items-center justify-center gap-2">
-            <Ruler className="h-4 w-4" aria-hidden="true" />
-            Quote With Measurements
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <Link
+            to="/quotations/new-measured"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C2410C] bp-ui-action"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            New Quotation
           </Link>
-          <Link to="/quotations/new-manual" className="bp-button bp-button-secondary inline-flex min-h-[44px] items-center justify-center gap-2">
-            <IndianRupee className="h-4 w-4" aria-hidden="true" />
-            Quote Without Measurements
-          </Link>
-          <Link to="/quotations/quick" className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:border-orange-300 hover:text-orange-700 bp-ui-action">
-            <Zap className="h-4 w-4 text-orange-600" aria-hidden="true" />
-            Fast 1-Screen Pad
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link
+              to="/quotations/new-manual"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-[#EA580C]"
+            >
+              <IndianRupee className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Direct Price (No Measurements)
+            </Link>
+            <Link
+              to="/quotations/quick"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-[#EA580C]"
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Fast 1-Screen Pad
+            </Link>
+          </div>
         </div>
       }
     />
-    <section aria-label="Two ways to create a quotation" className="grid gap-3 md:grid-cols-2">
-      <Link
-        to="/quotations/new-measured"
-        className="flex min-h-[76px] items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#EA580C] hover:bg-orange-50/40 bp-ui-action"
-      >
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#EA580C]">
-          <Ruler className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-slate-900">1. With Room Measurements</span>
-          <span className="mt-0.5 block text-xs text-slate-500">Pulls saved wall, ceiling &amp; surface sq.ft automatically — just pick paint and ₹ rate.</span>
-        </span>
-      </Link>
-      <Link
-        to="/quotations/new-manual"
-        className="flex min-h-[76px] items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#EA580C] hover:bg-orange-50/40 bp-ui-action"
-      >
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-800">
-          <IndianRupee className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-slate-900">2. Without Measurements (Direct Price)</span>
-          <span className="mt-0.5 block text-xs text-slate-500">No measuring needed — write rooms or jobs with your fixed ₹ price and send.</span>
-        </span>
-      </Link>
+    <section
+      aria-label="How creating a quotation works"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+    >
+      <ol className="grid gap-3 md:grid-cols-3">
+        {[
+          {
+            title: "1. Customer & Property",
+            detail: "Add name, mobile & site address",
+            Icon: UserRound,
+          },
+          {
+            title: "2. Measure Rooms",
+            detail: "Enter wall, ceiling & opening sizes",
+            Icon: Ruler,
+          },
+          {
+            title: "3. Calculate Quote",
+            detail: "Pick paint & ₹ rate per sq.ft",
+            Icon: Calculator,
+          },
+        ].map(({ title, detail, Icon }, index) => (
+          <li
+            key={title}
+            className="flex min-w-0 items-start gap-3 rounded-xl bg-slate-50 p-3"
+          >
+            <span
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                index === 0 ? "bg-orange-50 text-[#EA580C]" : "bg-white text-slate-700 border border-slate-200"
+              }`}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-slate-900">{title}</span>
+              <span className="mt-0.5 block text-xs text-slate-600">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
     {error && <ErrorState message={error} onRetry={() => window.location.reload()} />}
     <section aria-label="Filter quotations by status" className="quotation-status-summary grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">{summaryCards.map((card) => <button key={card.value} type="button" onClick={() => chooseSummary(card.value)} aria-pressed={status === card.value} className={(`flex min-h-24 flex-col justify-between rounded-2xl border p-4 text-left transition ${status === card.value ? "border-slate-950 bg-slate-950 text-white shadow-lg" : "bg-white hover:border-slate-400 hover:shadow-sm"}`) + " bp-ui-action"}><span className={`text-sm font-bold ${status === card.value ? "text-slate-200" : "text-slate-600"}`}>{card.label}</span><strong className="text-2xl tabular-nums">{card.count}</strong></button>)}</section>
@@ -178,7 +204,7 @@ export default function Quotations() {
             </table>
           </div>
         </>
-      ) : error ? null : <div className="pb-6 text-center"><EmptyState title={quotations.length ? "No matching quotations" : "No quotations yet"} />{quotations.length ? <button type="button" className="bp-button bp-button-secondary bp-ui-action" onClick={() => { setSearch(''); setStatus('ALL'); chooseDatePreset('ALL'); }}>Clear filters</button> : <div className="mt-2 flex flex-wrap justify-center gap-2"><Link className="bp-button bp-button-primary inline-flex min-h-[44px] items-center gap-2" to="/quotations/new-measured"><Ruler className="h-4 w-4" aria-hidden="true" />With Measurements</Link><Link className="bp-button bp-button-secondary inline-flex min-h-[44px] items-center gap-2" to="/quotations/new-manual"><IndianRupee className="h-4 w-4" aria-hidden="true" />Without Measurements</Link></div>}</div>}
+      ) : error ? null : <div className="pb-6 text-center"><EmptyState title={quotations.length ? "No matching quotations" : "No quotations yet"} />{quotations.length ? <button type="button" className="bp-button bp-button-secondary bp-ui-action" onClick={() => { setSearch(''); setStatus('ALL'); chooseDatePreset('ALL'); }}>Clear filters</button> : <div className="mt-2 flex flex-wrap justify-center gap-2"><Link className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#C2410C] bp-ui-action" to="/quotations/new-measured"><Plus className="h-4 w-4" aria-hidden="true" />New Quotation</Link><Link className="bp-button bp-button-secondary inline-flex min-h-[44px] items-center gap-2" to="/quotations/new-manual"><IndianRupee className="h-4 w-4" aria-hidden="true" />Direct Price</Link></div>}</div>}
       </SectionCard>
   </div>;
 }

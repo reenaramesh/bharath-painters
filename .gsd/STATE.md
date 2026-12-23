@@ -1,9 +1,9 @@
 # Project State
 
 ## Current Position
-- **Phase**: 10
-- **Task**: Phase 10 (`Mobile Quotation Preview Redesign & Alignment`) complete
-- **Status**: Verified and ready for mobile preview check on `/quotations/new-manual` and `/quotations/new`
+- **Phase**: 11
+- **Task**: Planning complete (`Guided 3-Step Quotation Flow`)
+- **Status**: Ready for execution (3 plans across 2 waves)
 
 ## Next Steps
-1. Open `Preview quotation` on a mobile viewport (`375px`) to inspect the compact line cards, edge-to-edge layout, and Swiss Slate + Orange summary box.
+1. `/execute 11` — Execute Plans 11.1 & 11.2 (wave 1), then Plan 11.3 (wave 2).

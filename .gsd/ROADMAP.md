@@ -6,8 +6,8 @@ updated: 2026-11-27T14:22:00+05:30
 
 # Roadmap
 
-> **Current Phase:** 10 - Mobile Quotation Preview Redesign & Alignment
-> **Status:** complete
+> **Current Phase:** 11 - Guided 3-Step Quotation Flow (Customer & Property → Measurements → Simple Quote Calculator)
+> **Status:** planned
 
 ## Must-Haves (from SPEC)
 
@@ -108,3 +108,12 @@ updated: 2026-11-27T14:22:00+05:30
 
 **Plans:**
 - [x] Plan 10.1: Compact Mobile Line Cards & Edge-to-Edge Quotation Preview (wave 1)
+
+### Phase 11: Guided 3-Step Quotation Flow (Customer & Property → Measurements → Simple Quote Calculator)
+**Status:** 📋 Planned
+**Objective:** Keep `Customer & Property`, `Room Measurements`, and `Quote Calculator` as separate pages connected by one-click jumps in a crystal-clear 3-step journey: minimal inline Customer & Property entry (`Mobile`, `Name`, `Property name`, `Address` first; optional details collapsed), unified step bar with **`Calculate Quotation →`** jump (`?step=1`), and simple auto-filled room/surface rate rows backed by standard `groupAssignments` (zero backend schema changes), while keeping Direct Price & Fast 1-Screen Pad as smaller secondary links.
+
+**Plans:**
+- [ ] Plan 11.1: Step 1 — Minimal Customer & Property Setup + One-Click Jump to Measurements (wave 1)
+- [ ] Plan 11.2: Step 2 — Unified 3-Step Bar & One-Click Jump from Measurements to Quote (wave 1)
+- [ ] Plan 11.3: Step 3 — Simple Auto-Filled Rate Rows Quote Calculator & `?step=1` Auto-Landing (wave 2)

@@ -30,6 +30,7 @@ if (os.environ.get("RENDER", "").strip().lower() != "true"
 WEB_PUSH_VAPID_PUBLIC_KEY = os.environ.get("WEB_PUSH_VAPID_PUBLIC_KEY", "")
 WEB_PUSH_VAPID_PRIVATE_KEY = os.environ.get("WEB_PUSH_VAPID_PRIVATE_KEY", "")
 WEB_PUSH_VAPID_SUBJECT = os.environ.get("WEB_PUSH_VAPID_SUBJECT", "")
+CLIENT_HUB_ENCRYPTION_KEY = os.environ.get("CLIENT_HUB_ENCRYPTION_KEY", "")
 
 
 # Quick-start development settings - unsuitable for production
@@ -98,6 +99,7 @@ INSTALLED_APPS = [
     'outsourcing',
     'call_inbox',
     'application_analytics',
+    'client_hub',
 
     'rest_framework',
 
@@ -181,6 +183,8 @@ REST_FRAMEWORK = {
         "support_action": "20/minute",
         "anon_support_ticket": "5/hour",
         "maps_lookup": "10/hour",
+        "client_intake": "120/minute",
+        "client_public_read": "240/minute",
     },
 }
 

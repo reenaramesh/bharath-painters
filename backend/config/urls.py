@@ -29,6 +29,7 @@ urlpatterns = [
     path("api/billing/", include("billing.urls")),
     path("api/outsourcing/", include("outsourcing.urls")),
     path("api/call-inbox/", include("call_inbox.urls")),
+    path("api/client-hub/", include("client_hub.urls")),
 ]
 
 

@@ -1,0 +1,46 @@
+from django.urls import path
+from .views import (
+    ClientLeadIntakeView,
+    ClientListingSyncView,
+    ClientPricingSyncView,
+    ClientUserIntakeView,
+    WorkspaceApiKeyListCreateView,
+    WorkspaceApiKeyRevokeView,
+    WorkspaceAuditLogView,
+    WorkspaceDetailView,
+    WorkspaceDirectoryUserListView,
+    WorkspaceInquiryListView,
+    WorkspaceInquiryPromoteView,
+    WorkspaceInquirySpamView,
+    WorkspaceListCreateView,
+    WorkspaceListingDetailView,
+    WorkspaceListingListCreateView,
+    WorkspaceMemberListCreateView,
+    WorkspacePricingCatalogView,
+    WorkspaceWebhookDeleteView,
+    WorkspaceWebhookListCreateView,
+)
+
+urlpatterns = [
+    # Authenticated Admin / Client Portal
+    path("workspaces/", WorkspaceListCreateView.as_view(), name="client-hub-workspaces"),
+    path("workspaces/<slug:slug>/", WorkspaceDetailView.as_view(), name="client-hub-workspace-detail"),
+    path("workspaces/<slug:slug>/api-keys/", WorkspaceApiKeyListCreateView.as_view(), name="client-hub-api-keys"),
+    path("workspaces/<slug:slug>/api-keys/<int:pk>/revoke/", WorkspaceApiKeyRevokeView.as_view(), name="client-hub-api-key-revoke"),
+    path("workspaces/<slug:slug>/members/", WorkspaceMemberListCreateView.as_view(), name="client-hub-members"),
+    path("workspaces/<slug:slug>/audit/", WorkspaceAuditLogView.as_view(), name="client-hub-audit"),
+    path("workspaces/<slug:slug>/webhooks/", WorkspaceWebhookListCreateView.as_view(), name="client-hub-webhooks"),
+    path("workspaces/<slug:slug>/webhooks/<int:pk>/", WorkspaceWebhookDeleteView.as_view(), name="client-hub-webhook-delete"),
+    path("workspaces/<slug:slug>/inquiries/", WorkspaceInquiryListView.as_view(), name="client-hub-inquiries"),
+    path("workspaces/<slug:slug>/inquiries/<int:pk>/promote/", WorkspaceInquiryPromoteView.as_view(), name="client-hub-inquiry-promote"),
+    path("workspaces/<slug:slug>/inquiries/<int:pk>/spam/", WorkspaceInquirySpamView.as_view(), name="client-hub-inquiry-spam"),
+    path("workspaces/<slug:slug>/pricing-catalog/", WorkspacePricingCatalogView.as_view(), name="client-hub-pricing-catalog"),
+    path("workspaces/<slug:slug>/users/", WorkspaceDirectoryUserListView.as_view(), name="client-hub-users"),
+    path("workspaces/<slug:slug>/listings/", WorkspaceListingListCreateView.as_view(), name="client-hub-listings"),
+    path("workspaces/<slug:slug>/listings/<int:pk>/", WorkspaceListingDetailView.as_view(), name="client-hub-listing-detail"),
+    # Server-to-Server Intake & Cached Sync (API Key + HMAC)
+    path("intake/<slug:slug>/leads/", ClientLeadIntakeView.as_view(), name="client-hub-intake-leads"),
+    path("intake/<slug:slug>/users/", ClientUserIntakeView.as_view(), name="client-hub-intake-users"),
+    path("sync/<slug:slug>/pricing-catalog/", ClientPricingSyncView.as_view(), name="client-hub-sync-pricing"),
+    path("sync/<slug:slug>/listings/", ClientListingSyncView.as_view(), name="client-hub-sync-listings"),
+]

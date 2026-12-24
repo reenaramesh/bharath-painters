@@ -43,8 +43,8 @@ export function consolidateScheduleNavigation(entries, role) {
 const SIDEBAR_HUBS = {
   CONTRACTOR: [
     { id: "dashboard", label: "Dashboard", memberIds: ["dashboard"] },
-    { id: "customers", label: "Customers & Visits", memberIds: ["customers", "opportunities", "tasks", "call-inbox", "site-visits"] },
-    { id: "properties", label: "Properties", memberIds: ["properties"] },
+    { id: "customers", label: "Customers & Visits", memberIds: ["customers", "opportunities", "tasks", "call-inbox", "site-visits", "connected-sites"] },
+    { id: "properties", label: "Properties", memberIds: ["properties", "property-management"] },
     { id: "quotations", label: "Quotations", memberIds: ["quotations"] },
     { id: "schedules", label: "Work & Dates", memberIds: ["schedule-workspace", "schedules", "completed", "work-changes", "photos", "reviews", "projects"] },
     { id: "employees", label: "Team & Jobs", memberIds: ["employees", "hiring-workspace", "jobs", "job-activity", "bookings", "painter-contacts", "referrals", "labour-feed", "subcontracts", "network"] },

@@ -2,14 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Calculator,
+  Camera,
+  ClipboardCheck,
   Download,
   Edit3,
   Eye,
   MapPin,
   Plus,
+  Printer,
   Share2,
   Trash2,
 } from "lucide-react";
+import { formatINR } from "../utils/propertyManagementFormat.js";
 import api from "../api/client";
 import { confirmAction } from "../utils/confirmAction.js";
 import useAuth from "../context/useAuth";
@@ -41,6 +45,7 @@ export default function PropertyDetail() {
   const [error, setError] = useState("");
   const [measurementError, setMeasurementError] = useState("");
   const [customerError, setCustomerError] = useState("");
+  const [inspectionSummary, setInspectionSummary] = useState(null);
   const backPath = returnTo || customerPath || "/properties";
   const returnsToCustomer = backPath.startsWith("/customers/");
   const measurementEditingAvailable = property?.measurement_editing_available !== false;
@@ -56,10 +61,16 @@ export default function PropertyDetail() {
       setMeasurementError(loaded.measurementError);
       setCustomerError(loaded.customerError);
       setError("");
+      if (user?.role === "CONTRACTOR" || user?.role === "ADMIN") {
+        api
+          .get(`/quotations/properties/${id}/inspection-summary/`)
+          .then(({ data }) => setInspectionSummary(data))
+          .catch(() => setInspectionSummary(null));
+      }
     } catch {
       setError("Property details could not be loaded.");
     }
-  }, [id]);
+  }, [id, user?.role]);
 
   useEffect(() => {
     load();
@@ -267,6 +278,132 @@ export default function PropertyDetail() {
         )}
         </SectionCard></div>
       </section>
+      {(user?.role === "CONTRACTOR" || user?.role === "ADMIN") && (
+        <SectionCard
+          title="Inspection History & Evidence"
+          description="Multi-trade inspection visits, photo evidence, responsibility split, and linked quotes for this property."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/property-management"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              >
+                <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Inspection Dashboard</span>
+              </Link>
+              <Link
+                to={`/site-visits?customer=${property.customer}&property=${property.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#EA580C] px-3 text-sm font-semibold text-white hover:bg-[#C2410C]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Schedule Inspection</span>
+              </Link>
+            </div>
+          }
+        >
+          {!inspectionSummary ? (
+            <p className="text-sm text-slate-500">
+              Schedule a site visit to log multi-trade findings, evidence photos, and Owner/Tenant cost splits.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Visits</p>
+                  <p className="mt-1 text-lg font-extrabold text-slate-950">{inspectionSummary.summary?.visits_count || 0}</p>
+                </div>
+                <div className="rounded-xl bg-amber-50 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Urgent / Safety</p>
+                  <p className="mt-1 text-lg font-extrabold text-amber-950">
+                    {(inspectionSummary.summary?.urgent_findings || 0) + (inspectionSummary.summary?.safety_findings || 0)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-sky-50 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">Photos</p>
+                  <p className="mt-1 text-lg font-extrabold text-sky-950">{inspectionSummary.summary?.photo_count || 0}</p>
+                </div>
+                <div className="rounded-xl bg-slate-950 p-3 text-white">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">Est. Total</p>
+                  <p className="mt-1 text-lg font-extrabold tabular-nums">
+                    {formatINR(inspectionSummary.summary?.estimated_total)}
+                  </p>
+                  <p className="text-[11px] text-slate-300">
+                    Owner {formatINR(inspectionSummary.summary?.owner_total)} · Tenant {formatINR(inspectionSummary.summary?.tenant_total)}
+                  </p>
+                </div>
+              </div>
+
+              {inspectionSummary.visits?.length > 0 && (
+                <ul className="divide-y rounded-xl border border-slate-200 bg-white">
+                  {inspectionSummary.visits.map((v) => (
+                    <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5 text-sm">
+                      <div>
+                        <p className="font-bold text-slate-950">
+                          {v.reference_no} · {v.scheduled_date}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {v.finding_count} finding{v.finding_count === 1 ? "" : "s"} · {v.photo_count} photo{v.photo_count === 1 ? "" : "s"} · {String(v.status || "").replaceAll("_", " ")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={`/site-visits/${v.id}/inspect`}
+                          className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                        >
+                          Open Checklist
+                        </Link>
+                        <Link
+                          to={`/site-visits/${v.id}/report`}
+                          className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#0F172A] px-3 text-xs font-bold text-white"
+                        >
+                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Report</span>
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {inspectionSummary.evidence_photos?.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {inspectionSummary.evidence_photos.slice(0, 6).map((img) => (
+                    <Link
+                      key={img.id}
+                      to={`/site-visits/${img.site_visit_id}/inspect`}
+                      className="group relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                    >
+                      <img
+                        src={img.image_url}
+                        alt={img.caption || img.area_tag || "Inspection photo"}
+                        className="h-20 w-full object-cover"
+                      />
+                      <span className="absolute bottom-1 right-1 rounded bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        <Camera className="inline h-2.5 w-2.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              {inspectionSummary.linked_quotations?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-bold text-slate-600">Quotes from inspections:</span>
+                  {inspectionSummary.linked_quotations.map((q) => (
+                    <Link
+                      key={q.id}
+                      to={`/quotations/${q.id}`}
+                      className="inline-flex min-h-9 items-center rounded-lg border border-orange-200 bg-orange-50 px-2.5 font-bold text-[#C2410C] hover:bg-orange-100"
+                    >
+                      {q.quotation_number} ({formatINR(q.grand_total)})
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </SectionCard>
+      )}
       <SharePropertyDialog open={shareOpen} onClose={() => setShareOpen(false)} propertyId={property.id} propertyName={property.name || property.property_type} />
       {editing && (
         <PropertyForm

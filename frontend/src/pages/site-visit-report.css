@@ -1,0 +1,75 @@
+.bp-report-sheet {
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.16);
+}
+
+.bp-report-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .bp-report-no-print,
+  body:has(.bp-report-wrap) aside,
+  body:has(.bp-report-wrap) nav,
+  body:has(.bp-report-wrap) header,
+  body:has(.bp-report-wrap) .premium-breadcrumbs,
+  body:has(.bp-report-wrap) .bp-topbar,
+  body:has(.bp-report-wrap) .bp-sidebar,
+  body:has(.bp-report-wrap) .bp-mobile-nav,
+  body:has(.bp-report-wrap) .mobile-bottom-nav,
+  body:has(.bp-report-wrap) .bp-floating-actions,
+  body:has(.bp-report-wrap) .floating-quick-actions,
+  body:has(.bp-report-wrap) .bp-fab,
+  body:has(.bp-report-wrap) .fixed,
+  body:has(.bp-report-wrap) [data-sidebar],
+  body:has(.bp-report-wrap) [data-mobile-nav] {
+    display: none !important;
+  }
+
+  body:has(.bp-report-wrap) .minimia-shell,
+  body:has(.bp-report-wrap) .bp-page-container,
+  main,
+  .bp-main,
+  .bp-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .bp-report-wrap {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .bp-report-sheet {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .bp-report-area {
+    break-inside: avoid-page;
+  }
+
+  .bp-report-photo img {
+    max-height: 150px !important;
+  }
+}

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   CreditCard,
   FileText,
+  Globe,
   Handshake,
   ListTodo,
   MessageCircle,
@@ -39,11 +40,14 @@ const HUBS = {
       { label: "Follow-ups", to: "/tasks", icon: ListTodo, roles: ["CONTRACTOR"] },
       { label: "Site Visits", to: "/site-visits", icon: CalendarCheck, roles: ["CONTRACTOR"] },
       { label: "Call Inbox", to: "/call-inbox", icon: Phone, roles: ["CONTRACTOR"] },
+      { label: "Connected Sites", to: "/connected-sites", icon: Globe, roles: ["CONTRACTOR"] },
     ],
   },
   properties: {
     label: "Properties sections",
     links: [
+      { label: "Properties & Rooms", to: "/properties", icon: Building2, roles: ["CONTRACTOR"] },
+      { label: "Inspection Dashboard", to: "/property-management", icon: ClipboardList, roles: ["CONTRACTOR"] },
       { label: "My Properties", to: "/customer-properties", icon: Building2, roles: ["CUSTOMER"] },
       { label: "Shared Measurements", to: "/measurement-access", icon: Ruler, roles: ["CUSTOMER"] },
     ],

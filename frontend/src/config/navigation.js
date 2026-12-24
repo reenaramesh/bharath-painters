@@ -3,7 +3,7 @@
   CalendarClock, ListTodo, Handshake, Network, BriefcaseBusiness,
   ReceiptText, WalletCards, MessageCircle, CircleHelp, ClipboardList,
   Settings, Wrench, BarChart3, Camera, Palette, Activity, CreditCard,
-  Star, UserPlus, UserRound, ShieldCheck, Package, Ruler,
+  Star, UserPlus, UserRound, ShieldCheck, Package, Ruler, Globe, ClipboardCheck,
 } from "lucide-react";
 
 export const GROUPS = [
@@ -34,6 +34,9 @@ export const NAVIGATION = [
   item("call-inbox", "Call Inbox", "/call-inbox", Phone, "Clients & Sites", C),
   item("site-visits", "Site Visits", "/site-visits", CalendarCheck, "Clients & Sites", C),
   item("properties", "Properties & Rooms", "/properties", Building2, "Clients & Sites", C, { aliases: ["/measurement-trial"], description: "Property measurements, saved records and room measurement sheets." }),
+  item("property-management", "Inspection Dashboard", "/property-management", ClipboardCheck, "Clients & Sites", [...C, ...A], { description: "Multi-trade property inspections, photo evidence, cost splits and CSV exports." }),
+  item("connected-sites", "Connected Sites", "/connected-sites", Globe, "Clients & Sites", C, { description: "Connected brand websites such as HomeRefix." }),
+  item("connected-sites-admin", "Connected Sites", "/connected-sites", Globe, "Business Setup", A, { description: "Provision and monitor connected websites such as HomeRefix." }),
   item("customer-properties", "My Properties", "/customer-properties", Building2, "Clients & Sites", U),
   item("measurement-access", "Room Measurements", "/measurement-access", Ruler, "Clients & Sites", U, { badge: "measurement_access" }),
   item("quotations", "Quotations", "/quotations", FileText, "Quotes & Money", C, { verified: true }),

@@ -18,6 +18,7 @@ import { routePresentation } from "./config/routePresentation";
 
 const page = (name) => lazy(() => import(`./pages/${name}.jsx`));
 const PublicContractorProfile = page("PublicContractorProfile");
+const PropertyManagementPromo = page("PropertyManagementPromo");
 const Login = page("Login");
 const Register = page("Register");
 const CustomerRegister = page("CustomerRegister");
@@ -38,6 +39,8 @@ const CustomerProjectAccount = page("CustomerProjectAccount");
 const CustomerQuotationHistory = page("CustomerQuotationHistory");
 const Properties = page("Properties");
 const PropertyDetail = page("PropertyDetail");
+const PropertyManagementDashboard = page("PropertyManagementDashboard");
+const ClientHub = page("ClientHub");
 const Quotations = page("Quotations");
 const QuotationBuilder = page("QuotationBuilder");
 const QuickQuotePad = page("QuickQuotePad");
@@ -82,6 +85,7 @@ const NewOpportunity = page("NewOpportunity");
 const OpportunityDetail = page("OpportunityDetail");
 const SiteVisits = page("SiteVisits");
 const SiteVisitInspection = page("SiteVisitInspection");
+const SiteVisitInspectionReport = page("SiteVisitInspectionReport");
 const LabourFeed = page("LabourFeed");
 const PainterSeeking = page("PainterSeeking");
 const PainterAssignments = page("PainterAssignments");
@@ -171,6 +175,7 @@ function AppRoutes() {
           )}
           <Route path="/contractor-profile" element={<PublicContractorProfile />} />
           <Route path="/contractor-profile/:bharathId" element={<PublicContractorProfile />} />
+          <Route path="/property-management-platform" element={<PropertyManagementPromo />} />
           <Route path="/login" element={<Login />} />
           <Route path="/share-contact" element={<ShareContact />} />
           <Route path="/register" element={<Register />} />
@@ -266,6 +271,7 @@ function AppRoutes() {
             <Route path="/opportunities/:id" element={<OpportunityDetail />} />
             <Route path="/site-visits" element={<SiteVisits />} />
             <Route path="/site-visits/:id/inspect" element={<SiteVisitInspection />} />
+            <Route path="/site-visits/:id/report" element={<SiteVisitInspectionReport />} />
             <Route path="/labour-feed" element={<LabourFeed />} />
             <Route path="/painter-seeking" element={<PainterSeeking />} />
             <Route path="/find-painter" element={<Navigate to="/applicator-bookings" replace />} />
@@ -314,6 +320,9 @@ function AppRoutes() {
               element={<ApplicatorBookings />}
             />
             <Route path="/properties" element={<Properties />} />
+            <Route path="/property-management" element={<PropertyManagementDashboard />} />
+            <Route path="/connected-sites" element={<ClientHub />} />
+            <Route path="/connected-sites/:slug" element={<ClientHub />} />
             <Route path="/properties/:id" element={<PropertyDetail />} />
             <Route
               path="/properties/:id/measurements"

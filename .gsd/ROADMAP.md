@@ -119,12 +119,12 @@ updated: 2026-11-27T14:22:00+05:30
 - [ ] Plan 11.3: Step 3 — Simple Auto-Filled Rate Rows Quote Calculator & `?step=1` Auto-Landing (wave 2)
 
 ### Phase 12: HomeRefix CRM Hub & Property Management Inspection Dashboard
-**Status:** 🔄 In Progress (Wave 1 complete; Wave 2–3 pending)
+**Status:** ✅ Complete *(Wave 1 committed at `32f79f7`; Wave 2–3 uncommitted awaiting user approval)*
 **Objective:** Import HomeRefix website data safely into Bharath App's hardened `client_hub` CRM backend (`1c36119`), ship the **Connected Sites** CRM Control Center UI (`/connected-sites/:slug`), launch the **Property Management Inspection & Data Handling Dashboard** (`/property-management` + `PropertyDetail` Inspection Dossier + CSV export + printable handover report), and promote both Bharath Apps and HomeRefix through a public showcase page (`/property-management-platform`).
 
 **Plans:**
 - [x] Plan 12.1: HomeRefix Workspace Provisioning & Safe Data Import Pipeline (wave 1)
 - [x] Plan 12.2: Property Management Inspection & Data Summary Backend API (wave 1)
-- [ ] Plan 12.3: Connected Brand CRM Hub UI — HomeRefix Control Center (wave 2)
-- [ ] Plan 12.4: Property Management Inspection & Data Handling Dashboard UI (wave 2)
-- [ ] Plan 12.5: Printable Inspection Report, Public Promo Page & End-to-End Verification (wave 3)
+- [x] Plan 12.3: Connected Brand CRM Hub UI — HomeRefix Control Center (wave 2)
+- [x] Plan 12.4: Property Management Inspection & Data Handling Dashboard UI (wave 2)
+- [x] Plan 12.5: Printable Inspection Report, Public Promo Page & End-to-End Verification (wave 3)

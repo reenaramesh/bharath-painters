@@ -8,6 +8,7 @@ import {
   FilePlus2,
   MapPin,
   Plus,
+  Printer,
   Trash2,
 } from "lucide-react";
 import api from "../api/client";
@@ -266,15 +267,24 @@ export default function SiteVisitInspection() {
         title={visit?.property_name || visit?.opportunity_title || "Property Inspection"}
         description={`${visit?.customer_name || "Customer"}${visit?.scheduled_date ? ` · Visit ${visit.scheduled_date}` : ""} · ${items.length} line item${items.length === 1 ? "" : "s"} · ${totalPhotos} photo${totalPhotos === 1 ? "" : "s"}`}
         actions={
-          <Button
-            type="button"
-            disabled={!items.length || buildingQuote}
-            loading={buildingQuote}
-            onClick={buildQuotation}
-          >
-            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-            {buildingQuote ? "Building Quotation..." : `Build Quotation (${items.length})`}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/site-visits/${id}/report`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Printable Report</span>
+            </Link>
+            <Button
+              type="button"
+              disabled={!items.length || buildingQuote}
+              loading={buildingQuote}
+              onClick={buildQuotation}
+            >
+              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              {buildingQuote ? "Building Quotation..." : `Build Quotation (${items.length})`}
+            </Button>
+          </div>
         }
       />
 

@@ -2,10 +2,10 @@
 
 ## Current Position
 - **Phase**: 12
-- **Task**: Planning complete (`HomeRefix CRM Hub & Property Management Inspection Dashboard`)
-- **Status**: Ready for execution (5 plans across 3 waves)
-- **Prior Pending Work**: Phase 11 (`PropertyForm.jsx` + `1-SUMMARY.md` awaiting commit; Plans 11.2–11.3 not started). `client_hub` backend hardening & migration committed at `1c36119` (18/18 tests passing).
+- **Task**: Wave 1 complete (`Plan 12.1` + `Plan 12.2`); `HomeRefix-Premium` server bridge wired & local data imported
+- **Status**: Ready for Wave 2 (`Plan 12.3` + `Plan 12.4`)
+- **Prior Pending Work**: Phase 11 (`PropertyForm.jsx` + `1-SUMMARY.md` awaiting commit; Plans 11.2–11.3 not started). `client_hub` backend hardening & migration committed at `1c36119`.
 
 ## Next Steps
-1. Confirm canonical HomeRefix data/repo export source (multiple `*HomeRefix*` folders exist under `d:\projects`).
-2. Execute Phase 12 — Plans 12.1 & 12.2 (wave 1), then 12.3 & 12.4 (wave 2), then 12.5 (wave 3).
+1. Execute Phase 12 Wave 2 — Plan 12.3 (`/connected-sites/:slug` React CRM UI) & Plan 12.4 (`/property-management` Inspection & Data Handling Dashboard UI).
+2. Execute Phase 12 Wave 3 — Plan 12.5 (printable `/site-visits/:id/report`, public `/property-management-platform` promo page, full regression verification).

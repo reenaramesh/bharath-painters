@@ -143,6 +143,10 @@ from .inspection_views import (
     QuotationItemImageDeleteView,
     SiteVisitBuildQuotationView,
 )
+from .property_dashboard_views import (
+    PropertyManagementDashboardView,
+    PropertyInspectionSummaryView,
+)
 
 
 urlpatterns = [
@@ -153,6 +157,8 @@ urlpatterns = [
     path("site-visits/<int:visit_id>/inspection-items/", SiteVisitInspectionItemListCreateView.as_view(), name="site-visit-inspection-item-list-create"),
     path("site-visits/<int:visit_id>/inspection-items/<int:item_id>/", SiteVisitInspectionItemDetailView.as_view(), name="site-visit-inspection-item-detail"),
     path("site-visits/<int:visit_id>/build-quotation/", SiteVisitBuildQuotationView.as_view(), name="site-visit-build-quotation"),
+    path("property-management/dashboard/", PropertyManagementDashboardView.as_view(), name="property-management-dashboard"),
+    path("properties/<int:property_id>/inspection-summary/", PropertyInspectionSummaryView.as_view(), name="property-inspection-summary"),
     path("inspection-items/<int:item_id>/images/", InspectionItemImageUploadView.as_view(), name="inspection-item-image-upload"),
     path("inspection-images/<int:image_id>/", InspectionItemImageDeleteView.as_view(), name="inspection-item-image-delete"),
     path("item-images/upload/", StagedItemImageUploadView.as_view(), name="staged-item-image-upload"),

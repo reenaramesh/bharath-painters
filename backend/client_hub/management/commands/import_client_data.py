@@ -2,9 +2,12 @@
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
+from accounts.mobile import normalize_mobile
+from client_hub.crypto import find_forbidden_secret_keys
 from client_hub.lead_service import ingest_client_inquiry
 from client_hub.models import (
     ClientAuditLog,
@@ -16,8 +19,42 @@ from client_hub.models import (
 from client_hub.views import upsert_directory_user
 
 
+def _filter_safe_media_urls(raw_media) -> tuple[list[str], int]:
+    """Keep https://, http://, and single-slash relative paths; count dropped items."""
+    if not isinstance(raw_media, list):
+        return [], 0
+    safe = []
+    dropped = 0
+    for item in raw_media:
+        if not isinstance(item, str):
+            dropped += 1
+            continue
+        url = item.strip()
+        if not url:
+            dropped += 1
+            continue
+        if url.startswith("/") and not url.startswith("//"):
+            safe.append(url)
+            continue
+        parts = urlsplit(url)
+        if parts.scheme in ("https", "http") and parts.netloc:
+            safe.append(url)
+        else:
+            dropped += 1
+    return safe, dropped
+
+
+def _extract_raw_media(row: dict):
+    if row.get("photos") is not None:
+        return row.get("photos")
+    if row.get("images") is not None:
+        return row.get("images")
+    single = row.get("image") or row.get("src")
+    return [single] if single else []
+
+
 class Command(BaseCommand):
-    help = "Import JSON export data into a client_hub workspace safely (idempotent, supports --dry-run)."
+    help = "Import JSON export data into a client_hub workspace safely (idempotent, supports --validate-only and --dry-run)."
 
     def add_arguments(self, parser):
         parser.add_argument("--client", required=True, help="Target ClientWorkspace slug (e.g. homerefix)")
@@ -28,12 +65,116 @@ class Command(BaseCommand):
             help="Type of records in the JSON file",
         )
         parser.add_argument("--file", required=True, help="Path to JSON file")
-        parser.add_argument("--dry-run", action="store_true", help="Validate without persisting changes")
+        parser.add_argument("--dry-run", action="store_true", help="Run import inside transaction and roll back")
+        parser.add_argument("--validate-only", action="store_true", help="Run preflight checks without writing any data")
+        parser.add_argument("--report-file", default="", help="Optional path to write non-PII summary report JSON")
+
+    def _write_report(self, report_path: str, report: dict):
+        if not report_path:
+            return
+        target = Path(report_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    def _preflight(self, workspace: ClientWorkspace, kind: str, payload) -> tuple[dict, list[str]]:
+        summary = {
+            "client": workspace.slug,
+            "kind": kind,
+            "total_rows": 0,
+            "missing_ids": 0,
+            "duplicate_keys_in_file": 0,
+            "will_promote": 0,
+            "will_stage_email_only": 0,
+            "spam_honeypot": 0,
+            "dropped_media_urls": 0,
+            "missing_member_refs": 0,
+            "forbidden_secret_rows": 0,
+            "sample_errors": [],
+        }
+        fatal_errors: list[str] = []
+
+        if kind == "pricing":
+            catalog = payload.get("catalog") if isinstance(payload, dict) and "catalog" in payload else payload
+            if not isinstance(catalog, dict):
+                fatal_errors.append("Pricing JSON must be an object or contain a 'catalog' object.")
+                return summary, fatal_errors
+            raw_rev = payload.get("revision") if isinstance(payload, dict) else None
+            if raw_rev is not None:
+                try:
+                    rev_int = int(raw_rev)
+                    if rev_int < 1:
+                        fatal_errors.append("Pricing JSON 'revision' must be >= 1.")
+                except (TypeError, ValueError):
+                    fatal_errors.append("Pricing JSON 'revision' must be an integer.")
+            summary["total_rows"] = 1
+            return summary, fatal_errors
+
+        rows = payload if isinstance(payload, list) else payload.get("items") or payload.get(kind) or []
+        if not isinstance(rows, list):
+            fatal_errors.append(f"Expected a JSON array of {kind} records.")
+            return summary, fatal_errors
+
+        summary["total_rows"] = len(rows)
+        seen_keys: set[str] = set()
+        known_members = (
+            set(ClientDirectoryUser.objects.filter(client=workspace).values_list("external_id", flat=True))
+            if kind == "tolet"
+            else set()
+        )
+
+        for idx, row in enumerate(rows):
+            if not isinstance(row, dict):
+                if len(summary["sample_errors"]) < 10:
+                    summary["sample_errors"].append(f"row[{idx}]: expected JSON object")
+                continue
+
+            if kind == "enquiries":
+                key = str(row.get("idempotency_key") or row.get("idempotencyKey") or row.get("id") or row.get("external_id") or "").strip()
+                if not key:
+                    summary["missing_ids"] += 1
+                    continue
+                if key in seen_keys:
+                    summary["duplicate_keys_in_file"] += 1
+                seen_keys.add(key)
+                hp = str(row.get("_hp") or row.get("website_url_hp") or row.get("honeypot") or "").strip()
+                if hp:
+                    summary["spam_honeypot"] += 1
+                elif normalize_mobile(str(row.get("phone") or row.get("mobile") or "")):
+                    summary["will_promote"] += 1
+                else:
+                    summary["will_stage_email_only"] += 1
+            elif kind == "users":
+                forbidden = find_forbidden_secret_keys(row)
+                if forbidden:
+                    summary["forbidden_secret_rows"] += 1
+                    msg = f"row[{idx}]: forbidden credential keys ({', '.join(forbidden[:5])})"
+                    if len(summary["sample_errors"]) < 10:
+                        summary["sample_errors"].append(msg)
+                    fatal_errors.append(msg)
+                ext_id = str(row.get("external_id") or row.get("externalId") or row.get("id") or "").strip()
+                if not ext_id:
+                    summary["missing_ids"] += 1
+            elif kind in ("tolet", "gallery"):
+                ext_id = str(row.get("id") or row.get("external_id") or "").strip()
+                if not ext_id:
+                    summary["missing_ids"] += 1
+                    continue
+                if ext_id in seen_keys:
+                    summary["duplicate_keys_in_file"] += 1
+                seen_keys.add(ext_id)
+                _, dropped = _filter_safe_media_urls(_extract_raw_media(row))
+                summary["dropped_media_urls"] += dropped
+                if kind == "tolet" and row.get("memberId") and str(row["memberId"]) not in known_members:
+                    summary["missing_member_refs"] += 1
+
+        return summary, fatal_errors
 
     def handle(self, *args, **options):
         slug = options["client"]
         kind = options["kind"]
-        dry_run = options["dry_run"]
+        dry_run = bool(options["dry_run"])
+        validate_only = bool(options["validate_only"])
+        report_file = str(options.get("report_file") or "").strip()
         file_path = Path(options["file"])
         if not file_path.is_file():
             raise CommandError(f"File not found: {file_path}")
@@ -45,21 +186,26 @@ class Command(BaseCommand):
         except (OSError, ValueError) as exc:
             raise CommandError(f"Unable to parse JSON: {exc}")
 
-        stats = {"created": 0, "updated": 0, "skipped": 0, "errors": 0}
+        preflight, fatal_errors = self._preflight(workspace, kind, payload)
+        if validate_only:
+            report = {"mode": "validate_only", "preflight": preflight, "ok": not fatal_errors}
+            self._write_report(report_file, report)
+            self.stdout.write(json.dumps(report, indent=2))
+            if fatal_errors:
+                raise CommandError(f"Preflight validation failed: {fatal_errors[0]}")
+            return
+
+        if fatal_errors:
+            report = {"mode": "aborted", "preflight": preflight, "ok": False}
+            self._write_report(report_file, report)
+            raise CommandError(f"Import aborted due to validation errors: {fatal_errors[0]}")
+
+        stats = {"created": 0, "updated": 0, "skipped": 0, "errors": 0, "dropped_media_urls": 0}
         with transaction.atomic():
             if kind == "pricing":
                 catalog = payload.get("catalog") if isinstance(payload, dict) and "catalog" in payload else payload
-                if not isinstance(catalog, dict):
-                    raise CommandError("Pricing JSON must be an object or contain a 'catalog' object.")
                 raw_rev = payload.get("revision") if isinstance(payload, dict) else None
-                parsed_rev = None
-                if raw_rev is not None:
-                    try:
-                        parsed_rev = int(raw_rev)
-                    except (TypeError, ValueError):
-                        raise CommandError("Pricing JSON 'revision' must be an integer.")
-                    if parsed_rev < 1:
-                        raise CommandError("Pricing JSON 'revision' must be >= 1.")
+                parsed_rev = int(raw_rev) if raw_rev is not None else None
                 existing_catalog = ClientPricingCatalog.objects.select_for_update().filter(client=workspace).first()
                 if existing_catalog is None:
                     ClientPricingCatalog.objects.create(
@@ -76,8 +222,6 @@ class Command(BaseCommand):
                     stats["updated"] += 1
             else:
                 rows = payload if isinstance(payload, list) else payload.get("items") or payload.get(kind) or []
-                if not isinstance(rows, list):
-                    raise CommandError(f"Expected a JSON array of {kind} records.")
                 for row in rows:
                     if not isinstance(row, dict):
                         stats["errors"] += 1
@@ -112,11 +256,12 @@ class Command(BaseCommand):
                             if status_val not in {c[0] for c in ClientListing.Status.choices}:
                                 status_val = ClientListing.Status.DRAFT
                             evidence = str(row.get("evidence") or "")
-                            media = row.get("photos") or row.get("images") or ([row["image"]] if row.get("image") else [])
-                            if not isinstance(media, list):
-                                media = []
-                            media = [u.strip() for u in media if isinstance(u, str) and u.strip()]
-                            reserved = {"id", "external_id", "title", "status", "slug", "locality", "category", "evidence", "photos", "images", "image"}
+                            media, dropped = _filter_safe_media_urls(_extract_raw_media(row))
+                            stats["dropped_media_urls"] += dropped
+                            reserved = {
+                                "id", "external_id", "title", "status", "slug",
+                                "locality", "category", "evidence", "photos", "images", "image", "src",
+                            }
                             attrs = {k: v for k, v in row.items() if k not in reserved}
                             _, created = ClientListing.objects.update_or_create(
                                 client=workspace,
@@ -151,5 +296,7 @@ class Command(BaseCommand):
                     metadata=stats,
                 )
 
+        report = {"mode": "dry_run" if dry_run else "applied", "preflight": preflight, "stats": stats, "ok": True}
+        self._write_report(report_file, report)
         prefix = "[DRY RUN] " if dry_run else ""
         self.stdout.write(self.style.SUCCESS(f"{prefix}{slug} {kind}: {json.dumps(stats)}"))

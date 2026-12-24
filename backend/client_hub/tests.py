@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from accounts.models import BharathUser
@@ -571,3 +572,115 @@ class ClientHubTests(TestCase):
         )
         self.assertEqual(again.status_code, 200)
         self.assertEqual(again.data["normalized_phone"], "+919845012399")
+
+    def test_bootstrap_client_workspace_idempotent_and_secret_safe(self):
+        dry_out = io.StringIO()
+        call_command(
+            "bootstrap_client_workspace",
+            "--slug", "newbrand",
+            "--name", "New Brand",
+            "--owner-mobile", self.hr_owner.mobile,
+            "--issue-key",
+            "--dry-run",
+            stdout=dry_out,
+        )
+        self.assertFalse(ClientWorkspace.objects.filter(slug="newbrand").exists())
+        self.assertNotIn("bhc_", dry_out.getvalue())
+
+        out1 = io.StringIO()
+        call_command(
+            "bootstrap_client_workspace",
+            "--slug", "newbrand",
+            "--name", "New Brand",
+            "--owner-mobile", self.hr_owner.mobile,
+            "--domain", "newbrand.in",
+            "--issue-key",
+            stdout=out1,
+        )
+        call_command(
+            "bootstrap_client_workspace",
+            "--slug", "newbrand",
+            "--name", "New Brand Updated",
+            "--owner-mobile", self.hr_owner.mobile,
+            stdout=io.StringIO(),
+        )
+        self.assertEqual(ClientWorkspace.objects.filter(slug="newbrand").count(), 1)
+        ws = ClientWorkspace.objects.get(slug="newbrand")
+        self.assertEqual(ws.name, "New Brand Updated")
+        printed = out1.getvalue()
+        self.assertIn("BHARATH_CLIENT_KEY=bhc_", printed)
+        raw_key_line = [ln for ln in printed.splitlines() if ln.startswith("BHARATH_CLIENT_KEY=")][0]
+        raw_key = raw_key_line.split("=", 1)[1]
+        hmac_line = [ln for ln in printed.splitlines() if ln.startswith("BHARATH_CLIENT_HMAC_SECRET=")][0]
+        hmac_val = hmac_line.split("=", 1)[1]
+        for log in ws.audit_logs.all():
+            self.assertNotIn(raw_key, log.summary)
+            self.assertNotIn(hmac_val, json.dumps(log.metadata))
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "bootstrap_client_workspace",
+                "--slug", "badowner",
+                "--name", "Bad",
+                "--owner-mobile", "9999900000",
+                stdout=io.StringIO(),
+            )
+
+    def test_import_preflight_catches_credentials_and_unsafe_media_and_handles_src(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            bad_users = tmp_path / "bad_users.json"
+            bad_users.write_text(json.dumps([
+                {"id": "u-1", "name": "Leaky", "passwordHash": "scrypt:abc"},
+            ]), encoding="utf-8")
+            with self.assertRaises(CommandError):
+                call_command(
+                    "import_client_data",
+                    "--client", "homerefix",
+                    "--kind", "users",
+                    "--file", str(bad_users),
+                    "--validate-only",
+                    stdout=io.StringIO(),
+                )
+            self.assertEqual(ClientDirectoryUser.objects.filter(external_id="u-1").count(), 0)
+
+            enq_file = tmp_path / "enq_preflight.json"
+            enq_file.write_text(json.dumps([
+                {"id": "dup-1", "name": "A", "phone": "9845010101"},
+                {"id": "dup-1", "name": "A dup", "phone": "9845010101"},
+                {"id": "em-1", "name": "Email Only", "email": "e@example.com"},
+                {"id": "sp-1", "name": "Bot", "phone": "9845010102", "_hp": "spam"},
+            ]), encoding="utf-8")
+            report_path = tmp_path / "report.json"
+            call_command(
+                "import_client_data",
+                "--client", "homerefix",
+                "--kind", "enquiries",
+                "--file", str(enq_file),
+                "--validate-only",
+                "--report-file", str(report_path),
+                stdout=io.StringIO(),
+            )
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["preflight"]["duplicate_keys_in_file"], 1)
+            self.assertEqual(report["preflight"]["will_promote"], 2)
+            self.assertEqual(report["preflight"]["will_stage_email_only"], 1)
+            self.assertEqual(report["preflight"]["spam_honeypot"], 1)
+            self.assertNotIn("9845010101", report_path.read_text(encoding="utf-8"))
+
+            gal_file = tmp_path / "gallery_src.json"
+            gal_file.write_text(json.dumps([
+                {"id": "real-proj-1", "title": "Teak Ceiling", "src": "/images/real-projects/p1.jpg", "category": "Ceiling"},
+                {"id": "bad-proj-2", "title": "Unsafe", "photos": ["javascript:alert(1)", "https://cdn.example.com/ok.jpg"]},
+            ]), encoding="utf-8")
+            call_command(
+                "import_client_data",
+                "--client", "homerefix",
+                "--kind", "gallery",
+                "--file", str(gal_file),
+                stdout=io.StringIO(),
+            )
+            g1 = ClientListing.objects.get(client=self.homerefix, external_id="real-proj-1")
+            g2 = ClientListing.objects.get(client=self.homerefix, external_id="bad-proj-2")
+            self.assertEqual(g1.media_urls, ["/images/real-projects/p1.jpg"])
+            self.assertEqual(g2.media_urls, ["https://cdn.example.com/ok.jpg"])

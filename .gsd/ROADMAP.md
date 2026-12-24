@@ -6,7 +6,7 @@ updated: 2026-11-27T14:22:00+05:30
 
 # Roadmap
 
-> **Current Phase:** 11 - Guided 3-Step Quotation Flow (Customer & Property → Measurements → Simple Quote Calculator)
+> **Current Phase:** 12 - HomeRefix CRM Hub & Property Management Inspection Dashboard
 > **Status:** planned
 
 ## Must-Haves (from SPEC)
@@ -110,10 +110,21 @@ updated: 2026-11-27T14:22:00+05:30
 - [x] Plan 10.1: Compact Mobile Line Cards & Edge-to-Edge Quotation Preview (wave 1)
 
 ### Phase 11: Guided 3-Step Quotation Flow (Customer & Property → Measurements → Simple Quote Calculator)
-**Status:** 📋 Planned
+**Status:** 🔄 In Progress (Plan 11.1 Task 3 edited & awaiting commit; Plans 11.2–11.3 pending)
 **Objective:** Keep `Customer & Property`, `Room Measurements`, and `Quote Calculator` as separate pages connected by one-click jumps in a crystal-clear 3-step journey: minimal inline Customer & Property entry (`Mobile`, `Name`, `Property name`, `Address` first; optional details collapsed), unified step bar with **`Calculate Quotation →`** jump (`?step=1`), and simple auto-filled room/surface rate rows backed by standard `groupAssignments` (zero backend schema changes), while keeping Direct Price & Fast 1-Screen Pad as smaller secondary links.
 
 **Plans:**
 - [ ] Plan 11.1: Step 1 — Minimal Customer & Property Setup + One-Click Jump to Measurements (wave 1)
 - [ ] Plan 11.2: Step 2 — Unified 3-Step Bar & One-Click Jump from Measurements to Quote (wave 1)
 - [ ] Plan 11.3: Step 3 — Simple Auto-Filled Rate Rows Quote Calculator & `?step=1` Auto-Landing (wave 2)
+
+### Phase 12: HomeRefix CRM Hub & Property Management Inspection Dashboard
+**Status:** 📋 Planned
+**Objective:** Import HomeRefix website data safely into Bharath App's hardened `client_hub` CRM backend (`1c36119`), ship the **Connected Sites** CRM Control Center UI (`/connected-sites/:slug`), launch the **Property Management Inspection & Data Handling Dashboard** (`/property-management` + `PropertyDetail` Inspection Dossier + CSV export + printable handover report), and promote both Bharath Apps and HomeRefix through a public showcase page (`/property-management-platform`).
+
+**Plans:**
+- [ ] Plan 12.1: HomeRefix Workspace Provisioning & Safe Data Import Pipeline (wave 1)
+- [ ] Plan 12.2: Property Management Inspection & Data Summary Backend API (wave 1)
+- [ ] Plan 12.3: Connected Brand CRM Hub UI — HomeRefix Control Center (wave 2)
+- [ ] Plan 12.4: Property Management Inspection & Data Handling Dashboard UI (wave 2)
+- [ ] Plan 12.5: Printable Inspection Report, Public Promo Page & End-to-End Verification (wave 3)

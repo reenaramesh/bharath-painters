@@ -1,0 +1,28 @@
+[Unit]
+Description=Bharath Painters Django Backend (Gunicorn)
+After=network.target postgresql.service redis-server.service redis.service
+
+[Service]
+User=bharath
+Group=bharath
+UMask=0022
+WorkingDirectory=/var/www/bharath-painters/app/backend
+EnvironmentFile=/var/www/bharath-painters/app/backend/.env
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py check --deploy --fail-level ERROR
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py migrate --check
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py check_auth_infrastructure
+ExecStart=/var/www/bharath-painters/app/backend/venv/bin/gunicorn config.wsgi:application \
+  --workers 2 \
+  --threads 2 \
+  --timeout 60 \
+  --max-requests 1000 \
+  --max-requests-jitter 100 \
+  --bind 127.0.0.1:8000 \
+  --access-logfile - \
+  --error-logfile - \
+  --access-logformat '%(h)s %(m)s %(s)s %(L)s'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

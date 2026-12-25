@@ -12,6 +12,18 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
+    },
+    {
+      "name": "bharath-bluehost-vps",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bharath-bluehost-vps"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Deployment"
     }
   ]
 }

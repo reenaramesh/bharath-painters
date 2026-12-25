@@ -1,0 +1,27 @@
+{
+  "name": "bharath-bluehost-vps",
+  "displayName": "Bharath Bluehost VPS",
+  "version": "1.0.0",
+  "description": "Deploy, configure, and push updates of the Bharath Painters Django + React application to a Bluehost VPS (Nginx or WHM/cPanel Apache, Gunicorn, PostgreSQL, Redis, SSL).",
+  "suggestedPrompts": [
+    "Push the latest Bharath Painters changes to my Bluehost VPS",
+    "Configure my Bluehost VPS domain, Nginx/cPanel, systemd, and .env files",
+    "Check service health and logs on my Bluehost VPS"
+  ],
+  "keywords": [
+    "bluehost",
+    "vps",
+    "deployment",
+    "django",
+    "react",
+    "gunicorn",
+    "nginx",
+    "cpanel",
+    "postgresql",
+    "redis"
+  ],
+  "repository": "https://github.com/reenaramesh/bharath-painters",
+  "skills": [
+    "./skills"
+  ]
+}

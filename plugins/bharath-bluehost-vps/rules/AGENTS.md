@@ -1,0 +1,11 @@
+# Bharath Painters — Bluehost VPS Deployment Rules
+
+Whenever configuring, deploying, or troubleshooting Bharath Painters on a Bluehost VPS, enforce these repository-specific invariants:
+
+1. **Full Repository Checkout Required**: Never deploy `backend/` or `frontend/` in isolation. `backend/quotations/transliteration.py` and `backend/accounts/templatetags/app_script.py` read from `<repo>/shared/transliteration/`, and `frontend/vite.config.js` imports `<repo>/tools/transliteration/vite-plugin.mjs`.
+2. **Block Direct `/media/work_photos/` Access**: In production (`DJANGO_DEBUG=false`), Django does not serve `/media/`, and `backend/jobs/photo_delivery.py` requires `work_photos/` to be served exclusively via signed `/api/jobs/work-photos/<pk>/image/?access=...` links. Every Nginx or Apache config MUST return `404` for `/media/work_photos/` before serving `/media/`.
+3. **Explicit Environment Loading**: `backend/config/settings.py` skips `load_dotenv()` when `DJANGO_DEBUG=false` is already set in the environment. Always pass `EnvironmentFile=` in systemd units and run `set -a && source .env && set +a` before manual `manage.py` commands over SSH.
+4. **Public HTTPS Domain Origins Only**: `frontend/src/utils/productionEnvironment.js` and `backend/accounts/checks.py` reject raw IP addresses, non-443 ports, HTTP origins, and wildcards in `VITE_API_URL`, `DJANGO_ALLOWED_HOSTS`, `FRONTEND_URL`, `BHARATH_PUBLIC_BACKEND_URL`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS`.
+5. **Token-Safe Logs & Headers**: Preserve Gunicorn `--access-logformat '%(h)s %(m)s %(s)s %(L)s'` so activation/recovery URLs are never logged, overwrite `X-Forwarded-For` at the edge reverse proxy when setting `AUTH_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, and serve `Cache-Control: no-store` on `/employee-activation/`, `/verify-email`, and `/forgot-password`.
+6. **Email Gate Safety**: Keep `PASSWORD_RECOVERY_DELIVERY_MODE=queued` and leave `AUTH_EMAIL_ENABLED=false` (and `BREVO_LIVE_ENABLED=false`) until sender verification and the private `process_auth_emails` systemd worker are explicitly authorized.
+7. **Keep VPS Credentials Out of Git**: Read local SSH connection targets from `.env.bluehost` at the repository root (which is gitignored by `.env.*`), never from tracked files.

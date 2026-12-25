@@ -6,7 +6,7 @@ import CustomerContactPicker from "./CustomerContactPicker";
 
 const empty = { customer: "", property_type: "OTHER", measurement_type: "INTERIOR", measurement_unit: "FEET", name: "", flat_number: "", block_name: "", address: "", google_maps_url: "", city: "", pincode: "", approximate_area: "" };
 const types = ["1RK", "1BHK", "2BHK", "3BHK", "4BHK", "VILLA", "OFFICE", "COMMERCIAL", "INTERIOR", "EXTERIOR", "OTHER"];
-const optionalFields = ["google_maps_url", "property_type", "measurement_unit"];
+const optionalFields = ["flat_number", "block_name", "city", "pincode", "google_maps_url", "property_type", "measurement_unit"];
 
 function combinedUnitDetails(property) {
   return [property?.flat_number, property?.block_name].filter(Boolean).join(", ");
@@ -295,15 +295,15 @@ export default function PropertyForm({ customers, initialValue, initialCustomer,
         {nameSearchOpen && !searchingApartments && apartmentSearchError && <p role="status" className="mt-1 text-xs text-slate-500">{apartmentSearchError}</p>}
         {nameSearchOpen && !searchingApartments && !apartmentSearchError && apartmentSearchComplete && !apartmentMatches.length && <p className="mt-1 text-xs text-slate-500">No apartment suggestions. You can use this property name.</p>}
       </div>
-      <label className="text-sm font-medium sm:col-span-2">Flat / Block / Tower <span className="font-normal text-slate-400">(optional)</span><input ref={unitDetailsInput} name="unit_details" value={unitDetails} maxLength={152}
-        onChange={event => { unitDetailsEdited.current = true; setUnitDetails(event.target.value); event.target.setCustomValidity(unitDetailsPayload(event.target.value).error); }}
-        placeholder="e.g. Flat 1204, Block B" className={(input) + " bp-ui-control"} /></label>
       <label className="text-sm font-medium sm:col-span-2">Address *<textarea required name="address" value={form.address} onChange={update} rows="3" className={(input) + " bp-ui-control"} /></label>
-      <label className="text-sm font-medium">City<input name="city" value={form.city} onChange={update} className={(input) + " bp-ui-control"} /></label>
-      <label className="text-sm font-medium">Pincode<input name="pincode" value={form.pincode} onChange={update} className={(input) + " bp-ui-control"} /></label>
       <details ref={optionalDetails} className="min-w-0 rounded-xl border border-slate-200 sm:col-span-2">
       <summary className="min-h-11 cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400">More details <span className="font-normal text-slate-500">{"\u2014 optional"}</span></summary>
       <div className="grid gap-5 border-t p-4 sm:grid-cols-2">
+      <label className="text-sm font-medium sm:col-span-2">Flat / Block / Tower <span className="font-normal text-slate-400">(optional)</span><input ref={unitDetailsInput} name="unit_details" value={unitDetails} maxLength={152}
+        onChange={event => { unitDetailsEdited.current = true; setUnitDetails(event.target.value); event.target.setCustomValidity(unitDetailsPayload(event.target.value).error); }}
+        placeholder="e.g. Flat 1204, Block B" className={(input) + " bp-ui-control"} /></label>
+      <label className="text-sm font-medium">City <span className="font-normal text-slate-400">(optional)</span><input name="city" value={form.city} onChange={update} className={(input) + " bp-ui-control"} /></label>
+      <label className="text-sm font-medium">Pincode <span className="font-normal text-slate-400">(optional)</span><input name="pincode" value={form.pincode} onChange={update} className={(input) + " bp-ui-control"} /></label>
       <div className="sm:col-span-2">
         <label className="text-sm font-medium">Google Maps place or pin link <span className="font-normal text-slate-400">(optional)</span>
           <span className="relative mt-1.5 flex items-center">

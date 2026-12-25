@@ -1,0 +1,18 @@
+[Unit]
+Description=Bharath Painters Queued Auth Email Worker
+After=network.target postgresql.service redis-server.service redis.service bharath-backend.service
+
+[Service]
+User=bharath
+Group=bharath
+WorkingDirectory=/var/www/bharath-painters/app/backend
+EnvironmentFile=/var/www/bharath-painters/app/backend/.env
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py check --deploy --fail-level ERROR
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py migrate --check
+ExecStartPre=/var/www/bharath-painters/app/backend/venv/bin/python manage.py check_auth_infrastructure
+ExecStart=/var/www/bharath-painters/app/backend/venv/bin/python manage.py process_auth_emails
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

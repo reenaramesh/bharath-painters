@@ -270,11 +270,6 @@ export default function CustomerQuotationHistory() {
                       </td>
                       <td className="border-t px-4 py-4 text-sm text-slate-600">
                         {sentDate ? formatDateTime(sentDate) : "Not sent"}
-                        {!quotation.sent_at && sentDate && (
-                          <span className="mt-1 block text-[10px] text-slate-400">
-                            Legacy record
-                          </span>
-                        )}
                       </td>
                       <td className="border-t px-4 py-4 text-sm text-slate-600">
                         {formatDate(quotation.valid_until)}

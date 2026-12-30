@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from "lucide-react";
 import api from "../api/client";
-import useAuth from "../context/useAuth";
 import { StatusBadge } from "../components/ui";
 import { apiErrorMessage, prettyDate, rupees } from "../utils/subcontract";
 import CreateSubcontractOffer from "../components/CreateSubcontractOffer";
@@ -27,7 +26,6 @@ const SORT_COLUMNS = [
 
 export default function SubcontractWorkOrders() {
   const mobile = useMobileView();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState([]);
@@ -96,7 +94,6 @@ export default function SubcontractWorkOrders() {
     });
   }, [rows, filter, sort, mobile]);
 
-  const isCustomer = user?.role === "CUSTOMER";
   const effectiveSort = sort === "DEFAULT" && !mobile ? "DATE_DESC" : sort;
 
   return (
@@ -133,16 +130,17 @@ export default function SubcontractWorkOrders() {
         <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>
       )}
 
-      <div className="hidden flex-wrap gap-2 md:flex">
+      <div className="hidden flex-wrap gap-1.5 md:flex">
         {FILTERS.map((option) => (
           <button
             key={option.value}
+            type="button"
             onClick={() => setFilter(option.value)}
-            className={(`rounded-full px-4 py-2 text-sm font-semibold ${
+            className={`inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium transition ${
               filter === option.value
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`) + " bp-ui-action"}
+                ? "border-[var(--ui-accent,#0F2942)] bg-[var(--ui-accent,#0F2942)] text-white"
+                : "border-[var(--bp-line)] bg-[var(--bp-card)] text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"
+            }`}
           >
             {option.label}
           </button>
@@ -163,7 +161,10 @@ export default function SubcontractWorkOrders() {
           Loading subcontract work…
         </p>
       ) : visible.length === 0 ? (
-        null
+        <div className="rounded-xl border border-dashed border-[var(--bp-line)] bg-[var(--bp-card)] p-8 text-center">
+          <p className="text-sm font-medium text-[var(--bp-ink)]">No work orders found</p>
+          <p className="mt-1 text-xs text-[var(--bp-muted)]">{filter === "ALL" ? "Create a work order to assign subcontracted work." : "No work orders match the selected filter."}</p>
+        </div>
       ) : (
         mobile ? <WorkOrderTable rows={visible} sort={sort} onSort={setSort} mobile={mobile} /> : (
         <div className="wo-order-list">

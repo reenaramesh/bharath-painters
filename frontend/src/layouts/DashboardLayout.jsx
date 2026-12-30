@@ -64,8 +64,9 @@ export default function DashboardLayout() {
       try { localStorage.setItem("bp-sidebar-collapsed", next ? "1" : "0"); } catch { /* Collapse still works without storage. */ }
       return next;
     });
+  const customTheme = hasCustomPresentationTheme(appColors);
   return (
-    <div data-ui-role={presentationRole(user?.role, employmentStatus)} data-module={routePresentation(pathname).module} data-ui-custom-theme={hasCustomPresentationTheme(appColors) || undefined} style={themedWorkspace ? appColors || undefined : undefined} className={`bp-ui minimia-shell bp-premium-app flex min-h-screen overflow-x-clip bg-[var(--bp-canvas,#f8fafc)] ${messagesPage ? "h-dvh overflow-y-hidden" : ""} ${themedWorkspace ? "contractor-shell" : ""} ${contractorWorkspace ? "bp-saas-pilot" : ""} ${premiumContractorDashboard ? "bp-contractor-mosaic" : ""} ${premiumContractorQuotationWorkspace ? "bp-contractor-quotation" : ""} ${user?.role === "PAINTER" ? "painter-shell" : ""} ${user?.role === "CUSTOMER" ? "customer-shell" : ""} ${user?.role === "ADMIN" ? "admin-shell" : ""}`}>
+    <div data-ui-role={presentationRole(user?.role, employmentStatus)} data-module={routePresentation(pathname).module} data-ui-custom-theme={customTheme || undefined} style={themedWorkspace && customTheme ? appColors : undefined} className={`bp-ui minimia-shell bp-premium-app flex min-h-screen overflow-x-clip bg-[var(--bp-canvas,#f6f8fa)] ${messagesPage ? "h-dvh overflow-y-hidden" : ""} ${themedWorkspace ? "contractor-shell" : ""} ${contractorWorkspace ? "bp-saas-pilot" : ""} ${premiumContractorDashboard ? "bp-contractor-mosaic" : ""} ${premiumContractorQuotationWorkspace ? "bp-contractor-quotation" : ""} ${user?.role === "PAINTER" ? "painter-shell" : ""} ${user?.role === "CUSTOMER" ? "customer-shell" : ""} ${user?.role === "ADMIN" ? "admin-shell" : ""}`}>
       <ActivityTracking />
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -89,7 +90,7 @@ export default function DashboardLayout() {
           mobileMenuOpen={mobileNavOpen}
         />
 
-        <main className={`bp-page-container w-full pb-28 pt-4 md:py-6 xl:py-8 ${messagesPage ? "flex min-h-0 flex-1 flex-col overflow-hidden !pb-24 md:!pb-6 xl:!pb-8" : ""}`}>
+        <main className={`bp-page-container w-full pb-28 pt-4 md:py-5 ${messagesPage ? "flex min-h-0 flex-1 flex-col overflow-hidden !pb-24 md:!pb-5" : ""}`}>
           <WorkspaceBreadcrumbs employmentStatus={employmentStatus} />
           <WorkspaceHubTabs />
           <PremiumRouteFrame routeKey={pathname}>

@@ -284,7 +284,7 @@ function CustomerDirectoryWorkspace() {
 
   return (<div className="space-y-6 crm-page crm-customers-page contractor-people-page">
     <MobilePageBack />
-    <PageHeader icon={Users} eyebrow="Customer relationships" title="Customers" description="Your saved customers and properties." actions={<div className="flex flex-wrap gap-2">
+    <PageHeader icon={Users} title="Customers" actions={<div className="flex flex-wrap gap-2">
       <button type="button" onClick={connectContacts} disabled={importing} aria-label="Add from phone contacts" className="people-header-action"><ContactRound className="h-5 w-5" aria-hidden="true" /><span>Phone contacts</span></button>
       <button type="button" onClick={() => { setShowImport(true); setImportResult(null); }} aria-label="Bulk upload customers" className="people-header-action"><Upload className="h-5 w-5" aria-hidden="true" /><span>Import file</span></button>
       <Button onClick={() => setShowConnectionFlow(true)} aria-label="Add customer" className="crm-add-customer people-header-action people-primary-action"><Plus className="h-4 w-4" aria-hidden="true" />Add customer</Button>

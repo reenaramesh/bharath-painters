@@ -163,32 +163,28 @@ export default function CustomerDashboard() {
   }
 
   const customerIds = (data.customer_bharath_ids || []).filter(Boolean);
-  const customerContext = [
-    customerIds.length ? `Customer ID ${customerIds.join(" · ")}` : "Your customer account",
-    `${counts.properties ?? data.properties?.length ?? 0} saved ${Number(counts.properties ?? data.properties?.length ?? 0) === 1 ? "property" : "properties"}`,
-  ].join(" · ");
+  const customerContext = customerIds.length ? `ID ${customerIds.join(" · ")}` : "";
 
   return (
     <div className="customer-dashboard-page space-y-4">
       <header className="customer-clean-hero">
         <div className="customer-clean-hero__copy">
-          <p className="customer-clean-hero__eyebrow">Home projects</p>
-          <h1>{t('Welcome back')}, {data.customer_name || t('there')}</h1>
-          <p className="customer-clean-hero__subtitle">{customerContext}</p>
+          <h1>{t('Dashboard')}</h1>
+          {customerContext && <p className="customer-clean-hero__subtitle">{customerContext}</p>}
         </div>
         <div className="customer-dashboard-header-actions">
           {menuRouteEnabled(user?.role, menuVisibility, '/customer-quotations') && (
-            <Link to="/customer-quotations" className="bp-button bp-button-primary">
-              <FileText size={17} aria-hidden="true" />
-              <span>View quotations</span>
+            <Link to="/customer-quotations" className="bp-button bp-button-primary bp-button-sm">
+              <FileText size={15} aria-hidden="true" />
+              <span>Quotations</span>
             </Link>
           )}
-          <Link to="/customer/profile" aria-label="Profile settings" className="bp-button bp-button-secondary customer-profile-action">
+          <Link to="/customer/profile" aria-label="Profile settings" className="bp-button bp-button-secondary bp-button-sm customer-profile-action">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span className="customer-profile-action-label">Profile</span>
           </Link>
-          <button type="button" onClick={load} disabled={loading} aria-busy={loading || undefined} aria-label="Refresh customer dashboard" className="bp-button bp-button-secondary customer-dashboard-refresh bp-ui-icon-action">
-            <RefreshCw size={17} aria-hidden="true" />
+          <button type="button" onClick={load} disabled={loading} aria-busy={loading || undefined} aria-label="Refresh customer dashboard" className="bp-button bp-button-secondary bp-button-sm customer-dashboard-refresh bp-ui-icon-action">
+            <RefreshCw size={15} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -315,7 +311,6 @@ export default function CustomerDashboard() {
             <div className="customer-dashboard-columns">
         <SectionCard
           title="Service requests"
-          description={`${counts.service_requests || 0} request${Number(counts.service_requests) === 1 ? "" : "s"} on your account`}
           action={<PanelLink to="/service-requests" label="View requests" />}
           className="customer-list-card"
           bodyClassName="p-0"
@@ -339,7 +334,6 @@ export default function CustomerDashboard() {
 
         <SectionCard
           title="Upcoming site visits"
-          description="Scheduled property inspections and measurement visits."
           action={<PanelLink to="/customer-properties" label="View properties" />}
           className="customer-list-card"
           bodyClassName="p-0"
@@ -410,7 +404,6 @@ export default function CustomerDashboard() {
 
         <SectionCard
           title="Support requests"
-          description={`${counts.open_tickets || 0} open support request${Number(counts.open_tickets) === 1 ? "" : "s"}`}
           action={<PanelLink to="/support-tickets" label="Get support" />}
           className="customer-list-card"
           bodyClassName="p-0"

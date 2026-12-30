@@ -1,14 +1,27 @@
 import api from "../api/client.js";
-import { buildInquiryQuery, buildListingQuery, cleanQuery, extractClientHubError } from "./clientHubHelpers.js";
+import { buildInquiryQuery, buildListingQuery, buildQuotationQuery, cleanQuery, extractClientHubError } from "./clientHubHelpers.js";
 
-export { buildInquiryQuery, buildListingQuery, extractClientHubError };
+export { buildInquiryQuery, buildListingQuery, buildQuotationQuery, extractClientHubError };
 
 const BASE = "/client-hub/workspaces";
+const REQUESTS_URL = "/client-hub/requests/";
 
-export const listWorkspaces = () => api.get(`${BASE}/`).then((r) => r.data);
+export const requestWebsiteConnection = (payload) =>
+  api.post(REQUESTS_URL, payload).then((r) => r.data);
+
+export const listWorkspaces = (filters = {}) =>
+  api.get(`${BASE}/${cleanQuery(filters)}`).then((r) => r.data);
 export const getWorkspace = (slug) => api.get(`${BASE}/${encodeURIComponent(slug)}/`).then((r) => r.data);
 export const updateWorkspace = (slug, payload) =>
   api.patch(`${BASE}/${encodeURIComponent(slug)}/`, payload).then((r) => r.data);
+export const verifyWorkspaceDomain = (slug, method = "WELL_KNOWN") =>
+  api.post(`${BASE}/${encodeURIComponent(slug)}/verify-domain/`, { method }).then((r) => r.data);
+export const resubmitWebsiteConnection = (slug, payload) =>
+  api.post(`${BASE}/${encodeURIComponent(slug)}/resubmit/`, payload).then((r) => r.data);
+export const approveWebsiteConnection = (slug, payload = {}) =>
+  api.post(`${BASE}/${encodeURIComponent(slug)}/approve/`, payload).then((r) => r.data);
+export const rejectWebsiteConnection = (slug, reason) =>
+  api.post(`${BASE}/${encodeURIComponent(slug)}/reject/`, { reason }).then((r) => r.data);
 
 export const listInquiries = (slug, filters = {}) =>
   api.get(`${BASE}/${encodeURIComponent(slug)}/inquiries/${buildInquiryQuery(filters)}`).then((r) => r.data);
@@ -60,3 +73,19 @@ export const deleteWebhook = (slug, id) =>
 
 export const listAuditLogs = (slug, filters = {}) =>
   api.get(`${BASE}/${encodeURIComponent(slug)}/audit/${cleanQuery(filters)}`).then((r) => r.data);
+
+export const listQuotations = (slug, filters = {}) =>
+  api.get(`${BASE}/${encodeURIComponent(slug)}/quotations/${buildQuotationQuery(filters)}`).then((r) => r.data);
+export const createQuotation = (slug, payload) =>
+  api.post(`${BASE}/${encodeURIComponent(slug)}/quotations/`, payload).then((r) => r.data);
+export const updateQuotation = (slug, id, payload) =>
+  api.patch(`${BASE}/${encodeURIComponent(slug)}/quotations/${id}/`, payload).then((r) => r.data);
+export const deleteQuotation = (slug, id) =>
+  api.delete(`${BASE}/${encodeURIComponent(slug)}/quotations/${id}/`).then((r) => r.data);
+
+export async function loadClientAssetManifest(slug) {
+  if (slug !== "homerefix") return { totalAssets: 0, categories: [], shades: [], assets: [] };
+  const resp = await fetch("/data/homerefix-assets.json", { cache: "no-store" });
+  if (!resp.ok) throw new Error("Asset catalog could not be loaded.");
+  return resp.json();
+}

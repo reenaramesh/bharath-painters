@@ -17,8 +17,9 @@
 .application-analytics label:has(input[type="date"]):focus-within { outline: 3px solid var(--aa-accent); outline-offset: 3px; border-radius: 8px; }
 .aa-primary { color: white; background: var(--aa-accent) !important; }
 .application-analytics summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
-.aa-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.aa-tabs button[aria-pressed=true] { border-color: var(--aa-accent); box-shadow: inset 0 -3px var(--aa-accent); font-weight: 700; }
+.aa-tabs { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 3px; padding: 3px; border: 1px solid var(--aa-line); border-radius: 9px; background: var(--bp-card, #fff); }
+.aa-tabs button { min-height: 32px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.aa-tabs button[aria-pressed=true] { border-color: var(--ui-accent, #0F2942); background: var(--ui-accent, #0F2942); color: var(--bp-on-brand, #fff); box-shadow: none; font-weight: 600; }
 .aa-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
 .aa-charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
 .aa-chart { height: 260px; min-width: 0; }

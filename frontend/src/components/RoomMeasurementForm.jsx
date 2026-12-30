@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calculator, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { Calculator, Plus, Save, Trash2 } from "lucide-react";
 import api from "../api/client";
 import { confirmAction } from "../utils/confirmAction.js";
 
@@ -620,30 +620,20 @@ export default function RoomMeasurementForm({
       id="room-measurement-form"
       onSubmit={save}
       noValidate
-      className="scroll-mt-6 space-y-4 overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 p-2.5 shadow-xl shadow-slate-200/60 sm:space-y-5 sm:p-5"
+      className="scroll-mt-6 space-y-4 overflow-hidden rounded-xl border border-slate-200 bg-white p-3 sm:p-5"
     >
-      <header className="relative overflow-hidden rounded-2xl bg-slate-950 p-5 text-white sm:p-6">
-        <div className="absolute -right-10 -top-14 h-40 w-40 rounded-full bg-amber-400/20 blur-3xl" />
-        <div className="relative flex items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20">
-            <Calculator className="h-5 w-5" />
-          </span>
-          <div>
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-amber-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Contractor measurement workspace
-            </div>
-            <h2 className="text-2xl font-bold bp-ui-section-heading">
-              {initialRoomId ? "Edit Room Calculation" : "New Room"}
-            </h2>
-            <p className="mt-1 text-sm text-slate-300">
-              Enter dimensions in {unit}. All results are automatically
-              converted to sq ft.
-            </p>
-          </div>
+      <header className="flex items-center gap-3 border-b border-slate-200 pb-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-700">
+          <Calculator className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-base font-semibold bp-ui-section-heading">
+            {initialRoomId ? "Edit Room Calculation" : "New Room"}
+          </h2>
+          <p className="text-xs text-slate-500">Unit: {unit} (converted to sq ft)</p>
         </div>
       </header>
-      <section className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
         <div className="max-w-2xl">
           <label className="block text-sm font-bold text-slate-900">
             Room type *

@@ -1,8 +1,8 @@
 /* Catalogue controls use the existing app palette and an 8/12/16/24px rhythm. */
 .services-library-workspace,.catalogue-library{min-width:0}
-.services-library-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;border-bottom:1px solid var(--bp-line,#e2e8f0);padding-bottom:8px}
-.services-library-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;font-size:14px;font-weight:700;color:var(--bp-muted,#64748b);text-decoration:none}
-.services-library-tabs a[aria-current=page]{background:color-mix(in srgb,var(--bp-brand,#6d28d9) 10%,white);color:var(--bp-brand,#6d28d9)}
+.services-library-tabs{display:flex;gap:4px;flex-wrap:wrap;width:fit-content;max-width:100%;margin-bottom:14px;border:1px solid var(--bp-line,#e2e8f0);border-radius:9px;padding:3px;background:var(--bp-card,#fff)}
+.services-library-tabs a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--bp-muted,#64748b);text-decoration:none}
+.services-library-tabs a[aria-current=page]{background:var(--ui-accent,#0F2942);color:var(--bp-on-brand,#fff);font-weight:600}
 .catalogue-library{--catalogue-line:var(--bp-line,#e2e8f0);--catalogue-muted:var(--bp-muted,#64748b);--catalogue-accent:var(--bp-brand,#6d28d9);color:var(--bp-ink,#0f172a);container-type:inline-size}
 .catalogue-library>.bp-page-header{margin-bottom:24px}
 .catalogue-filterbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:16px;background:var(--bp-card,#fff);border:1px solid var(--catalogue-line);border-radius:12px}

@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   Camera,
-  CheckCircle2,
   ClipboardCheck,
   FilePlus2,
   MapPin,
@@ -600,21 +599,6 @@ export default function SiteVisitInspection() {
               </li>
             ))}
           </ul>
-        )}
-
-        {items.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-              <span>
-                Ready: {items.length} item{items.length === 1 ? "" : "s"} &amp; {totalPhotos} attached photo{totalPhotos === 1 ? "" : "s"} will carry into your draft quotation.
-              </span>
-            </div>
-            <Button type="button" disabled={buildingQuote} loading={buildingQuote} onClick={buildQuotation}>
-              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-              Build Quotation Now
-            </Button>
-          </div>
         )}
       </SectionCard>
     </div>

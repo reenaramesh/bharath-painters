@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
@@ -10,6 +11,8 @@ DEFAULT_ENABLED_MODULES = {
     "calculator": True,
     "directory_users": True,
     "listings": True,
+    "quotations": True,
+    "community": True,
 }
 
 
@@ -17,13 +20,20 @@ class ClientWorkspace(models.Model):
     """Reusable registry for connected external brand websites (e.g. HomeRefix)."""
 
     class Status(models.TextChoices):
+        PENDING_APPROVAL = "PENDING_APPROVAL", "Pending Approval"
         ACTIVE = "ACTIVE", "Active"
+        REJECTED = "REJECTED", "Rejected"
         PAUSED = "PAUSED", "Paused"
         ARCHIVED = "ARCHIVED", "Archived"
 
+    class VerificationMethod(models.TextChoices):
+        WELL_KNOWN = "WELL_KNOWN", "Well-known file"
+        META_TAG = "META_TAG", "HTML meta tag"
+        ADMIN_MANUAL = "ADMIN_MANUAL", "Admin verified"
+
     slug = models.SlugField(max_length=60, unique=True)
     name = models.CharField(max_length=150)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
 
     # Reuses Bharath's existing multi-contractor CRM isolation boundary.
     owner_contractor = models.ForeignKey(
@@ -47,6 +57,25 @@ class ClientWorkspace(models.Model):
     enabled_modules = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
     settings_json = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
     auto_promote_leads = models.BooleanField(default=True)
+
+    # Self-service connection request & domain ownership verification fields
+    verification_token = models.CharField(max_length=64, blank=True)
+    domain_verified_at = models.DateTimeField(null=True, blank=True)
+    domain_verification_method = models.CharField(
+        max_length=20,
+        choices=VerificationMethod.choices,
+        blank=True,
+    )
+    request_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_client_workspaces",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.CharField(max_length=240, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -99,6 +128,8 @@ class ClientApiKey(models.Model):
         "pricing:write",
         "listings:read",
         "listings:write",
+        "quotations:read",
+        "quotations:write",
     )
 
     client = models.ForeignKey(ClientWorkspace, on_delete=models.CASCADE, related_name="api_keys")
@@ -347,6 +378,7 @@ class ClientListing(models.Model):
     class ListingType(models.TextChoices):
         PROPERTY_LISTING = "PROPERTY_LISTING", "Property / To-Let Listing"
         GALLERY_ITEM = "GALLERY_ITEM", "Gallery Item"
+        COMMUNITY_POST = "COMMUNITY_POST", "Community Q&A"
 
     class Status(models.TextChoices):
         PENDING_REVIEW = "pending_review", "Pending Review"
@@ -414,3 +446,78 @@ class ClientWebhookEndpoint(models.Model):
         err = webhook_url_error(self.url, allow_http=settings.DEBUG)
         if err:
             raise ValidationError({"url": err})
+
+
+class ClientQuotation(models.Model):
+    """Stores quotations synced from or created inside a connected website workspace."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Sent"
+        ACCEPTED = "accepted", "Accepted"
+        REVISED = "revised", "Revised"
+        ARCHIVED = "archived", "Archived"
+
+    client = models.ForeignKey(ClientWorkspace, on_delete=models.CASCADE, related_name="quotations")
+    external_id = models.CharField(max_length=120)
+    quote_number = models.CharField(max_length=64, blank=True)
+    quote_name = models.CharField(max_length=220, blank=True)
+    quote_date = models.DateField(null=True, blank=True)
+    valid_until = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.DRAFT)
+
+    enquiry_external_id = models.CharField(max_length=120, blank=True)
+    inquiry = models.ForeignKey(
+        ClientInquiry,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="client_quotations",
+    )
+    bharath_quotation = models.ForeignKey(
+        "quotations.Quotation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="client_quotations",
+    )
+
+    customer_name = models.CharField(max_length=150, blank=True)
+    customer_phone = models.CharField(max_length=32, blank=True)
+    customer_email = models.EmailField(blank=True)
+    locality = models.CharField(max_length=150, blank=True)
+    service = models.CharField(max_length=150, blank=True)
+    property_type = models.CharField(max_length=100, blank=True)
+
+    items = models.JSONField(default=list, encoder=DjangoJSONEncoder)
+    scope_summary = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder)
+    include_gst = models.BooleanField(default=False)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("18.00"))
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    promo_discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    additional_discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    gst_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+
+    promo_label = models.CharField(max_length=120, blank=True)
+    additional_discount_label = models.CharField(max_length=120, blank=True)
+    revision_note = models.CharField(max_length=240, blank=True)
+    created_by_external = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-quote_date", "-updated_at", "-id")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("client", "external_id"),
+                name="client_hub_unique_quotation",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=("client", "status", "updated_at"), name="client_hub_quote_lookup"),
+        ]
+
+    def __str__(self):
+        return f"{self.client.slug} · {self.quote_number or self.external_id} (INR {self.total})"

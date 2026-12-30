@@ -12,24 +12,37 @@ from client_hub.lead_service import ingest_client_inquiry
 from client_hub.models import (
     ClientAuditLog,
     ClientDirectoryUser,
+    ClientInquiry,
     ClientListing,
     ClientPricingCatalog,
+    ClientQuotation,
     ClientWorkspace,
 )
+from client_hub.serializers import ClientQuotationSerializer
 from client_hub.views import upsert_directory_user
 
 
+def _normalize_media_url(url: str) -> str:
+    """Rewrite connected-site /media/<file> paths into static /images/uploads/<file> to avoid colliding with Django guarded /media/."""
+    cleaned = url.strip()
+    if cleaned.startswith("/media/") and "/work_photos/" not in cleaned and ".." not in cleaned:
+        return "/images/uploads/" + cleaned[len("/media/"):]
+    return cleaned
+
+
 def _filter_safe_media_urls(raw_media) -> tuple[list[str], int]:
-    """Keep https://, http://, and single-slash relative paths; count dropped items."""
+    """Keep https://, http://, and single-slash relative paths; unpack {src} objects; count dropped items."""
     if not isinstance(raw_media, list):
         return [], 0
     safe = []
     dropped = 0
     for item in raw_media:
+        if isinstance(item, dict):
+            item = item.get("src") or item.get("url") or ""
         if not isinstance(item, str):
             dropped += 1
             continue
-        url = item.strip()
+        url = _normalize_media_url(item)
         if not url:
             dropped += 1
             continue
@@ -61,7 +74,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--kind",
             required=True,
-            choices=("enquiries", "pricing", "users", "tolet", "gallery"),
+            choices=("enquiries", "pricing", "users", "tolet", "gallery", "community", "quotations"),
             help="Type of records in the JSON file",
         )
         parser.add_argument("--file", required=True, help="Path to JSON file")
@@ -154,7 +167,7 @@ class Command(BaseCommand):
                 ext_id = str(row.get("external_id") or row.get("externalId") or row.get("id") or "").strip()
                 if not ext_id:
                     summary["missing_ids"] += 1
-            elif kind in ("tolet", "gallery"):
+            elif kind in ("tolet", "gallery", "community"):
                 ext_id = str(row.get("id") or row.get("external_id") or "").strip()
                 if not ext_id:
                     summary["missing_ids"] += 1
@@ -166,6 +179,14 @@ class Command(BaseCommand):
                 summary["dropped_media_urls"] += dropped
                 if kind == "tolet" and row.get("memberId") and str(row["memberId"]) not in known_members:
                     summary["missing_member_refs"] += 1
+            elif kind == "quotations":
+                ext_id = str(row.get("id") or row.get("external_id") or "").strip()
+                if not ext_id:
+                    summary["missing_ids"] += 1
+                    continue
+                if ext_id in seen_keys:
+                    summary["duplicate_keys_in_file"] += 1
+                seen_keys.add(ext_id)
 
         return summary, fatal_errors
 
@@ -237,10 +258,63 @@ class Command(BaseCommand):
                         elif kind == "users":
                             _, created = upsert_directory_user(workspace, row)
                             stats["created" if created else "updated"] += 1
-                        elif kind in ("tolet", "gallery"):
+                        elif kind == "quotations":
+                            ext_id = str(row.get("id") or row.get("external_id") or "").strip()[:120]
+                            if not ext_id:
+                                stats["errors"] += 1
+                                continue
+                            existing = ClientQuotation.objects.filter(client=workspace, external_id=ext_id).first()
+                            enq_ext = str(row.get("enquiryId") or row.get("enquiry_external_id") or "").strip()[:120]
+                            inq = ClientInquiry.objects.filter(client=workspace, external_id=enq_ext).first() if enq_ext else None
+                            promo = row.get("promoDiscount") if row.get("promoDiscount") is not None else row.get("promo_discount")
+                            addl = row.get("additionalDiscount") if row.get("additionalDiscount") is not None else row.get("additional_discount", 0)
+                            if promo is None:
+                                promo = row.get("discountAmount") or 0
+                            raw_date = str(row.get("quoteDate") or row.get("quote_date") or row.get("createdAt") or "")[:10] or None
+                            raw_valid = str(row.get("validUntil") or row.get("valid_until") or "")[:10] or None
+                            scope = row.get("scopeSummary") or row.get("scope_summary") or {}
+                            payload_q = {
+                                "external_id": ext_id,
+                                "quote_number": str(row.get("quoteNumber") or row.get("quote_number") or ext_id[:16])[:64],
+                                "quote_name": str(row.get("quoteName") or row.get("quote_name") or "")[:220],
+                                "quote_date": raw_date,
+                                "valid_until": raw_valid,
+                                "status": str(row.get("status") or ClientQuotation.Status.SENT).lower(),
+                                "enquiry_external_id": enq_ext,
+                                "inquiry": inq.pk if inq else None,
+                                "customer_name": str(row.get("clientName") or row.get("customer_name") or (inq.name if inq else ""))[:150],
+                                "customer_phone": str(row.get("clientPhone") or row.get("customer_phone") or (inq.phone if inq else ""))[:32],
+                                "customer_email": str(row.get("clientEmail") or row.get("customer_email") or (inq.email if inq else ""))[:254],
+                                "locality": str(row.get("clientLocality") or row.get("locality") or (inq.locality if inq else ""))[:150],
+                                "service": str(row.get("service") or scope.get("service") or (inq.service if inq else "House Painting"))[:150],
+                                "property_type": str(row.get("propertyType") or scope.get("propertyType") or (inq.property_type if inq else ""))[:100],
+                                "items": row.get("items") or [],
+                                "scope_summary": scope if isinstance(scope, dict) else {},
+                                "include_gst": bool(row.get("includeGst", row.get("include_gst", False))),
+                                "promo_discount": promo or 0,
+                                "additional_discount": addl or 0,
+                                "promo_label": str(row.get("promoLabel") or row.get("promo_label") or "")[:120],
+                                "additional_discount_label": str(row.get("additionalDiscountLabel") or row.get("additional_discount_label") or "")[:120],
+                                "revision_note": str(row.get("revisionNote") or row.get("revision_note") or "")[:240],
+                                "created_by_external": str(row.get("createdBy") or row.get("created_by_external") or "")[:120],
+                            }
+                            if payload_q["status"] not in {c[0] for c in ClientQuotation.Status.choices}:
+                                payload_q["status"] = ClientQuotation.Status.SENT
+                            serializer = ClientQuotationSerializer(
+                                instance=existing,
+                                data=payload_q,
+                                partial=False,
+                                context={"workspace": workspace},
+                            )
+                            serializer.is_valid(raise_exception=True)
+                            serializer.save(client=workspace)
+                            stats["created" if existing is None else "updated"] += 1
+                        elif kind in ("tolet", "gallery", "community"):
                             listing_type = (
                                 ClientListing.ListingType.PROPERTY_LISTING
                                 if kind == "tolet"
+                                else ClientListing.ListingType.COMMUNITY_POST
+                                if kind == "community"
                                 else ClientListing.ListingType.GALLERY_ITEM
                             )
                             ext_id = str(row.get("id") or row.get("external_id") or "").strip()[:120]
@@ -252,7 +326,7 @@ class Command(BaseCommand):
                                 owner_ref = ClientDirectoryUser.objects.filter(
                                     client=workspace, external_id=str(row["memberId"])
                                 ).first()
-                            status_val = str(row.get("status") or ("published" if kind == "gallery" else "pending_review"))
+                            status_val = str(row.get("status") or ("published" if kind in ("gallery", "community") else "pending_review"))
                             if status_val not in {c[0] for c in ClientListing.Status.choices}:
                                 status_val = ClientListing.Status.DRAFT
                             evidence = str(row.get("evidence") or "")
@@ -272,7 +346,7 @@ class Command(BaseCommand):
                                     "title": str(row.get("title") or ext_id)[:220],
                                     "status": status_val,
                                     "locality": str(row.get("locality") or "")[:150],
-                                    "category": str(row.get("category") or row.get("propertyType") or "")[:100],
+                                    "category": str(row.get("category") or row.get("topic") or row.get("propertyType") or "")[:100],
                                     "owner_user": owner_ref,
                                     "attributes": attrs,
                                     "media_urls": media,

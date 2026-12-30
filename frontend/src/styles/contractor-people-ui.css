@@ -26,9 +26,9 @@
 .contractor-people-page .people-toolbar > label { min-width: 0; min-height: 48px; border: 1px solid var(--bp-line, #dce3eb); background: var(--bp-color-surface-muted, #f8fafc); }
 .contractor-people-page .people-toolbar input { font-size: 14px; }
 .contractor-people-page .network-compact-table th { color: var(--bp-ink, #172033); }
-.contractor-people-page .crm-customer-status-tabs { border: 0; border-radius: 0; padding: 0 0 8px; background: transparent; gap: 8px; }
-.contractor-people-page .crm-customer-status-tabs button { border: 1px solid var(--bp-line, #dce3eb); background: var(--bp-card, white); color: var(--bp-muted, #596579); border-radius: 10px; font-size: 13px; font-weight: 600; }
-.contractor-people-page .crm-customer-status-tabs button[aria-current=page] { color: var(--app-primary, #245b75); border-color: var(--app-primary, #245b75); background: var(--app-soft, #edf6fb); }
+.contractor-people-page .crm-customer-status-tabs { border: 0; border-radius: 0; padding: 0 0 6px; background: transparent; gap: 6px; }
+.contractor-people-page .crm-customer-status-tabs button { min-height: 32px; padding: 0 10px; border: 1px solid var(--bp-line, #e2e8f0); background: var(--bp-card, white); color: var(--bp-muted, #64748b); border-radius: 7px; font-size: 12.5px; font-weight: 500; }
+.contractor-people-page .crm-customer-status-tabs button[aria-current=page] { color: var(--bp-on-brand, #fff); border-color: var(--ui-accent, #0F2942); background: var(--ui-accent, #0F2942); font-weight: 600; }
 .contractor-contact-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .contractor-contact-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: var(--app-soft, #edf6fb); color: var(--app-primary, #245b75); font-size: 15px; font-weight: 700; }
 .contractor-contact-person > div { min-width: 0; }

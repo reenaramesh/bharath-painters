@@ -95,7 +95,7 @@ export default function Login() {
     } catch (requestError) {
       if (!active.current) return;
       const status = requestError.response?.status;
-      setError(requestError.response?.data?.error || requestError.response?.data?.detail || (!requestError.response || status === 502 || status === 503 ? "The server is offline. Start the Django backend and try again." : "Unable to sign in. Please try again."));
+      setError(requestError.response?.data?.error || requestError.response?.data?.detail || (!requestError.response || status === 502 || status === 503 ? "Unable to reach the service right now. Please try again shortly." : "Unable to sign in. Please check your details and try again."));
     } finally {
       signInPending.current = false;
       if (active.current) setLoading(false);
@@ -113,7 +113,7 @@ export default function Login() {
     } catch (e) {
       const data = e.response?.data;
       const detail = data?.detail || (data && Object.entries(data).map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(" ") : value}`).join(" "));
-      setSupportMessage(detail || (e.response ? `Ticket submission failed (HTTP ${e.response.status}). Please try again.` : `Cannot reach the support server (${e.message}). Check that the backend is running and try again.`));
+      setSupportMessage(detail || (e.response ? "Unable to submit your request right now. Please try again." : "Unable to reach support right now. Please check your connection and try again."));
     }
     finally { setLoading(false); }
   }

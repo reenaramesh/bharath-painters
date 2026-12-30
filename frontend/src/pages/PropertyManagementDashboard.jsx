@@ -32,19 +32,13 @@ import {
   severityMeta,
 } from "../utils/propertyManagementFormat.js";
 
+import { CORE_HEADINGS } from "../utils/serviceHeadingResolver.js";
+
 const controlCls =
-  "min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-base sm:text-sm text-slate-900 outline-none focus:border-[#EA580C]";
+  "min-h-[38px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[var(--ui-secondary,#0F766E)]";
 
 const EMPTY_FILTERS = { q: "", severity: "", paid_by: "", trade: "", date_from: "", date_to: "" };
-const TRADE_OPTIONS = [
-  "Painting",
-  "Cleaning",
-  "Carpentry",
-  "Plumbing",
-  "Electrical",
-  "Waterproofing & Civil",
-  "Basic Repair",
-];
+const TRADE_OPTIONS = CORE_HEADINGS;
 
 export default function PropertyManagementDashboard() {
   const { user } = useAuth();
@@ -340,18 +334,24 @@ export default function PropertyManagementDashboard() {
                   </option>
                 ))}
               </select>
-              {hasFilters ? (
-                <Button type="button" variant="secondary" onClick={() => setFilters(EMPTY_FILTERS)}>
-                  Clear Filters
+              <input
+                type="date"
+                aria-label="Filter from date"
+                value={filters.date_from}
+                onChange={(e) => setFilters((f) => ({ ...f, date_from: e.target.value }))}
+                className={controlCls}
+              />
+              <input
+                type="date"
+                aria-label="Filter to date"
+                value={filters.date_to}
+                onChange={(e) => setFilters((f) => ({ ...f, date_to: e.target.value }))}
+                className={controlCls}
+              />
+              {hasFilters && (
+                <Button type="button" variant="secondary" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+                  Clear filters
                 </Button>
-              ) : (
-                <input
-                  type="date"
-                  aria-label="Filter from date"
-                  value={filters.date_from}
-                  onChange={(e) => setFilters((f) => ({ ...f, date_from: e.target.value }))}
-                  className={controlCls}
-                />
               )}
             </div>
 

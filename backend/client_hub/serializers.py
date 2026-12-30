@@ -1,10 +1,13 @@
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 from urllib.parse import urlsplit
 from django.conf import settings
 from rest_framework import serializers
+from django.utils.text import slugify
 from quotations.lead_access import active_employees
 from quotations.models import ContractorCustomerConnection
 from .checks import webhook_url_error
+from .domain_verification import VERIFY_META_NAME, VERIFY_WELL_KNOWN_PATH, normalize_public_domain
 from .models import (
     ClientApiKey,
     ClientAuditLog,
@@ -13,6 +16,7 @@ from .models import (
     ClientListing,
     ClientMembership,
     ClientPricingCatalog,
+    ClientQuotation,
     ClientWebhookEndpoint,
     ClientWorkspace,
 )
@@ -23,6 +27,9 @@ MAX_LISTING_ATTRIBUTES_BYTES = 32768
 
 class ClientWorkspaceSerializer(serializers.ModelSerializer):
     owner_contractor_name = serializers.SerializerMethodField()
+    reviewed_by_name = serializers.SerializerMethodField()
+    verification_token = serializers.SerializerMethodField()
+    verification_instructions = serializers.SerializerMethodField()
     counts = serializers.SerializerMethodField()
 
     class Meta:
@@ -32,9 +39,17 @@ class ClientWorkspaceSerializer(serializers.ModelSerializer):
             "owner_contractor", "owner_contractor_name", "default_assignee",
             "public_domain", "contact_email", "whatsapp_number",
             "default_city", "currency", "enabled_modules", "settings_json",
-            "auto_promote_leads", "counts", "created_at", "updated_at",
+            "auto_promote_leads", "domain_verified_at", "domain_verification_method",
+            "verification_token", "verification_instructions",
+            "request_notes", "reviewed_by_name", "reviewed_at", "rejection_reason",
+            "counts", "created_at", "updated_at",
         )
-        read_only_fields = ("id", "owner_contractor_name", "counts", "created_at", "updated_at")
+        read_only_fields = (
+            "id", "owner_contractor_name", "domain_verified_at", "domain_verification_method",
+            "verification_token", "verification_instructions", "request_notes",
+            "reviewed_by_name", "reviewed_at", "rejection_reason",
+            "counts", "created_at", "updated_at",
+        )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -51,6 +66,25 @@ class ClientWorkspaceSerializer(serializers.ModelSerializer):
         profile = getattr(obj.owner_contractor, "contractor_profile", None)
         return (profile.company_name if profile and profile.company_name else "") or obj.owner_contractor.get_full_name() or obj.owner_contractor.mobile
 
+    def get_reviewed_by_name(self, obj):
+        if not obj.reviewed_by_id:
+            return ""
+        return obj.reviewed_by.get_full_name() or obj.reviewed_by.mobile
+
+    def get_verification_token(self, obj):
+        if not self.context.get("include_verification_token"):
+            return ""
+        return obj.verification_token or ""
+
+    def get_verification_instructions(self, obj):
+        if not self.context.get("include_verification_token") or not obj.public_domain or not obj.verification_token:
+            return None
+        return {
+            "well_known_url": f"https://{obj.public_domain}{VERIFY_WELL_KNOWN_PATH}",
+            "well_known_content": obj.verification_token,
+            "meta_tag": f'<meta name="{VERIFY_META_NAME}" content="{obj.verification_token}" />',
+        }
+
     def get_counts(self, obj):
         if not self.context.get("include_counts"):
             return None
@@ -59,9 +93,73 @@ class ClientWorkspaceSerializer(serializers.ModelSerializer):
             "staged_inquiries": obj.inquiries.filter(promotion_status=ClientInquiry.PromotionStatus.STAGED).count(),
             "users": obj.directory_users.count(),
             "listings": obj.listings.count(),
+            "property_listings": obj.listings.filter(listing_type=ClientListing.ListingType.PROPERTY_LISTING).count(),
+            "gallery_items": obj.listings.filter(listing_type=ClientListing.ListingType.GALLERY_ITEM).count(),
+            "community_posts": obj.listings.filter(listing_type=ClientListing.ListingType.COMMUNITY_POST).count(),
             "published_listings": obj.listings.filter(status=ClientListing.Status.PUBLISHED).count(),
+            "quotations": obj.quotations.count(),
             "api_keys": obj.api_keys.filter(revoked_at__isnull=True).count(),
+            "last_synced_at": max(
+                filter(None, [
+                    obj.inquiries.order_by("-updated_at").values_list("updated_at", flat=True).first(),
+                    obj.quotations.order_by("-updated_at").values_list("updated_at", flat=True).first(),
+                    obj.listings.order_by("-updated_at").values_list("updated_at", flat=True).first(),
+                ]),
+                default=None,
+            ),
         }
+
+
+def _check_domain_conflict(domain: str, exclude_pk=None):
+    qs = ClientWorkspace.objects.filter(
+        public_domain__iexact=domain,
+        status__in=(ClientWorkspace.Status.PENDING_APPROVAL, ClientWorkspace.Status.ACTIVE),
+    )
+    if exclude_pk is not None:
+        qs = qs.exclude(pk=exclude_pk)
+    if qs.exists():
+        raise serializers.ValidationError({
+            "public_domain": "This domain is already connected or awaiting approval on another workspace.",
+        })
+
+
+class WorkspaceConnectionRequestSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150, min_length=2)
+    slug = serializers.SlugField(max_length=60, required=False, allow_blank=True)
+    public_domain = serializers.CharField(max_length=253)
+    contact_email = serializers.EmailField(required=False, allow_blank=True)
+    whatsapp_number = serializers.CharField(max_length=25, required=False, allow_blank=True)
+    default_city = serializers.CharField(max_length=100, required=False, allow_blank=True, default="Bangalore")
+    request_notes = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+    def validate_name(self, value):
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Enter a website or brand name (at least 2 characters).")
+        return cleaned
+
+    def validate_public_domain(self, value):
+        host, err = normalize_public_domain(value)
+        if err:
+            raise serializers.ValidationError(err)
+        exclude_pk = self.context.get("exclude_workspace_pk")
+        _check_domain_conflict(host, exclude_pk=exclude_pk)
+        return host
+
+    def validate_slug(self, value):
+        return value.strip().lower()
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        exclude_pk = self.context.get("exclude_workspace_pk")
+        if exclude_pk is None:
+            raw_slug = attrs.get("slug") or slugify(attrs.get("name", ""))[:50]
+            if not raw_slug or len(raw_slug) < 2:
+                raise serializers.ValidationError({"slug": "Enter a valid URL slug (letters, numbers, hyphens)."})
+            if ClientWorkspace.objects.filter(slug=raw_slug).exists():
+                raise serializers.ValidationError({"slug": f"The workspace slug '{raw_slug}' is already taken. Choose a different slug."})
+            attrs["slug"] = raw_slug
+        return attrs
 
 
 class ClientApiKeySerializer(serializers.ModelSerializer):
@@ -231,3 +329,139 @@ class ClientWebhookEndpointSerializer(serializers.ModelSerializer):
         if err:
             raise serializers.ValidationError(err)
         return str(value).strip()
+
+
+def _to_money(value, field_label: str, *, allow_zero: bool = True, max_value: Decimal = Decimal("99999999.99")) -> Decimal:
+    try:
+        dec = Decimal(str(value if value not in (None, "") else "0"))
+    except (InvalidOperation, ValueError, TypeError):
+        raise serializers.ValidationError({field_label: f"{field_label} must be a valid number."})
+    if dec < Decimal("0") or (not allow_zero and dec == Decimal("0")):
+        raise serializers.ValidationError({field_label: f"{field_label} must be non-negative."})
+    if dec > max_value:
+        raise serializers.ValidationError({field_label: f"{field_label} exceeds the maximum allowed value."})
+    return dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def compute_client_quotation_totals(
+    items: list,
+    *,
+    promo_discount: Decimal = Decimal("0.00"),
+    additional_discount: Decimal = Decimal("0.00"),
+    include_gst: bool = False,
+    gst_rate: Decimal = Decimal("18.00"),
+) -> dict:
+    """Server-side authoritative calculation for connected-site quotations."""
+    subtotal = Decimal("0.00")
+    normalized_items = []
+    for raw in items:
+        qty = Decimal(str(raw.get("quantity", 0)))
+        rate = Decimal(str(raw.get("rate", 0)))
+        line_total = (qty * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        subtotal += line_total
+        normalized_items.append({
+            "id": str(raw.get("id") or "")[:80],
+            "description": str(raw.get("description") or "").strip()[:300],
+            "specification": str(raw.get("specification") or "").strip()[:1200],
+            "unit": str(raw.get("unit") or "sq.ft").strip()[:30],
+            "quantity": float(qty),
+            "rate": float(rate),
+            "amount": float(line_total),
+        })
+    subtotal = subtotal.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    discount_amount = (promo_discount + additional_discount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if discount_amount > subtotal:
+        discount_amount = subtotal
+    taxable = max(Decimal("0.00"), subtotal - discount_amount)
+    gst_amount = (
+        (taxable * gst_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if include_gst
+        else Decimal("0.00")
+    )
+    total = (taxable + gst_amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return {
+        "items": normalized_items,
+        "subtotal": subtotal,
+        "discount_amount": discount_amount,
+        "gst_amount": gst_amount,
+        "total": total,
+    }
+
+
+class ClientQuotationSerializer(serializers.ModelSerializer):
+    inquiry_name = serializers.CharField(source="inquiry.name", read_only=True, default="")
+    inquiry_lead_id = serializers.IntegerField(source="inquiry.lead_id", read_only=True, default=None)
+    inquiry_customer_id = serializers.IntegerField(source="inquiry.customer_id", read_only=True, default=None)
+    bharath_quotation_number = serializers.CharField(source="bharath_quotation.quotation_number", read_only=True, default="")
+
+    class Meta:
+        model = ClientQuotation
+        fields = (
+            "id", "external_id", "quote_number", "quote_name", "quote_date", "valid_until",
+            "status", "enquiry_external_id", "inquiry", "inquiry_name", "inquiry_lead_id", "inquiry_customer_id",
+            "bharath_quotation", "bharath_quotation_number",
+            "customer_name", "customer_phone", "customer_email", "locality", "service", "property_type",
+            "items", "scope_summary", "include_gst", "gst_rate",
+            "subtotal", "promo_discount", "additional_discount", "discount_amount", "gst_amount", "total",
+            "promo_label", "additional_discount_label", "revision_note", "created_by_external",
+            "created_at", "updated_at",
+        )
+        read_only_fields = (
+            "id", "inquiry_name", "inquiry_lead_id", "inquiry_customer_id", "bharath_quotation_number",
+            "subtotal", "discount_amount", "gst_amount", "total", "created_at", "updated_at",
+        )
+
+    def validate_inquiry(self, value):
+        workspace = self.context.get("workspace")
+        if value is not None and workspace is not None and value.client_id != workspace.pk:
+            raise serializers.ValidationError("Inquiry must belong to this client workspace.")
+        return value
+
+    def validate_bharath_quotation(self, value):
+        workspace = self.context.get("workspace")
+        if value is not None and workspace is not None and value.contractor_id != workspace.owner_contractor_id:
+            raise serializers.ValidationError("Linked Bharath quotation must belong to this workspace owner.")
+        return value
+
+    def validate_items(self, value):
+        if not isinstance(value, list) or len(value) == 0 or len(value) > 50:
+            raise serializers.ValidationError("Provide between 1 and 50 quotation line items.")
+        cleaned = []
+        for idx, item in enumerate(value):
+            if not isinstance(item, dict):
+                raise serializers.ValidationError(f"Line item {idx + 1} must be an object.")
+            desc = str(item.get("description") or "").strip()
+            if not desc:
+                raise serializers.ValidationError(f"Line item {idx + 1} needs a description.")
+            qty = _to_money(item.get("quantity"), f"items[{idx}].quantity", max_value=Decimal("10000000"))
+            rate = _to_money(item.get("rate"), f"items[{idx}].rate", max_value=Decimal("10000000"))
+            cleaned.append({
+                "id": str(item.get("id") or f"item-{idx + 1}")[:80],
+                "description": desc[:300],
+                "specification": str(item.get("specification") or "").strip()[:1200],
+                "unit": str(item.get("unit") or "sq.ft").strip()[:30] or "sq.ft",
+                "quantity": float(qty),
+                "rate": float(rate),
+            })
+        return cleaned
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        items = attrs.get("items") if "items" in attrs else (self.instance.items if self.instance else [])
+        promo = attrs.get("promo_discount", self.instance.promo_discount if self.instance else Decimal("0.00"))
+        addl = attrs.get("additional_discount", self.instance.additional_discount if self.instance else Decimal("0.00"))
+        if promo < Decimal("0") or addl < Decimal("0"):
+            raise serializers.ValidationError({"discount": "Discounts cannot be negative."})
+        include_gst = attrs.get("include_gst", self.instance.include_gst if self.instance else False)
+        gst_rate = attrs.get("gst_rate", self.instance.gst_rate if self.instance else Decimal("18.00"))
+        if gst_rate < Decimal("0") or gst_rate > Decimal("28"):
+            raise serializers.ValidationError({"gst_rate": "GST rate must be between 0% and 28%."})
+        totals = compute_client_quotation_totals(
+            items,
+            promo_discount=promo,
+            additional_discount=addl,
+            include_gst=bool(include_gst),
+            gst_rate=gst_rate,
+        )
+        attrs.update(totals)
+        return attrs

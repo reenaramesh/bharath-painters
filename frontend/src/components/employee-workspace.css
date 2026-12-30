@@ -1,7 +1,7 @@
 .employee-page { min-width: 0; }
-.employee-quick-actions { display: flex; gap: 8px; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; padding: 2px 2px 8px; scrollbar-width: thin; }
-.employee-quick-actions a { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px 12px; border: 1px solid #dbe4eb; border-radius: 10px; background: #fff; color: #475569; font-size: 12px; white-space: nowrap; }
-.employee-quick-actions a[aria-current="page"] { background: #edf6fb; color: #176b9b; border-color: #176b9b; }
+.employee-quick-actions { display: flex; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; padding: 2px 2px 6px; scrollbar-width: thin; }
+.employee-quick-actions a { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid var(--bp-line, #e2e8f0); border-radius: 7px; background: var(--bp-card, #fff); color: var(--bp-muted, #475569); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.employee-quick-actions a[aria-current="page"] { background: var(--ui-accent, #0F2942); color: var(--bp-on-brand, #fff); border-color: var(--ui-accent, #0F2942); font-weight: 600; }
 .employee-page :is(a,button,input,select):focus-visible { outline: 2px solid #176b9b; outline-offset: 2px; }
 .employee-table-wrap { overflow-x: auto; border: 1px solid #dbe4eb; border-radius: 12px; background: #fff; scrollbar-width: thin; }
 .employee-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }

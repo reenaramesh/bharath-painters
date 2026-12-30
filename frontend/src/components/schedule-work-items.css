@@ -41,10 +41,10 @@
 .swi-dot,.swi-stage-dot {display:inline-block;width:8px;height:8px;border-radius:50%;background:#9095a7;flex-shrink:0}
 .swi-dot-done {background:var(--swi-green)}.swi-dot-active {background:var(--swi-blue)}
 .swi-view-toolbar {display:flex;justify-content:space-between;align-items:center;gap:var(--swi-lg)}
-.swi-tabs {display:flex;padding:var(--swi-xs);gap:var(--swi-xs);background:var(--swi-soft);border-radius:var(--swi-radius);min-width:0}
-.swi-tabs button {display:flex;align-items:center;justify-content:center;gap:var(--swi-sm);padding:var(--swi-sm) var(--swi-lg);min-height:var(--swi-touch);border:0;border-radius:8px;cursor:pointer;background:transparent;color:var(--swi-blue-dark);font:inherit;font-size:var(--swi-text);font-weight:700}
-.swi-tabs button[aria-selected=true] {background:var(--swi-blue);color:white}
-.bp-ui.minimia-shell main .schedule-work-items .swi-tabs [role="tab"][aria-selected="true"] {background:var(--swi-blue);color:white;border-color:var(--swi-blue);box-shadow:none}
+.swi-tabs {display:inline-flex;width:fit-content;max-width:100%;padding:3px;gap:3px;background:var(--swi-soft);border-radius:9px;min-width:0}
+.swi-tabs button {display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;min-height:32px;border:0;border-radius:6px;cursor:pointer;background:transparent;color:var(--bp-muted,#64748b);font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
+.swi-tabs button[aria-selected=true] {background:var(--ui-accent,#0F2942);color:white;font-weight:600}
+.bp-ui.minimia-shell main .schedule-work-items .swi-tabs [role="tab"][aria-selected="true"] {background:var(--ui-accent,#0F2942);color:white;border-color:var(--ui-accent,#0F2942);box-shadow:none}
 .bp-ui.minimia-shell main .schedule-work-items .swi-task .swi-step-name {background:transparent;border-color:transparent;box-shadow:none;min-height:0}
 .bp-ui.minimia-shell main .schedule-work-items .swi-task .swi-step-name:focus-visible {border-color:var(--swi-blue);outline:2px solid var(--swi-blue);outline-offset:2px}
 .swi-refresh {display:flex;align-items:center;justify-content:center;gap:var(--swi-sm);min-height:var(--swi-touch);min-width:var(--swi-touch);padding:var(--swi-sm);background:transparent;border:0;border-radius:var(--swi-radius);color:var(--swi-blue);font:inherit;font-size:var(--swi-small);font-weight:700;cursor:pointer}

@@ -100,6 +100,8 @@ def seed_property_management_headings(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    atomic = False
+
     dependencies = [
         ("quotations", "0133_private_catalogue_library"),
     ]

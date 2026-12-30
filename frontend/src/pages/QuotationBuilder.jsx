@@ -1304,27 +1304,23 @@ export default function QuotationBuilder({ initialQuotation = null }) {
       )}
       {specialWallEditor?.parent && <SpecialWallSheet recovery={specialWallRecovery} onRecovery={setSpecialWallRecovery} parent={specialWallEditor.parent} wall={specialWallEditor.wall} walls={specialWalls} masters={masters} onClose={() => setSpecialWallEditor(null)} onSave={saveSpecialWall} onDelete={deleteSpecialWall} />}
       <PageHeader
-        eyebrow={editing ? "New quotation version" : useMeasurements ? "With Measurements (Sq.ft)" : "Without Measurements (Direct Price)"}
-        title={editing ? "Edit quotation" : "Create quotation"}
+        title={editing ? "Edit quotation" : "New quotation"}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {!editing && useMeasurements && (
-              <Link to="/quotations/quick" className="bp-button bp-button-secondary text-xs sm:text-sm">
-                Fast 1-Screen Quote Pad
-              </Link>
-            )}
-            <StatusBadge status="IN_PROGRESS" label={`Step ${step + 1} of ${steps.length}`} />
-          </div>
+          !editing && useMeasurements ? (
+            <Link to="/quotations/quick" className="bp-button bp-button-secondary bp-button-sm">
+              Quick Quote
+            </Link>
+          ) : null
         }
       />
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-white p-3">
         {displaySteps.map((title, index) => (
           <div key={title}>
             <div
-              className={`h-1.5 rounded-full ${index <= step ? "bg-[#EA580C]" : "bg-slate-200"}`}
+              className={`h-1 rounded-full ${index <= step ? "bg-[var(--ui-accent,#0F2942)]" : "bg-slate-200"}`}
             />
             <p
-              className={`mt-2 hidden text-xs sm:block ${index === step ? "font-bold text-[#C2410C]" : "text-slate-400"}`}
+              className={`mt-1.5 hidden text-xs sm:block ${index === step ? "font-semibold text-[var(--ui-ink,#0F172A)]" : "text-slate-400"}`}
             >
               {title}
             </p>

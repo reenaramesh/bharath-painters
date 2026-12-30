@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { History, RefreshCw, Search, UsersRound } from "lucide-react";
 import api from "../api/client";
+import useAuth from "../context/useAuth";
 import { PageHeader } from "../components/ui";
 import { Dialog } from "../components/ui/Dialog";
 import "./admin-portal.css";
 
 export default function AdminCustomerConnections() {
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -28,7 +31,7 @@ export default function AdminCustomerConnections() {
       } else if (responseStatus === 403) {
         setError("This account does not have administrator permission.");
       } else {
-        setError(detail || "Customer connections could not be loaded. Check that the backend is running.");
+        setError(detail || "Customer connections could not be loaded. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -58,14 +61,15 @@ export default function AdminCustomerConnections() {
     }
   };
 
-  return <div className="admin-ui-page space-y-6">
-    <PageHeader eyebrow="Administration" title="Customer connection management" description="Review customer connections, their status and audit history." />
+  if (user?.role !== "ADMIN") return <Navigate to="/dashboard" replace />;
+  return <div className="admin-ui-page space-y-4">
+    <PageHeader title="Customer connections" />
 
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter connections by status">
       {["CONNECTED", "PENDING", "REJECTED", "DISCONNECTED", "BLOCKED"].map((value) =>
-        <button key={value} aria-pressed={status === value} onClick={() => setStatus(status === value ? "" : value)} className={(`rounded-2xl border p-4 text-left ${status === value ? "border-indigo-500 bg-indigo-50" : "bg-white"}`) + " bp-ui-action"}>
-          <b className="block text-2xl">{counts[value] || 0}</b>
-          <span className="text-xs font-bold text-slate-500">{value}</span>
+        <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(status === value ? "" : value)} className={`inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition ${status === value ? "border-[var(--ui-accent,#0F2942)] bg-[var(--ui-accent,#0F2942)] text-white" : "border-[var(--bp-line)] bg-[var(--bp-card)] text-[var(--bp-muted)] hover:text-[var(--bp-ink)]"}`}>
+          <span>{value.charAt(0) + value.slice(1).toLowerCase()}</span>
+          <strong className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums leading-none ${status === value ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{counts[value] || 0}</strong>
         </button>,
       )}
     </div>

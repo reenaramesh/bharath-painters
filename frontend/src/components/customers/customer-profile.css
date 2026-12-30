@@ -43,9 +43,9 @@
 .customer-profile-more-panel > :is(a,button) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; color: var(--customer-profile-ink); background: transparent; text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
 .customer-profile-more-panel > :is(a,button):hover { background: color-mix(in srgb,var(--customer-profile-brand) 6%,white); }
 .customer-profile-more-panel > button:disabled { opacity: .55; cursor: default; }
-.customer-profile-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--customer-profile-line); border-radius: 10px; background: var(--customer-profile-surface); }
-.customer-profile-tabs > button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 7px; background: transparent; color: var(--customer-profile-muted); font: inherit; font-weight: 650; cursor: pointer; }
-.customer-profile-tabs > button[aria-selected=true] { color: var(--customer-profile-brand); background: color-mix(in srgb,var(--customer-profile-brand) 10%,white); }
+.customer-profile-tabs { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--customer-profile-line); border-radius: 9px; background: var(--customer-profile-surface); }
+.customer-profile-tabs > button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--customer-profile-muted); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.customer-profile-tabs > button[aria-selected=true] { color: var(--bp-on-brand, #fff); background: var(--ui-accent, #0F2942); font-weight: 600; }
 .customer-profile-tab-panel { min-width: 0; border-radius: 8px; }
 .customer-profile-tab-panel[hidden] { display: none; }
 .customer-profile-overview,.customer-profile-activity { display: grid; gap: 16px; min-width: 0; }

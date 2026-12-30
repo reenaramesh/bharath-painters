@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars -- WorkingTable is retained for the planned detailed active-work view. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownUp,
@@ -235,7 +234,7 @@ export default function AdminDashboard() {
     if (!selectedIds.length || saving) return;
     const count = selectedIds.length;
     const reason = window.prompt("Why are you deleting account access? This reason is saved to the audit history (10 to 1000 characters).");
-    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) window.alert("Enter a justification between 10 and 1000 characters."); return; }
+    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) setError("Enter a justification between 10 and 1000 characters."); return; }
     if (!await confirmAction({ question: "Are you sure you want to remove access for these accounts?", detail: `${count} selected ${section === "applicators" ? "paint applicator" : section.slice(0, -1)}${count === 1 ? "" : "s"}` })) return;
     setSaving(true);
     const failed = [];
@@ -320,14 +319,13 @@ export default function AdminDashboard() {
           )
           .join(" ") || "Record could not be saved.";
       setError(message);
-      window.alert(message);
     } finally {
       setSaving(false);
     }
   }
   async function deleteAccess(row) {
     const reason = window.prompt(`Why are you deleting access for ${row.name || row.company}? This reason is saved to the audit history.`);
-    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) window.alert("Enter a justification between 10 and 1000 characters."); return; }
+    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) setError("Enter a justification between 10 and 1000 characters."); return; }
     if (!await confirmAction({ question: "Are you sure you want to remove this account access?", detail: row.name || row.company })) return;
     setSaving(true);
     try {
@@ -346,8 +344,8 @@ export default function AdminDashboard() {
   }
   async function suspendAccess(row) {
     const reason = window.prompt(`Why are you suspending ${row.name || row.company}'s account? This justification is saved to the audit history.`);
-    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) window.alert("Enter a justification between 10 and 1000 characters."); return; }
-    if (!window.confirm(`Suspend ${row.name || row.company}'s sign-in and notifications?`)) return;
+    if (!reason || reason.trim().length < 10 || reason.trim().length > 1000) { if (reason !== null) setError("Enter a justification between 10 and 1000 characters."); return; }
+    if (!await confirmAction({ question: `Suspend ${row.name || row.company}'s sign-in and notifications?` })) return;
     setSaving(true); setError("");
     try {
       await api.post("/quotations/support-workspace/actions/", { action: "SUSPEND_ACCOUNT", target_id: row.id, reason: reason.trim() });
@@ -395,60 +393,65 @@ export default function AdminDashboard() {
           Back to dashboard
         </Link>
       )}
-      <OverviewHeader icon={Users} label="Administration workspace"
-        eyebrow="Administration"
+      <OverviewHeader
+        icon={Users}
+        label="Administration workspace"
         title={t(focusedSection ? focusedSection.label : "Operations dashboard")}
-        description={focusedSection ? 'Review records and manage the actions available to your role.' : 'People, approvals and platform activity, together in one workspace.'}
         actions={
           <>
+            <details className="relative">
+              <summary className="bp-button bp-button-secondary bp-button-sm cursor-pointer list-none">More actions</summary>
+              <div className="absolute right-0 z-30 mt-1 flex min-w-56 flex-col gap-1 rounded-lg border border-[var(--bp-line)] bg-[var(--bp-card)] p-1.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={exportAll}
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bp-canvas)] bp-ui-action"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Export all people
+                </button>
+                {section === "customers" && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={releaseDeletedCustomerNumbers}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bp-canvas)] disabled:opacity-50 bp-ui-action"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Release deleted numbers
+                  </button>
+                )}
+                {(section === "contractors" || section === "applicators") && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={openInactiveAccountNumbers}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium hover:bg-[var(--bp-canvas)] disabled:opacity-50 bp-ui-action"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Release old deleted numbers
+                  </button>
+                )}
+              </div>
+            </details>
             <button
-              onClick={exportAll}
-              className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-semibold bp-ui-action"
+              type="button"
+              onClick={load}
+              className="bp-button bp-button-secondary bp-button-sm"
             >
-              <Download className="h-4 w-4" />
-              Export all people
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
             </button>
-            {section === "customers" && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={releaseDeletedCustomerNumbers}
-                className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50 bp-ui-action"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Release deleted numbers
-              </button>
-            )}
-            {(section === "contractors" || section === "applicators") && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={openInactiveAccountNumbers}
-                className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50 bp-ui-action"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Release old deleted numbers
-              </button>
-            )}
             {editable && (
               <button
+                type="button"
                 onClick={() => setEditing({})}
-                className="flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white bp-ui-action"
+                className="bp-button bp-button-primary bp-button-sm"
               >
-                <Plus className="h-4 w-4" />
-                Add{" "}
-                {section === "applicators"
-                  ? "Paint Applicator"
-                  : section.slice(0, -1)}
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add {section === "applicators" ? "Paint Applicator" : section.slice(0, -1)}
               </button>
             )}
-            <button
-              onClick={load}
-              className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-semibold bp-ui-action"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Refresh data
-            </button>
           </>
         }
       />
@@ -615,109 +618,6 @@ export default function AdminDashboard() {
         </div>
       )}
     </div>
-  );
-}
-
-function ActiveTodayCounts({ contractors, applicators, openSection }) {
-  const cards = [
-    {
-      key: "contractors",
-      label: "Contractors working today",
-      value: contractors,
-      icon: BriefcaseBusiness,
-    },
-    {
-      key: "applicators",
-      label: "Employees working today",
-      value: applicators,
-      icon: Paintbrush,
-    },
-  ];
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-4">
-      {cards.map(({ key, label, value, icon: Icon }) => (
-        <button
-          key={key}
-          onClick={() => openSection(key)}
-          className="flex items-center gap-2 rounded-xl border bg-white p-3 text-left transition hover:border-emerald-300 hover:shadow-sm sm:gap-4 sm:rounded-2xl sm:p-5 bp-ui-action"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-12 sm:w-12 sm:rounded-xl">
-            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-          </span>
-          <div>
-            <p className="text-[10px] text-slate-500 sm:text-sm">{label}</p>
-            <p className="mt-0.5 text-2xl font-bold sm:mt-1 sm:text-3xl">
-              {value}
-            </p>
-          </div>
-        </button>
-      ))}
-    </div>
-  );
-}
-function WorkingTable({ title, icon: Icon, rows, type, open }) {
-  return (
-    <section className="overflow-hidden rounded-2xl border bg-white">
-      <header className="flex items-center justify-between border-b px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-            <Icon className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="font-bold bp-ui-section-heading">{title}</h2>
-            <p className="text-xs text-slate-500">{rows.length} active today</p>
-          </div>
-        </div>
-        <button onClick={open} className="text-sm font-semibold bp-ui-action">
-          View all
-        </button>
-      </header>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[620px] text-left text-sm bp-ui-table">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Sl.</th>
-              <th className="px-4 py-3">
-                {type === "contractors" ? "Company / contractor" : "Applicator"}
-              </th>
-              <th className="px-4 py-3">ID</th>
-              <th className="px-4 py-3">Project / customer</th>
-              <th className="px-4 py-3">Work dates</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.length ? (
-              rows.map((row, index) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-3">{index + 1}</td>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">
-                      {type === "contractors" ? row.company : row.name}
-                    </p>
-                    {type === "contractors" && (
-                      <p className="text-xs text-slate-500">{row.name}</p>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {row.bharath_id || "—"}
-                  </td>
-                  <td className="px-4 py-3">{row.current_work || "—"}</td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {row.work_dates || "—"}
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="5" className="p-8 text-center text-slate-400">
-                  Nobody is scheduled to work today.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }
 

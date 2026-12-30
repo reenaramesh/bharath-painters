@@ -8,6 +8,7 @@ from .models import (
     ClientListing,
     ClientMembership,
     ClientPricingCatalog,
+    ClientQuotation,
     ClientWebhookEndpoint,
     ClientWorkspace,
 )
@@ -15,9 +16,13 @@ from .models import (
 
 @admin.register(ClientWorkspace)
 class ClientWorkspaceAdmin(admin.ModelAdmin):
-    list_display = ("slug", "name", "status", "owner_contractor", "default_city", "updated_at")
-    list_filter = ("status",)
+    list_display = (
+        "slug", "name", "status", "owner_contractor", "public_domain",
+        "domain_verified_at", "reviewed_at", "updated_at",
+    )
+    list_filter = ("status", "domain_verification_method")
     search_fields = ("slug", "name", "public_domain")
+    readonly_fields = ("verification_token", "domain_verified_at", "reviewed_by", "reviewed_at")
 
 
 @admin.register(ClientMembership)
@@ -78,3 +83,10 @@ class ClientWebhookEndpointAdmin(admin.ModelAdmin):
     list_display = ("client", "url", "is_active", "last_status_code", "last_delivered_at")
     list_filter = ("client", "is_active")
     exclude = ("secret_ciphertext",)
+
+
+@admin.register(ClientQuotation)
+class ClientQuotationAdmin(admin.ModelAdmin):
+    list_display = ("client", "quote_number", "customer_name", "status", "total", "include_gst", "updated_at")
+    list_filter = ("client", "status", "include_gst")
+    search_fields = ("quote_number", "quote_name", "customer_name", "customer_phone", "external_id")

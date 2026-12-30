@@ -426,10 +426,6 @@ function RequestConnection({ existing, user, onClose, onCreated }) {
           <button type="submit" disabled={directoryLoading || locating || busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#176b9b] px-5 py-2 text-sm font-bold text-white hover:bg-[#12577f] disabled:opacity-50 bp-ui-action"><Search className="h-4 w-4" />{locating ? "Searching…" : "Find contractor"}</button>
         </div>
         </form>
-        <div className="mt-4 rounded-2xl border border-slate-200 p-4">
-          
-          <ContractorInvitation user={user} />
-        </div>
         <p className="mt-3 text-sm text-slate-500" role="status">{directoryLoading ? "Loading contractors…" : searchingDistance ? (distanceLoading ? "Checking distances…" : "Choose a starting location to find nearby contractors.") : `${matches.length} contractors found`}</p>
 
         <div className="mt-3 max-h-64 overflow-y-auto network-table-scroll">

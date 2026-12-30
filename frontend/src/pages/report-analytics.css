@@ -66,6 +66,6 @@
   .ra-performance-layout { grid-template-columns: minmax(0,1fr); }
   .ra-panel { padding: var(--ra-space-md); }
   .ra-pie-layout { grid-template-columns: 112px minmax(0,1fr); gap: var(--ra-space-md); }
-  .ra-month { font-size: 10px; }
+  .ra-month { font-size: 12px; }
   .ra-finance { grid-template-columns: minmax(0,1fr); }
 }

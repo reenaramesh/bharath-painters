@@ -265,8 +265,8 @@ export default function Topbar({ openMenu, toggleSidebar, sidebarCollapsed = fal
         <button
           type="button"
           onClick={toggleThemeMode}
-          aria-label={themeMode === "obsidian" ? "Switch to Swiss Slate light theme" : "Switch to Obsidian Pro dark theme"}
-          title={themeMode === "obsidian" ? "Swiss Slate (Light)" : "Obsidian Pro (Dark)"}
+          aria-label={themeMode === "obsidian" ? "Switch to light theme" : "Switch to dark theme"}
+          title={themeMode === "obsidian" ? "Light theme" : "Dark theme"}
           className="bp-shell-icon-button hidden sm:grid bp-ui-icon-action"
         >
           {themeMode === "obsidian" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}

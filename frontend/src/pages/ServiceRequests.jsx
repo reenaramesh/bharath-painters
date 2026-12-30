@@ -12,7 +12,7 @@ import {
 import api from "../api/client";
 import { Dialog } from "../components/ui/Dialog";
 import useAuth from "../context/useAuth";
-import {useSearchParams} from 'react-router-dom';
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Button,
   EmptyState,
@@ -43,6 +43,7 @@ const empty = {
 };
 
 export default function ServiceRequests() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [searchParams]=useSearchParams();
   const isAppointment = searchParams.get('appointment') === '1';
@@ -151,7 +152,7 @@ export default function ServiceRequests() {
   }
 
   async function addAsLead(item) {
-    if (item.lead_id) window.location.assign("/leads");
+    if (item.lead_id) navigate("/opportunities");
     else setError("This request is still being synchronized with the Leads module.");
   }
 
@@ -240,11 +241,11 @@ export default function ServiceRequests() {
         <div className="service-request-filters flex flex-col gap-3 border-b p-4 sm:flex-row">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-slate-50 px-4">
             <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-            <span className="sr-only">Search customer, mobile, or service</span>
+            <span className="sr-only">{isCustomer ? "Search service or contractor" : "Search customer, mobile, or service"}</span>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search customer, mobile or service"
+              placeholder={isCustomer ? "Search service or contractor" : "Search customer, mobile or service"}
               className="w-full min-w-0 bg-transparent text-sm outline-none bp-ui-control"
             />
           </label>

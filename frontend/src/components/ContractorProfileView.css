@@ -291,12 +291,12 @@
 }
 
 .cp-tabs {
-  height: 52px;
+  height: 40px;
   padding: 0 10px;
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  border-bottom: 1px solid #e9edf3;
+  border-bottom: 1px solid #e2e8f0;
   background: #fff;
   scrollbar-width: none;
 }
@@ -307,21 +307,22 @@
 
 .cp-tab {
   min-width: 0;
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   padding: 0 12px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: #334155;
-  font-size: 13px;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .cp-tab.active {
-  border-bottom-color: var(--bp-color-brand, #5740ec);
-  color: var(--bp-color-brand, #5740ec);
-  font-weight: 700;
+  border-bottom-color: var(--ui-accent, #0F2942);
+  color: var(--ui-accent, #0F2942);
+  font-weight: 600;
 }
 
 .cp-content {

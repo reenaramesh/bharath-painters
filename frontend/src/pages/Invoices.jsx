@@ -654,6 +654,7 @@ export default function Invoices() {
                         <td className="p-2">{row.surface === "WALL" ? "Wall" : "Ceiling"}</td>
                         <td className="p-2"><span className="font-semibold">Net {row.surface === "WALL" ? "Wall" : "Ceiling"} Adjustment</span><small className="block text-slate-500">{row.count} area {row.count === 1 ? "entry" : "entries"} combined</small></td>
                         <td className="p-2">—</td>
+                        <td className="p-2">—</td>
                         <td className="p-2">Sq ft</td>
                         <td className={`p-2 font-bold ${signedArea < 0 ? "text-red-700" : "text-emerald-700"}`}>{signedArea > 0 ? "+" : ""}{signedArea.toFixed(0)}</td>
                         <td className="p-2">{money(row.rate)}</td>

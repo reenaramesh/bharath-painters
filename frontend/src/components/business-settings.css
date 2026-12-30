@@ -25,9 +25,9 @@
 .msp-qr-button, .msp-primary, .msp-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--bp-line); border-radius: 10px; font-size: 13px; font-weight: 650; background: var(--bp-card); cursor: pointer; }
 .msp-primary { background: var(--bp-brand); border-color: var(--bp-brand); color: #fff; }
 .msp-secondary:disabled { opacity: .45; cursor: default; }
-.msp-tabbar { display: flex; gap: 4px; padding: 5px; margin-bottom: 22px; background: var(--bp-card); border: 1px solid var(--bp-line); border-radius: 12px; }
-.msp-tabbar button { display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 44px; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 650; color: var(--bp-muted); cursor: pointer; }
-.msp-tabbar button.is-selected { background: var(--msp-soft); color: var(--bp-brand); }
+.msp-tabbar { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: 3px; padding: 3px; margin-bottom: 16px; background: var(--bp-card); border: 1px solid var(--bp-line); border-radius: 9px; }
+.msp-tabbar button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 32px; border-radius: 6px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--bp-muted); cursor: pointer; white-space: nowrap; }
+.msp-tabbar button.is-selected { background: var(--ui-accent, #0F2942); color: var(--bp-on-brand, #fff); font-weight: 600; }
 .msp-sections { display: flex; flex-direction: column; gap: 20px; }
 .merged-settings-preview .bp-section-card > header { padding: 18px 22px; }
 .merged-settings-preview .bp-section-card > div { padding: 22px; }

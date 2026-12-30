@@ -1,4 +1,3 @@
-import ServiceCategoryGallery from "../components/ServiceCategoryGallery";
 import { SERVICE_CATEGORIES } from "../components/serviceCategories.js";
 import { ROOM_CATEGORIES, roomCategoryLabel } from "../utils/roomClassification.js";
 import { SERVICE_MASTER_LABELS } from "../utils/serviceMasterLabels.js";
@@ -28,7 +27,7 @@ import api from "../api/client";
 import { confirmAction } from "../utils/confirmAction.js";
 import "./admin-portal.css";
 import useAuth from "../context/useAuth";
-import { Button, EmptyState, ErrorState, LoadingState, PageHeader, SectionCard, StatusBadge } from "../components/ui";
+import { Button, EmptyState, ErrorState, LoadingState, PageHeader, SectionCard } from "../components/ui";
 import "./master-services.css";
 import { Link, useSearchParams } from "react-router-dom";
 import CatalogueLibrary from "../components/catalogues/CatalogueLibrary";
@@ -411,9 +410,8 @@ const [orderBusy, setOrderBusy] = useState(false);
   }
   const ActiveIcon = active.icon;
   return (
-    <div className="space-y-6 master-services-page">
-      <PageHeader eyebrow="Quotation configuration" title="Service Master" />
-      <ServiceCategoryGallery onSelect={selectGalleryService} selectedService={selectedService} onReset={resetGalleryFilter} />
+    <div className="space-y-4 master-services-page">
+      <PageHeader title="Services & Rates" />
 
       {error && !loadFailed && <p className="master-data-alert" role="alert">{error}</p>}
 
@@ -562,7 +560,7 @@ const [orderBusy, setOrderBusy] = useState(false);
                   className={`${dragId === item.id ? "opacity-40" : ""} ${dropTarget?.id === item.id ? `outline-2 outline-dashed -outline-offset-2 ${dropTarget.below ? "outline-violet-400" : "outline-violet-600"}` : ""} ${isOff ? "bg-slate-50/70" : "hover:bg-slate-50"}`}>
                   <td className="px-3 py-3.5">{canReorder && <button type="button" disabled={orderBusy} className="master-drag-handle bp-ui-icon-action" aria-label={`Reorder ${item.name}; use up and down keys`} onKeyDown={event => { if (['ArrowUp', 'ArrowDown'].includes(event.key)) { event.preventDefault(); moveItem(item.id, event.key === 'ArrowUp' ? -1 : 1); } }}><GripVertical className="h-3.5 w-3.5" /></button>}</td>
 
-                    <td className="px-4 py-3.5"><div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${isOff ? "text-slate-500" : "text-slate-950"}`}>{item.name}</span><StatusBadge status={isOff ? "INACTIVE" : "ACTIVE"} label={isOff ? "Inactive" : "Active"} tone={isOff ? "neutral" : "success"} /></div>{active.key === "rooms" && <span className="mt-1 block text-xs font-bold text-[#176b9b]">{roomCategoryLabel(item.painting_area)}</span>}{active.key === "apartments" && <span className="mt-1 block text-xs text-slate-500">{[item.locality, item.zone, item.pincode].filter(Boolean).join(", ")}</span>}{showsDefaultPrice && item.key_features && <span className="master-product-features mt-1 block text-sm text-slate-600">{item.key_features}</span>}</td>
+                    <td className="px-4 py-3.5"><div className="flex flex-wrap items-center gap-2"><span className={`font-semibold ${isOff ? "text-slate-500" : "text-slate-950"}`}>{item.name}</span></div>{active.key === "rooms" && <span className="mt-1 block text-xs font-bold text-[#176b9b]">{roomCategoryLabel(item.painting_area)}</span>}{active.key === "apartments" && <span className="mt-1 block text-xs text-slate-500">{[item.locality, item.zone, item.pincode].filter(Boolean).join(", ")}</span>}{showsDefaultPrice && item.key_features && <span className="master-product-features mt-1 block text-sm text-slate-600">{item.key_features}</span>}</td>
                    {usesServiceCategory && <td className="px-4 py-3.5">{categoryMap[String(item.service_category)] ? <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">{categoryMap[String(item.service_category)]}</span> : <span className="text-xs text-slate-400">Not assigned</span>}</td>}
                     {showsDefaultPrice && <td className="master-price-cell px-4 py-3.5 text-right">{item.default_price === null || item.default_price === undefined || item.default_price === "" ? <span className="text-sm text-slate-500">Not set</span> : <span className="text-sm font-bold tabular-nums text-slate-900">{formatDefaultPrice(item.default_price)}{item.default_unit_name ? <small className="block text-xs font-normal text-slate-500">per {item.default_unit_name}</small> : null}</span>}</td>}
                   <td className="px-4 py-3.5 text-center"><ScopeDot scope={itemScope(item)} /></td>

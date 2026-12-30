@@ -234,7 +234,8 @@ export default function SubcontractTeamPanel({ workOrder, onChanged }) {
         )}
 
         {wages.length > 0 && (
-          <table className="mt-4 w-full text-left text-sm bp-ui-table">
+          <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left text-sm bp-ui-table">
             <thead className="border-b text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="py-2 pr-3">Employee</th>
@@ -256,6 +257,7 @@ export default function SubcontractTeamPanel({ workOrder, onChanged }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </section>

@@ -1,160 +1,134 @@
-/* Bharath Painters — Swiss Slate + Orange (Light) & Obsidian Pro (Dark) Design System */
+/* Bharath Apps — Clean SaaS Design System (Linear / Stripe / Zoho Books inspired)
+ * Light mode: Deep Navy primary (#0F2942), restrained Teal accent (#0F766E),
+ * neutral canvas (#F6F8FA), crisp white surfaces (#FFFFFF), subtle 1px borders.
+ * Dark mode: Obsidian Slate (html[data-bp-theme="obsidian"]).
+ * Loaded after legacy theme sheets to unify typography, spacing, surfaces, and controls.
+ */
 
 :root,
 body.bp-premium-ui,
 .bp-ui.minimia-shell.bp-premium-app {
-  --ui-canvas: #F8FAFC;
+  --ui-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ui-canvas: #F6F8FA;
   --ui-surface: #FFFFFF;
+  --ui-surface-muted: #F1F5F9;
   --ui-ink: #0F172A;
-  --ui-muted: #475569;
+  --ui-text: #334155;
+  --ui-muted: #64748B;
   --ui-line: #E2E8F0;
-  --ui-accent: #EA580C;
-  --ui-accent-ink: #C2410C;
-  --ui-secondary: #0284C7;
-  --ui-success: #059669;
-  --ui-warning: #D97706;
-  --ui-danger: #DC2626;
-  --ui-radius: 14px;
-  --ui-control-radius: 10px;
-  --ui-shadow-near: 0 1px 2px rgb(15 23 42 / 0.04);
-  --ui-shadow-far: 0 8px 24px rgb(15 23 42 / 0.045);
+  --ui-line-strong: #CBD5E1;
 
+  --ui-accent: #0F2942;
+  --ui-accent-hover: #163A5C;
+  --ui-accent-ink: #0F2942;
+  --ui-secondary: #0F766E;
+  --ui-secondary-soft: #F0FDFA;
+  --ui-success: #047857;
+  --ui-success-soft: #ECFDF5;
+  --ui-warning: #B45309;
+  --ui-warning-soft: #FFFBEB;
+  --ui-danger: #B91C1C;
+  --ui-danger-soft: #FEF2F2;
+  --ui-info: #0369A1;
+  --ui-info-soft: #F0F9FF;
+
+  --ui-radius: 10px;
+  --ui-radius-lg: 12px;
+  --ui-control-radius: 8px;
+  --ui-shadow-near: 0 1px 2px rgb(15 23 42 / 0.04);
+  --ui-shadow-far: 0 1px 3px rgb(15 23 42 / 0.03);
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 28px;
+
+  /* Map onto legacy --bp-*, --pilot-*, --app-* variables for unified surfaces */
   --bp-canvas: var(--ui-canvas);
   --bp-card: var(--ui-surface);
   --bp-ink: var(--ui-ink);
   --bp-muted: var(--ui-muted);
   --bp-line: var(--ui-line);
-  --bp-brand: #EA580C;
-  --bp-brand-dark: #C2410C;
+  --bp-brand: var(--ui-accent);
+  --bp-brand-dark: var(--ui-accent-hover);
   --bp-on-brand: #FFFFFF;
-  --bp-focus-ring: #EA580C;
+  --bp-focus-ring: var(--ui-secondary);
   --bp-color-canvas: var(--ui-canvas);
+  --bp-color-surface: var(--ui-surface);
+  --bp-color-surface-muted: var(--ui-surface-muted);
+  --bp-color-surface-container: #F8FAFC;
   --bp-color-ink: var(--ui-ink);
+  --bp-color-text: var(--ui-text);
   --bp-color-muted: var(--ui-muted);
   --bp-color-border: var(--ui-line);
-  --bp-color-brand: #EA580C;
-  --bp-color-brand-strong: #C2410C;
+  --bp-color-border-strong: var(--ui-line-strong);
+  --bp-color-brand: var(--ui-accent);
+  --bp-color-brand-strong: var(--ui-accent-hover);
   --bp-color-on-brand: #FFFFFF;
-  --bp-color-focus: #EA580C;
-  --bp-color-accent: #0F172A;
-  --bp-color-info: #0284C7;
-  --bp-color-info-surface: #F0F9FF;
-  --bp-color-success: #059669;
-  --bp-color-warning: #D97706;
-  --bp-color-danger: #DC2626;
-  --bp-color-surface-muted: #F1F5F9;
-  --bp-color-surface-container: #F8FAFC;
-  --bp-radius-control: 10px;
-  --bp-radius-card: 14px;
-  --bp-radius-panel: 14px;
-  --bp-shadow: var(--ui-shadow-near), var(--ui-shadow-far);
-  --bp-reference-shadow: var(--bp-shadow);
+  --bp-color-focus: var(--ui-secondary);
+  --bp-color-accent: var(--ui-secondary);
+  --bp-color-info: var(--ui-info);
+  --bp-color-info-surface: var(--ui-info-soft);
+  --bp-color-success: var(--ui-success);
+  --bp-color-success-surface: var(--ui-success-soft);
+  --bp-color-warning: var(--ui-warning);
+  --bp-color-warning-surface: var(--ui-warning-soft);
+  --bp-color-danger: var(--ui-danger);
+  --bp-color-danger-surface: var(--ui-danger-soft);
+  --bp-radius-control: var(--ui-control-radius);
+  --bp-radius-card: var(--ui-radius);
+  --bp-radius-panel: var(--ui-radius);
+  --bp-type-page-title: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --bp-type-section-title: 0.9375rem;
+  --bp-shadow: var(--ui-shadow-near);
+  --bp-reference-shadow: var(--ui-shadow-near);
+
   --pilot-canvas: var(--ui-canvas);
   --pilot-surface: var(--ui-surface);
   --pilot-ink: var(--ui-ink);
   --pilot-muted: var(--ui-muted);
   --pilot-line: var(--ui-line);
-  --app-primary: #EA580C;
-  --app-accent: #0F172A;
+  --pilot-brand: var(--ui-accent);
+  --pilot-accent: var(--ui-secondary);
+
+  --app-primary: var(--ui-accent);
+  --app-accent: var(--ui-secondary);
   --app-on-primary: #FFFFFF;
-  --app-soft: #FFF7ED;
+  --app-soft: var(--ui-secondary-soft);
+  --app-line: var(--ui-line);
 }
 
-/* Keep Swiss Orange primary unless user explicitly customized a contractor accent. */
-.bp-premium-app[data-module] {
-  --ui-accent: #EA580C;
-  --ui-accent-ink: #C2410C;
-  --ui-secondary: #0284C7;
+/* Override module-specific purple/orange/indigo accent drift to keep one calm system */
+.bp-premium-app[data-module]:not([data-ui-custom-theme="true"]) {
+  --ui-accent: #0F2942;
+  --ui-accent-ink: #0F2942;
+  --ui-secondary: #0F766E;
 }
 
-/* Deep Slate Navigation Sidebar */
-.bp-ui.minimia-shell.bp-premium-app .bp-navigation-surface {
-  --ws-card: #0F172A;
-  --ws-text: #F1F5F9;
-  --ws-muted: #94A3B8;
-  --ws-line: #1E293B;
-  --ws-brand: #FB923C;
-  --ws-focus: #FB923C;
-  --ws-active: rgb(255 255 255 / 0.08);
-  background: #0F172A;
+/* Respect explicit custom contractor brand themes */
+.bp-ui.minimia-shell.bp-premium-app[data-ui-custom-theme="true"] {
+  --ui-accent: var(--app-primary);
+  --ui-accent-hover: var(--app-primary);
+  --ui-accent-ink: var(--app-primary);
+  --ui-secondary: var(--app-accent);
+  --bp-brand: var(--app-primary);
+  --bp-brand-dark: var(--app-primary);
+  --bp-on-brand: var(--app-on-primary);
 }
 
-.bp-ui.minimia-shell.bp-premium-app .ws-nav-link.is-active,
-.bp-ui.minimia-shell .ws-nav-link.is-active {
-  background: var(--bp-brand);
-  color: var(--bp-on-brand);
-  box-shadow: none;
-  font-weight: 700;
-}
-.bp-ui.minimia-shell.bp-premium-app .ws-nav-logo {
-  background: var(--bp-brand);
-  color: var(--bp-on-brand);
-  border-color: transparent;
-  box-shadow: none;
+/* Base typography */
+html,
+body,
+body.bp-ui {
+  font-family: var(--ui-font);
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Crisp Topbar & Mobile Bottom Bar */
-.bp-ui.minimia-shell :is(.bp-topbar, .bp-mobile-bottom-nav) {
-  background: var(--bp-card);
-  border-color: var(--bp-line);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
-}
-
-/* Replace bulky lavender welcome banner with crisp Swiss Architectural header */
-.bp-ui.minimia-shell .contractor-welcome {
-  border: 1px solid var(--bp-line);
-  border-left: 4px solid var(--bp-brand);
-  border-radius: var(--bp-radius-panel);
-  background: var(--bp-card);
-  box-shadow: var(--bp-shadow);
-}
-
-.bp-ui.minimia-shell.bp-premium-app main :is(.bp-page-header, .bp-ui-page-header) {
-  border: 1px solid var(--bp-line);
-  border-top: 1px solid var(--bp-line);
-  border-left: 4px solid var(--bp-brand);
-  border-radius: var(--bp-radius-panel);
-  background: var(--bp-card);
-  box-shadow: var(--bp-shadow);
-}
-
-/* Architectural Stat Icon Tiles (no pastel purple gradients) */
-.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link .bp-stat-icon {
-  border: 1px solid var(--bp-line);
-  background: #FFF7ED;
-  color: #EA580C;
-  box-shadow: none;
-}
-.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(2) .bp-stat-icon {
-  background: #F0F9FF;
-  color: #0284C7;
-}
-.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(3) .bp-stat-icon {
-  background: #FFFBEB;
-  color: #D97706;
-}
-.bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(4) .bp-stat-icon {
-  background: #ECFDF5;
-  color: #059669;
-}
-
-.bp-ui.minimia-shell :is(.bp-shortcut-icon, .bp-floating-action-icon, .contractor-icon, .bp-dialog-icon) {
-  border: 1px solid var(--bp-line);
-  background: var(--bp-color-surface-muted);
-  color: var(--bp-brand);
-  box-shadow: none;
-}
-
-.bp-ui.minimia-shell main .bp-section-card > header {
-  background: var(--bp-card);
-  border-bottom: 1px solid var(--bp-line);
-}
-
-.bp-ui.minimia-shell main .bp-section-card > header h2 {
-  color: var(--bp-ink);
-}
-
-/* Tabular numbers on metrics, invoices, measurements */
 .bp-ui .bp-stat-card strong,
 .bp-ui td,
 .bp-ui .tabular-nums {
@@ -162,110 +136,1008 @@ body.bp-premium-ui,
 }
 
 /* ============================================================================
-   OBSIDIAN PRO DARK MODE (html[data-bp-theme="obsidian"])
+   1. SHELL: SIDEBAR, TOPBAR, MOBILE NAV, FLOATING ACTIONS
    ============================================================================ */
+
+.bp-ui.minimia-shell.bp-premium-app .bp-navigation-surface {
+  --ws-card: #0F2133;
+  --ws-text: #E2E8F0;
+  --ws-muted: #94A3B8;
+  --ws-line: rgb(255 255 255 / 0.08);
+  --ws-brand: #2DD4BF;
+  --ws-focus: #2DD4BF;
+  --ws-active: rgb(255 255 255 / 0.08);
+  background: #0F2133;
+  background-image: none;
+  box-shadow: none;
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-brand {
+  min-height: 56px;
+  padding: 10px 12px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #0F766E;
+  color: #FFFFFF;
+  border: 0;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-brand strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-brand div span {
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-search {
+  min-height: 36px;
+  margin: 0 10px 6px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link {
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 10px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link svg {
+  width: 17px;
+  height: 17px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link.is-active,
+.bp-ui.minimia-shell .ws-nav-link.is-active {
+  background: rgb(255 255 255 / 0.12);
+  color: #FFFFFF;
+  box-shadow: inset 2px 0 0 #2DD4BF;
+  font-weight: 600;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-link.is-active svg {
+  color: #2DD4BF;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-badge {
+  min-width: 18px;
+  min-height: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  background: rgb(45 212 191 / 0.16);
+  color: #5EEAD4;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-logout,
+.bp-ui.minimia-shell.bp-premium-app .ws-nav-logout svg {
+  color: #FCA5A5;
+}
+
+.bp-ui.minimia-shell :is(.bp-topbar, .bp-mobile-bottom-nav) {
+  background: var(--bp-card);
+  border-color: var(--bp-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.bp-ui.minimia-shell .bp-topbar {
+  min-height: 54px;
+  border-bottom: 1px solid var(--bp-line);
+}
+
+.bp-ui.minimia-shell .bp-topbar-search {
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ui-canvas);
+  border: 1px solid var(--bp-line);
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell .bp-topbar-search:focus-within {
+  border-color: var(--ui-secondary);
+  background: var(--bp-card);
+}
+
+.bp-ui.minimia-shell .bp-topbar-avatar {
+  background: var(--ui-accent);
+  color: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell .bp-shell-icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell .bp-topbar .lucide,
+.bp-ui.minimia-shell .bp-workspace-nav .lucide {
+  width: 18px;
+  height: 18px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-mobile-bottom-nav {
+  border: 1px solid var(--bp-line);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 0.08);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-floating-actions-toggle > span {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.16);
+}
+
+.bp-ui.minimia-shell .bp-mobile-nav-item.is-active {
+  color: var(--ui-accent);
+}
+
+/* Clean breadcrumbs & workspace hub tabs */
+.bp-ui.minimia-shell.bp-premium-app .premium-breadcrumbs {
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs {
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid var(--ui-line);
+  border-radius: 9px;
+  background: var(--ui-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  gap: 2px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a > svg,
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a:nth-child(n) > svg {
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+  opacity: 0.78;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a:hover {
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a[aria-current="page"] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a[aria-current="page"] > svg {
+  opacity: 1;
+}
+
+/* Unified compact tabs, segmented controls & tablists across all modules */
+.bp-ui.minimia-shell.bp-premium-app main [role="tablist"] {
+  gap: 4px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main [role="tab"] {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .aa-tabs {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .aa-tabs button {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .aa-tabs button[aria-pressed="true"] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-segmented-control, .view-mode-toggle) {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 8px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-segmented-control, .view-mode-toggle) button {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .crm-customer-status-tabs button {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .crm-customer-status-tabs button[aria-current="page"] {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+}
+
+/* ============================================================================
+   2. PAGE HEADERS, WELCOME BANNERS & SURFACES (FLAT, MINIMAL CHROME)
+   ============================================================================ */
+
+.bp-ui .bp-page-container {
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: clamp(14px, 2vw, 28px);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-page-header, .bp-ui-page-header) {
+  padding: 0 0 14px;
+  margin: 0 0 16px;
+  gap: 12px;
+  border: 0;
+  border-top: 0;
+  border-left: 0;
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-page-header, .bp-ui-page-header) h1,
+.bp-ui .bp-ui-page-title {
+  font-size: var(--bp-type-page-title);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-page-header, .bp-ui-page-header) .bp-eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ui-muted);
+}
+
+.bp-ui .bp-page-description {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+
+/* Flatten ALL role welcome banners (Contractor, Painter, Employee, Customer, Admin) */
+.bp-ui.minimia-shell.bp-premium-app .contractor-welcome,
+.bp-ui.minimia-shell.bp-premium-app .dashboard-welcome-banner,
+.bp-ui.minimia-shell.bp-premium-app[data-ui-role] .dashboard-welcome-banner {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.contractor-welcome, .dashboard-welcome-banner) .bp-page-header {
+  min-height: 0;
+  padding: 0 0 14px;
+  padding-right: 0;
+  margin-bottom: 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .dashboard-welcome-banner .bp-page-header h1 {
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .dashboard-welcome-banner :is(.bp-eyebrow, .bp-page-description) {
+  color: var(--ui-muted);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .dashboard-welcome-banner .bp-button-primary {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .dashboard-welcome-banner .bp-button-secondary {
+  background: var(--ui-surface);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app :is(.dashboard-welcome-symbol, .contractor-welcome-art, .contractor-hero-3d, .dashboard-welcome-3d) {
+  display: none !important;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .contractor-module-header {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 16px;
+}
+
+/* Cards & section panels */
+.bp-ui.minimia-shell.bp-premium-app main :is(
+  .bp-card,
+  .bp-section-card,
+  .people-surface,
+  .lead-panel,
+  .quotation-results-card,
+  .employee-panel,
+  .employee-register,
+  .schedule-card,
+  .work-schedule-card,
+  .admin-register,
+  .aa-panel,
+  section.rounded-2xl.border.bg-white,
+  section.rounded-xl.border.bg-white,
+  article.rounded-2xl.border.bg-white
+) {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow-near);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-section-card > header,
+.bp-ui.minimia-shell.bp-premium-app[data-module] main :is(.bp-section-card, section.border) > header {
+  padding: 12px 16px;
+  background: var(--ui-surface);
+  background-image: none;
+  border-top: 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-section-card > header h2,
+.bp-ui .bp-ui-section-heading {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-section-card > header p {
+  font-size: 12px;
+  color: var(--ui-muted);
+  margin-top: 2px;
+}
+
+.bp-ui .bp-section-card-body {
+  padding: 16px;
+}
+
+/* Remove purple/indigo section headers inside quotation builder */
+.bp-ui.minimia-shell.bp-premium-app .bp-quotation-builder :is(.qp-pricing > h2, .quotation-totals-workspace > h2, .gq-panel > .gq-heading) {
+  background: var(--ui-surface-muted);
+  border-left: 3px solid var(--ui-accent);
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-quotation-page .quotation-party-header {
+  background: var(--ui-surface);
+  background-image: none;
+  border-color: var(--ui-line);
+}
+
+/* ============================================================================
+   3. STAT CARDS (COMPACT, CALM, NO RAINBOW TOP BORDERS)
+   ============================================================================ */
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-stat-card, .admin-dashboard .admin-summary .bp-stat-card, .aa-kpis .bp-stat-card) {
+  min-height: 0;
+  padding: 14px 16px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ui-line);
+  border-top: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  background-image: none;
+  box-shadow: var(--ui-shadow-near);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-card::before,
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-card::after {
+  display: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-card-action:hover {
+  border-color: var(--ui-line-strong);
+  background: var(--ui-canvas);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-card strong {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-card :is(p, .bp-stat-card-label) {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  line-height: 1.3;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main :is(.bp-stat-icon, .contractor-dashboard .contractor-stat-link .bp-stat-icon, .contractor-dashboard .contractor-stat-link:nth-child(n) .bp-stat-icon) {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-canvas);
+  background-image: none;
+  color: var(--ui-accent);
+  box-shadow: none;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-icon > .lucide {
+  width: 18px;
+  height: 18px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-icon.bp-stat-success {
+  color: var(--ui-success);
+  background: var(--ui-success-soft);
+  border-color: transparent;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-icon.bp-stat-warning {
+  color: var(--ui-warning);
+  background: var(--ui-warning-soft);
+  border-color: transparent;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-icon.bp-stat-danger {
+  color: var(--ui-danger);
+  background: var(--ui-danger-soft);
+  border-color: transparent;
+}
+
+.bp-ui.minimia-shell.bp-premium-app main .bp-stat-icon.bp-stat-info {
+  color: var(--ui-secondary);
+  background: var(--ui-secondary-soft);
+  border-color: transparent;
+}
+
+/* Override rainbow nth-child stat icon colors on admin/analytics */
+.bp-ui.minimia-shell.bp-premium-app .admin-summary:nth-child(n) .bp-stat-card {
+  --ui-accent: #0F2942;
+  --ui-accent-ink: #0F2942;
+}
+
+.bp-ui.minimia-shell :is(.bp-shortcut-icon, .bp-floating-action-icon, .contractor-icon, .bp-dialog-icon) {
+  border: 1px solid var(--ui-line);
+  background: var(--ui-canvas);
+  background-image: none;
+  color: var(--ui-accent);
+  box-shadow: none;
+}
+
+/* ============================================================================
+   4. BUTTONS, INPUTS, CONTROLS & BADGES
+   ============================================================================ */
+
+.bp-ui :is(.bp-button, .bp-ui-action) {
+  min-height: 36px;
+  border-radius: var(--ui-control-radius);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  box-shadow: none;
+  background-image: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.bp-ui :is(.bp-button, .bp-ui-action) > .lucide {
+  width: 15px;
+  height: 15px;
+}
+
+.bp-ui .bp-button-sm {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.bp-ui .bp-button-md {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.bp-ui .bp-button-lg {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.bp-ui .bp-button-primary {
+  background: var(--ui-accent);
+  border: 1px solid var(--ui-accent);
+  color: var(--bp-on-brand);
+}
+
+.bp-ui .bp-button-primary:hover:not(:disabled) {
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+}
+
+.bp-ui .bp-button-secondary {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink);
+}
+
+.bp-ui .bp-button-secondary:hover:not(:disabled) {
+  background: var(--ui-canvas);
+}
+
+.bp-ui .bp-button-quiet,
+.bp-ui .bp-button-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ui-text);
+}
+
+.bp-ui .bp-button-quiet:hover:not(:disabled),
+.bp-ui .bp-button-ghost:hover:not(:disabled) {
+  background: var(--ui-surface-muted);
+  color: var(--ui-ink);
+}
+
+.bp-ui .bp-button-danger {
+  background: var(--ui-danger);
+  border: 1px solid var(--ui-danger);
+  color: #FFFFFF;
+}
+
+.bp-ui .bp-button-danger:hover:not(:disabled) {
+  background: #991B1B;
+}
+
+/* Preserve semantic green on Approve/Complete actions instead of forcing navy */
+.minimia-shell main :is(button, a)[class*="bg-emerald-600"],
+.minimia-shell main :is(button, a)[class*="bg-emerald-700"] {
+  background-color: #047857;
+  border-color: #047857;
+  color: #FFFFFF;
+}
+
+/* Inputs & selects — compact desktop, touch-friendly mobile */
+.bp-ui :is(.bp-control, .bp-ui-control) {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: var(--ui-control-radius);
+  border: 1px solid var(--ui-line-strong);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.bp-ui :is(.bp-control, .bp-ui-control):focus {
+  border-color: var(--ui-secondary);
+  box-shadow: 0 0 0 3px rgb(15 118 110 / 0.14);
+  outline: none;
+}
+
+.bp-ui :is(.bp-control, .bp-ui-control)::placeholder {
+  color: #94A3B8;
+}
+
+.bp-ui .bp-field {
+  gap: 5px;
+}
+
+.bp-ui .bp-field-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-text);
+}
+
+.bp-ui :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ui-secondary);
+  outline-offset: 2px;
+}
+
+/* Badges — crisp flat pills */
+.bp-ui .bp-badge {
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 8px;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+.bp-ui .bp-badge-success {
+  background: var(--ui-success-soft);
+  color: var(--ui-success);
+  border-color: #A7F3D0;
+}
+
+.bp-ui .bp-badge-warning {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+  border-color: #FDE68A;
+}
+
+.bp-ui .bp-badge-danger {
+  background: var(--ui-danger-soft);
+  color: var(--ui-danger);
+  border-color: #FECACA;
+}
+
+.bp-ui .bp-badge-info {
+  background: var(--ui-info-soft);
+  color: var(--ui-info);
+  border-color: #BAE6FD;
+}
+
+.bp-ui .bp-badge-neutral {
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
+  border-color: var(--ui-line);
+}
+
+/* Coarse pointer / mobile ergonomics: 44px touch targets & 16px input font */
+@media (pointer: coarse), (max-width: 767px) {
+  .bp-ui :is(.bp-button, .bp-ui-action, .bp-ui-icon-action, .bp-shell-icon-button) {
+    min-height: 44px;
+  }
+
+  .bp-ui :is(.bp-control, .bp-ui-control) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .bp-ui .bp-workspace-tabs > a,
+  .bp-ui main [role="tab"],
+  .bp-ui main .aa-tabs button,
+  .bp-ui main .crm-customer-status-tabs button {
+    min-height: 36px;
+  }
+}
+
+/* ============================================================================
+   5. TABLES, DIALOGS, TOASTS & STATES
+   ============================================================================ */
+
+.bp-ui :is(.bp-ui-table, .admin-directory-table, .employee-table, .aa-table-wrap table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bp-ui.minimia-shell.bp-premium-app :is(.bp-ui-table, .admin-directory-table, .employee-table, .aa-table-wrap) th {
+  padding: 9px 12px;
+  background: var(--ui-canvas);
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.bp-ui.minimia-shell.bp-premium-app :is(.bp-ui-table, .admin-directory-table, .employee-table, .aa-table-wrap) td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ui-line);
+  font-size: 13px;
+  color: var(--ui-ink);
+  vertical-align: middle;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .bp-ui-table tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.bp-ui.minimia-shell.bp-premium-app :is(.bp-ui-table, .admin-directory-table, .employee-table, .aa-table-wrap) tbody tr:hover {
+  background: var(--ui-canvas);
+}
+
+.bp-ui .bp-dialog {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.16);
+}
+
+.bp-ui .bp-dialog::backdrop {
+  background: rgb(15 23 42 / 0.42);
+  backdrop-filter: none;
+}
+
+.bp-ui .bp-dialog-header {
+  padding: 14px 20px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.bp-ui .bp-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ui-ink);
+}
+
+.bp-ui .bp-dialog-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+.bp-ui .bp-dialog-body {
+  padding: 16px 20px;
+}
+
+.bp-ui .bp-dialog-footer {
+  padding: 12px 0 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--ui-line);
+  gap: 8px;
+}
+
+.bp-ui.minimia-shell.bp-premium-app .aa-tabs button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+}
+
+.bp-ui.minimia-shell.bp-premium-app .aa-primary {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--bp-on-brand);
+}
+
+.bp-ui.minimia-shell.bp-premium-app :is(.aa-filters, .aa-notice) {
+  background: var(--ui-canvas);
+  background-image: none;
+  border-color: var(--ui-line);
+}
+
+.bp-ui .bp-state {
+  padding: 28px 16px;
+  gap: 8px;
+}
+
+.bp-ui .bp-state strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bp-ui .bp-state p {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+/* Remove distracting 3D tilt, ambient orbs, and floating idle motion */
+[data-bp-tilting="true"] {
+  transform: none !important;
+  will-change: auto;
+}
+
+.bp-auth-brand-glow,
+.contractor-welcome-art,
+.dashboard-welcome-symbol,
+.auth-service-art {
+  animation: none !important;
+}
+
+/* Clean flat auth progress bar */
+.bp-auth-progress-fill {
+  background: var(--ui-accent);
+}
+
+/* ============================================================================
+   6. OBSIDIAN DARK MODE (html[data-bp-theme="obsidian"])
+   ============================================================================ */
+
 html[data-bp-theme="obsidian"],
 html[data-bp-theme="obsidian"] body.bp-premium-ui,
 html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app {
-  --ui-canvas: #090D16;
+  --ui-canvas: #0B1120;
   --ui-surface: #111827;
-  --ui-ink: #F8FAFC;
+  --ui-surface-muted: #1E293B;
+  --ui-ink: #F1F5F9;
+  --ui-text: #CBD5E1;
   --ui-muted: #94A3B8;
   --ui-line: #1F2937;
-  --ui-accent: #F59E0B;
-  --ui-accent-ink: #FBBF24;
-  --ui-secondary: #38BDF8;
-  --ui-success: #10B981;
-  --ui-warning: #F59E0B;
-  --ui-danger: #EF4444;
-  --ui-shadow-near: 0 1px 3px rgb(0 0 0 / 0.35);
-  --ui-shadow-far: 0 12px 32px rgb(0 0 0 / 0.4);
+  --ui-line-strong: #334155;
 
-  --bp-canvas: #090D16;
-  --bp-card: #111827;
-  --bp-ink: #F8FAFC;
-  --bp-muted: #94A3B8;
-  --bp-line: #1F2937;
-  --bp-brand: #F59E0B;
-  --bp-brand-dark: #FBBF24;
-  --bp-on-brand: #090D16;
-  --bp-focus-ring: #F59E0B;
-  --bp-color-canvas: #090D16;
-  --bp-color-ink: #F8FAFC;
-  --bp-color-muted: #94A3B8;
-  --bp-color-border: #1F2937;
-  --bp-color-brand: #F59E0B;
-  --bp-color-brand-strong: #D97706;
-  --bp-color-on-brand: #090D16;
-  --bp-color-focus: #F59E0B;
-  --bp-color-info: #38BDF8;
-  --bp-color-info-surface: rgb(56 189 248 / 0.14);
-  --bp-color-success: #10B981;
-  --bp-color-warning: #F59E0B;
-  --bp-color-danger: #EF4444;
-  --bp-color-surface-muted: #1E293B;
+  --ui-accent: #2DD4BF;
+  --ui-accent-hover: #5EEAD4;
+  --ui-accent-ink: #2DD4BF;
+  --ui-secondary: #38BDF8;
+  --ui-secondary-soft: rgb(56 189 248 / 0.14);
+  --ui-success: #34D399;
+  --ui-success-soft: rgb(16 185 129 / 0.14);
+  --ui-warning: #FBBF24;
+  --ui-warning-soft: rgb(245 158 11 / 0.14);
+  --ui-danger: #F87171;
+  --ui-danger-soft: rgb(239 68 68 / 0.16);
+  --ui-info: #38BDF8;
+  --ui-info-soft: rgb(56 189 248 / 0.14);
+
+  --ui-shadow-near: 0 1px 2px rgb(0 0 0 / 0.3);
+  --ui-shadow-far: 0 4px 12px rgb(0 0 0 / 0.25);
+
+  --bp-canvas: var(--ui-canvas);
+  --bp-card: var(--ui-surface);
+  --bp-ink: var(--ui-ink);
+  --bp-muted: var(--ui-muted);
+  --bp-line: var(--ui-line);
+  --bp-brand: var(--ui-accent);
+  --bp-brand-dark: var(--ui-accent-hover);
+  --bp-on-brand: #0B1120;
+  --bp-focus-ring: var(--ui-accent);
+  --bp-color-canvas: var(--ui-canvas);
+  --bp-color-surface: var(--ui-surface);
+  --bp-color-surface-muted: var(--ui-surface-muted);
   --bp-color-surface-container: #151F32;
-  --bp-shadow: var(--ui-shadow-near), var(--ui-shadow-far);
-  --bp-reference-shadow: var(--bp-shadow);
-  --pilot-canvas: #090D16;
-  --pilot-surface: #111827;
-  --pilot-ink: #F8FAFC;
-  --pilot-muted: #94A3B8;
-  --pilot-line: #1F2937;
-  --app-primary: #F59E0B;
+  --bp-color-ink: var(--ui-ink);
+  --bp-color-text: var(--ui-text);
+  --bp-color-muted: var(--ui-muted);
+  --bp-color-border: var(--ui-line);
+  --bp-color-brand: var(--ui-accent);
+  --bp-color-brand-strong: var(--ui-accent-hover);
+  --bp-color-on-brand: #0B1120;
+  --bp-color-focus: var(--ui-accent);
+  --app-primary: #2DD4BF;
   --app-accent: #38BDF8;
-  --app-on-primary: #090D16;
-  --app-soft: rgb(245 158 11 / 0.14);
+  --app-on-primary: #0B1120;
+  --app-soft: rgb(45 212 191 / 0.14);
   color-scheme: dark;
 }
 
 html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app .bp-navigation-surface {
   --ws-card: #020617;
-  --ws-text: #F8FAFC;
+  --ws-text: #E2E8F0;
   --ws-muted: #94A3B8;
   --ws-line: #1E293B;
-  --ws-brand: #F59E0B;
-  --ws-focus: #F59E0B;
+  --ws-brand: #2DD4BF;
+  --ws-focus: #2DD4BF;
   background: #020617;
 }
 
-html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link .bp-stat-icon {
-  background: rgb(245 158 11 / 0.16);
-  color: #FBBF24;
-  border-color: rgb(245 158 11 / 0.25);
-}
-html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(2) .bp-stat-icon {
-  background: rgb(56 189 248 / 0.16);
-  color: #38BDF8;
-  border-color: rgb(56 189 248 / 0.25);
-}
-html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(3) .bp-stat-icon {
-  background: rgb(245 158 11 / 0.16);
-  color: #F59E0B;
-}
-html[data-bp-theme="obsidian"] .bp-ui.minimia-shell .contractor-dashboard .contractor-stat-link:nth-child(4) .bp-stat-icon {
-  background: rgb(16 185 129 / 0.16);
-  color: #34D399;
-  border-color: rgb(16 185 129 / 0.25);
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ui-muted);
 }
 
-/* Ensure Tailwind utility surfaces & text stay crisp in Obsidian Dark Mode */
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app .bp-workspace-tabs > a[aria-current="page"] {
+  background: var(--ui-surface-muted);
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+}
+
+html[data-bp-theme="obsidian"] .bp-ui.minimia-shell.bp-premium-app :is(.people-toolbar, .lead-filterbar, .quotation-register-filters, .quotation-register-toolbar, .employee-filters, .quotation-search-control, .aa-tabs) {
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+  color: var(--ui-ink);
+}
+
 html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) .bg-white {
   background-color: var(--bp-card);
   color: var(--bp-ink);
 }
+
 html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.bg-slate-50, .bg-slate-100, .bg-slate-50\/70, .bg-slate-50\/80) {
   background-color: var(--bp-color-surface-muted);
 }
+
 html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.text-slate-950, .text-slate-900, .text-slate-800) {
   color: var(--bp-ink);
 }
+
 html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400) {
   color: var(--bp-muted);
 }
+
 html[data-bp-theme="obsidian"] .bp-ui :is(main, .bp-topbar, .bp-dialog) :is(.border-slate-200, .border-slate-300, .border) {
   border-color: var(--bp-line);
 }
+
 html[data-bp-theme="obsidian"] .bp-ui .bp-dialog-header {
   background: var(--bp-color-surface-container);
+}
+
+/* Mobile dialog polish */
+@media (max-width: 767px) {
+  .bp-ui .bp-dialog[class] {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 94dvh;
+    margin: auto 0 0;
+    border: 0;
+    border-top: 1px solid var(--ui-line);
+    border-radius: 14px 14px 0 0;
+  }
+
+  .bp-ui .bp-dialog-header {
+    padding: 14px 16px;
+  }
+
+  .bp-ui .bp-dialog-body {
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  }
 }

@@ -92,7 +92,8 @@ if [[ -z "${EXISTING_DB_URL}" ]]; then
 fi
 
 echo "==> [3/6] Generating backend/.env and frontend/.env.production for ${DOMAIN}..."
-if [[ "${DOMAIN}" == *.sslip.io ]]; then
+DOT_COUNT="$(awk -F. '{print NF-1}' <<< "${DOMAIN}")"
+if [[ "${DOMAIN}" == *.sslip.io || "${DOT_COUNT}" -ge 2 ]]; then
   ALLOWED_HOSTS="${DOMAIN}"
   ORIGINS="https://${DOMAIN}"
 else

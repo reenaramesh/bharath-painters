@@ -214,24 +214,33 @@
 }
 
 .finance-page .finance-tabs {
+  display: inline-flex;
+  width: fit-content;
   max-width: 100%;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--finance-line, var(--bp-line));
+  border-radius: 9px;
+  background: var(--bp-card, #fff);
   overflow-x: auto;
   scrollbar-width: thin;
 }
 
 .finance-page .finance-tabs button {
   flex: 0 0 auto;
-  min-height: 44px;
+  min-height: 32px;
   border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  border-radius: 6px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .finance-page .finance-tabs button[aria-pressed="true"] {
-  background: var(--bp-brand);
-  color: var(--bp-color-on-brand);
+  background: var(--ui-accent, #0F2942);
+  color: var(--bp-on-brand, #fff);
+  font-weight: 600;
 }
 
 .finance-page .finance-table-scroll {

@@ -304,10 +304,15 @@ export default function QuickQuotePad() {
       </div>
 
       <PageHeader
-        eyebrow="Without Measurements · 1-Screen Direct Quote"
-        title="Fast 1-Screen Quote Pad"
-        description="Write fixed room or painting work prices directly without measuring — ideal for quick jobs and repairs."
-        actions={<QuotationGroupingToggle mode={groupBy} onChange={setGroupBy} />}
+        title="Quick Quote"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/quotations/new-measured" className="bp-button bp-button-secondary bp-button-sm">
+              Measured quote
+            </Link>
+            <QuotationGroupingToggle mode={groupBy} onChange={setGroupBy} />
+          </div>
+        }
       />
 
       {error && <p role="alert" className="qqp-alert">{error}</p>}
@@ -381,7 +386,6 @@ export default function QuickQuotePad() {
             <div className="qqp-card-head">
               <div>
                 <h2 className="qqp-step" id="qqp-s2"><span className="qqp-step-num">2</span>Add services</h2>
-                <p className="qqp-hint">Type one line, paste a WhatsApp list, or tap a turnkey pack. Items settle under their trade automatically.</p>
               </div>
             </div>
             <div className="qqp-card-body">
@@ -447,7 +451,7 @@ export default function QuickQuotePad() {
                             <label className="qqp-label">Qty
                               <input className="qqp-input" type="number" inputMode="decimal" min="0.01" step="0.01" value={item.quantity} onChange={(e) => updateItem(index, { quantity: e.target.value })} />
                             </label>
-                            <label className="qqp-label">MOU
+                            <label className="qqp-label">Unit
                               <select className="qqp-select" value={item.unit || ""} onChange={(e) => updateItem(index, { unit: e.target.value, custom_unit: "" })}>
                                 <option value="">{item.custom_unit || "Job"}</option>
                                 {masters.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -478,6 +482,7 @@ export default function QuickQuotePad() {
                             )}
                           </div>
                         )}
+                        {(open || (item.images || []).length > 0) && (
                         <div className="mt-2 pt-2 border-t border-slate-100">
                           <LineItemImageStrip
                             images={item.images || []}
@@ -489,6 +494,7 @@ export default function QuickQuotePad() {
                             onDeleteImage={(img) => handleDeleteRowPhoto(index, img)}
                           />
                         </div>
+                        )}
                         {open && (
                           <div className="qqp-details">
                             <label className="qqp-label">Trade heading

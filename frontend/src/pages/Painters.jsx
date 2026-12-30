@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { BadgeCheck, Eye, Palette, Pencil, Search } from "lucide-react";
 import api from "../api/client";
+import useAuth from "../context/useAuth";
 import AdminDirectoryModal from "../components/AdminDirectoryModal";
 import DirectoryPagination, { paginate } from "../components/DirectoryPagination";
 import "./admin-directory.css";
 import { profileImageStyle } from "../utils/profileImagePosition";
-import { useSearchParams } from 'react-router-dom';
 
 const availabilityColors = { AVAILABLE: "bg-emerald-50 text-emerald-700", BUSY: "bg-amber-50 text-amber-700", OFFLINE: "bg-slate-100 text-slate-600" };
 
 export default function Painters() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [painters, setPainters] = useState([]);
   const [search, setSearch] = useState("");
@@ -31,8 +33,8 @@ export default function Painters() {
   const { pageRows, totalPages, safePage } = paginate(filtered, page, pageSize);
   useEffect(() => { if (safePage !== page) setPage(safePage); }, [page, safePage]);
 
-  return <div className="admin-people-directory space-y-4">
-     <header className="bp-ui-page-header"><p className="text-sm font-semibold text-amber-600">Verified workforce</p><h1 className="mt-1 text-3xl font-bold bp-ui-page-title">Employees</h1></header>
+  return user?.role !== "ADMIN" ? <Navigate to="/dashboard" replace /> : <div className="admin-people-directory space-y-4">
+     <header className="bp-ui-page-header"><h1 className="bp-ui-page-title">Employees</h1></header>
     <section className="overflow-hidden rounded-2xl border bg-white">
       <div className="flex flex-col gap-3 border-b p-4 md:flex-row"><label className="flex flex-1 items-center gap-2 rounded-xl bg-slate-50 px-4 py-2.5"><Search className="h-4 w-4 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, mobile, ID, skill or location" className="w-full bg-transparent text-sm outline-none bp-ui-control" /></label><select value={availability} onChange={(event) => setAvailability(event.target.value)} className="rounded-xl border px-4 py-2.5 text-sm bp-ui-control"><option value="ALL">All availability</option><option value="AVAILABLE">Available</option><option value="BUSY">Busy</option><option value="OFFLINE">Offline</option></select></div>
       {error && <p className="p-6 text-red-700">{error}</p>}

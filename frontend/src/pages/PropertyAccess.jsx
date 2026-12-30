@@ -90,20 +90,17 @@ export default function PropertyAccess() {
       <Link to={`/customer-properties/${id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#176b9b] px-4 text-sm font-bold text-white hover:bg-[#12577f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102331]"><Share2 aria-hidden="true" className="h-4 w-4" />Share Access</Link>
     </div>
     <PageHeader
-      eyebrow="Property permissions"
       title="People with access"
-      description={`${property.name || property.property_type}${property.city ? ` · ${property.city}` : ""}. Review who can see property information and invite another customer.`}
+      description={property.name || property.property_type}
     />
-    <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3 sm:p-5" aria-label="Property access summary">
-      <Summary label="Contacts" value={access.contacts.length} detail="Active customer accounts" />
-      <Summary label="Pending invitations" value={pendingInvitations.length} detail="Links awaiting acceptance" />
-      <Summary label="Primary contact" value={primary?.name || "Not assigned"} detail={primary ? "Can transfer primary access" : "Contact support"} />
+    <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3" aria-label="Property access summary">
+      <Summary label="Contacts" value={access.contacts.length} detail="Active" />
+      <Summary label="Pending invitations" value={pendingInvitations.length} detail="Awaiting acceptance" />
+      <Summary label="Primary contact" value={primary?.name || "Not assigned"} detail="" />
     </section>
 
     {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {statusMessage && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{statusMessage}</p>}
-
-    <Link to={`/customer-properties/${id}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#176b9b] px-5 text-sm font-bold text-white hover:bg-[#12577f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102331]"><Share2 aria-hidden="true" className="h-4 w-4" />Open property overview to share access</Link>
 
     <SectionCard title="Current contacts"  bodyClassName="p-0">
       {access.contacts.length ? <ul className="divide-y divide-slate-200">
@@ -136,8 +133,7 @@ export default function PropertyAccess() {
     </SectionCard>
 
     <div className="flex justify-end">
-      {!isPrimary && <button type="button" onClick={() => setDialogAction({ type: "leave" })} className="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 bp-ui-action">Leave this property</button>}
-      {isPrimary && <button type="button" onClick={() => setDialogAction({ type: "leave" })} className="min-h-11 rounded-lg border border-red-200 px-4 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-600 bp-ui-action">Leave this property</button>}
+      <button type="button" onClick={() => setDialogAction({ type: "leave" })} className="bp-button bp-button-secondary bp-button-sm border-red-200 text-red-700 hover:bg-red-50">Leave this property</button>
     </div>
 
     <dialog ref={dialogRef} onCancel={() => setDialogAction(null)} className="m-auto w-[min(92vw,30rem)] rounded-2xl border border-slate-200 p-0 shadow-2xl backdrop:bg-slate-950/50">

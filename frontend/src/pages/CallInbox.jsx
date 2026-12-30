@@ -74,7 +74,7 @@ export default function CallInbox() {
         else { setCustomerEvent(event); setCustomerDraft(data.initial_value); }
       } else if (name === "create-lead") {
         setLeadEvent(null);
-        navigate("/leads");
+        navigate("/opportunities");
       } else await load();
     } catch (requestError) { setError(requestError.response?.data?.detail || "That call action could not be completed."); }
   }
@@ -109,17 +109,11 @@ export default function CallInbox() {
   }
 
   return <div className="call-inbox-page">
-    <PageHeader eyebrow="Customer relationships" title="Call Inbox" description="Review incoming calls and connect new callers to your CRM." actions={<Button onClick={() => { setError(""); setManualOpen(true); }}><Plus size={18}/> Add call</Button>} />
+    <PageHeader title="Call Inbox" actions={<Button size="sm" onClick={() => { setError(""); setManualOpen(true); }}><Plus size={16}/> Add call</Button>} />
     {error && <div role="alert" className="call-inbox-alert">{error}</div>}
 
-    <section className="call-inbox-summary">
-      <div className="call-inbox-summary-icon"><Phone size={23}/></div>
-      <div><strong>Incoming calls, organized</strong><p>Existing customer names always come from your CRM. Caller names remain attributed to their source.</p></div>
-      <span>{counts.PENDING || 0} awaiting review</span>
-    </section>
-
     <section className="call-inbox-panel">
-      <div className="call-inbox-toolbar"><label className="call-inbox-search"><Search size={18}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or phone number" aria-label="Search by name or phone number"/></label></div>
+      <div className="call-inbox-toolbar"><label className="call-inbox-search"><Search size={18}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or phone number" aria-label="Search by name or phone number"/></label>{(counts.PENDING || 0) > 0 && <span className="bp-badge bp-badge-warning shrink-0">{counts.PENDING} pending</span>}</div>
       <div className="call-inbox-tabs" role="tablist" aria-label="Call filters">{tabs.map(([key, label]) => <button type="button" role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)} key={key}>{label}</button>)}</div>
       {loading ? <div className="call-inbox-state" role="status">Loading call history…</div> : displayedEvents.length ? <div className="call-inbox-list">{displayedEvents.map((event) => <article className="call-inbox-event" key={event.id} aria-label={selectedEvent?.id === event.id ? 'Selected call' : undefined}>
         <div className="call-inbox-avatar"><Phone size={19}/></div>

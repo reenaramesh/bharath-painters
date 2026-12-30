@@ -41,7 +41,7 @@
 .portfolio-actions svg { width: 16px; height: 16px; }
 .contractor-profile-tabs { display: flex; align-items: center; overflow-x: auto; gap: 0; margin: 16px -16px 0; padding-inline: 16px; scrollbar-width: none; border-bottom: 1px solid var(--profile-line); }
 .contractor-profile-tabs::-webkit-scrollbar { display: none; }
-.contractor-profile-tab { flex: 1 0 auto; min-height: 48px; padding: 0 12px; white-space: nowrap; font-size: 12px; color: var(--profile-muted); border-bottom: 2px solid transparent; }
+.contractor-profile-tab { flex: 0 0 auto; min-height: 38px; padding: 0 12px; white-space: nowrap; font-size: 12.5px; font-weight: 500; color: var(--profile-muted); border-bottom: 2px solid transparent; }
 .contractor-profile-tab[aria-pressed=true] { color: var(--profile-accent); border-color: var(--profile-accent); font-weight: 700; }
 .contractor-profile-sections { display: flex; flex-direction: column; gap: 22px; margin-top: 18px; }
 .contractor-profile-sections h3 { font-size: 16px; font-weight: 700; }

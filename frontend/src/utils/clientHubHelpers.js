@@ -37,3 +37,73 @@ export function extractClientHubError(err, fallback = "Request failed. Please tr
   }
   return fallback;
 }
+
+export function workspaceStatusMeta(status) {
+  switch (String(status || "").toUpperCase()) {
+    case "ACTIVE":
+      return { label: "Active", tone: "success" };
+    case "PENDING_APPROVAL":
+      return { label: "Pending Approval", tone: "warning" };
+    case "REJECTED":
+      return { label: "Changes Needed", tone: "danger" };
+    case "PAUSED":
+      return { label: "Paused", tone: "neutral" };
+    case "ARCHIVED":
+      return { label: "Archived", tone: "neutral" };
+    default:
+      return { label: status || "Unknown", tone: "neutral" };
+  }
+}
+
+export function normalizeDomainInput(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/\.+$/, "");
+}
+
+export function buildQuotationQuery({ status, inquiry, q, page, page_size } = {}) {
+  return cleanQuery({ status, inquiry, q, page, page_size });
+}
+
+export function resolveClientMediaUrl(raw) {
+  const url = String(raw || "").trim();
+  if (!url) return "";
+  if (url.includes("/work_photos/") || url.includes("..")) return "";
+  if (url.startsWith("/media/")) {
+    return `/images/uploads/${url.slice("/media/".length)}`;
+  }
+  if (url.startsWith("/") && !url.startsWith("//")) return url;
+  if (/^https?:\/\//i.test(url)) return url;
+  return "";
+}
+
+export function formatHubINR(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "₹0";
+  return `₹${Math.round(num).toLocaleString("en-IN")}`;
+}
+
+export function quotationStatusMeta(status) {
+  switch (String(status || "").toLowerCase()) {
+    case "accepted":
+      return { label: "Accepted", tone: "success" };
+    case "sent":
+      return { label: "Sent", tone: "info" };
+    case "revised":
+      return { label: "Revised", tone: "warning" };
+    case "archived":
+      return { label: "Archived", tone: "neutral" };
+    default:
+      return { label: "Draft", tone: "neutral" };
+  }
+}
+
+export function formatFileSize(bytes) {
+  const num = Number(bytes || 0);
+  if (num < 1024) return `${num} B`;
+  if (num < 1048576) return `${(num / 1024).toFixed(0)} KB`;
+  return `${(num / 1048576).toFixed(1)} MB`;
+}

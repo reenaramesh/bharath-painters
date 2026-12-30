@@ -120,7 +120,7 @@ function OpportunitiesWorkspace() {
     <option value="">All team members</option><option value={user?.id}>Myself</option><option value="unassigned">Unassigned</option>{team.members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
   </select></label>;
   return <div className="lead-workspace space-y-5">
-    <PageHeader eyebrow={contractor ? "Your daily workspace" : "Your assigned enquiries"} title={contractor ? "Leads & follow-ups" : "My leads"} description={contractor ? "Assign each enquiry, see what needs attention and keep the next action clear." : "Contact your assigned customers and keep the contractor updated."} actions={contractor ? <Link className="lead-primary-action" to="/opportunities/new"><Plus size={17} aria-hidden="true" />New lead</Link> : undefined} />
+    <PageHeader title={contractor ? "Leads & follow-ups" : "My leads"} actions={contractor ? <Link className="bp-button bp-button-primary bp-button-sm" to="/opportunities/new"><Plus size={15} aria-hidden="true" />New lead</Link> : undefined} />
     {notice && <div className="lead-quick-notice" role="status"><span>{notice}</span>{(error || summaryError) && <><span>The saved update is safe. Refresh the board to see the latest information.</span><Button variant="secondary" onClick={retryRefresh}>Retry refresh</Button></>}</div>}
     {customer && <div className="lead-panel lead-row-heading justify-between text-sm"><p>Showing this customer's leads.</p><button type="button" className="lead-details-toggle" onClick={() => { const next = new URLSearchParams(params); next.delete("customer"); setBoardParams(next); }}>Show all customers</button></div>}
     <section className="lead-panel" aria-label="Find leads">
@@ -138,7 +138,7 @@ function OpportunitiesWorkspace() {
     <div className="lead-workspace-grid">
       <LeadActionRail summary={summary} queue={queue} onChoose={changeQueue} loading={summaryLoading} error={summaryError} onRetry={() => setSummaryRetry(value => value + 1)} contractor={contractor} />
       <section className="lead-panel lead-results" aria-busy={loading} aria-label="Lead results">
-        <div className="lead-list-header lead-list-compact-header"><h2 ref={listHeading} tabIndex={-1}>{currentTitle}<span className="lead-list-count" role="status"> · {items.length}{loading && items.length ? " · Refreshing…" : ""}</span></h2><span className="lead-muted">Dates in India time</span></div>
+        <div className="lead-list-header lead-list-compact-header"><h2 ref={listHeading} tabIndex={-1}>{currentTitle}<span className="lead-list-count" role="status"> · {items.length}{loading && items.length ? " · Refreshing…" : ""}</span></h2></div>
         {error && <ErrorState message={error} onRetry={() => setRetry(value => value + 1)} />}
         {loading && !items.length ? <LoadingState label="Loading leads…" /> : items.length ? <LeadListRecords items={items} contractor={contractor} onUpdate={setUpdating} /> : !error && <EmptyState title={summary?.total === 0 && !hasFilters ? contractor ? "Your lead workspace starts here" : "No leads assigned yet" : `No ${currentTitle.toLowerCase()} leads`} description={summary?.total === 0 && !hasFilters ? contractor ? "Add an enquiry, assign the owner and plan the first contact." : "Leads will appear here when your contractor assigns them to you." : hasFilters ? "Clear filters or choose another action to see more leads." : "You're up to date in this category. Choose All active to see other enquiries."} />}
       </section>

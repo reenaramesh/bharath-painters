@@ -361,9 +361,9 @@
 .master-services-page .master-entry-status { min-width: 0; }
 .master-services-page .master-entry-status select { width: 88px; min-height: 36px; height: 36px; padding: 4px 6px; font-size: 11px; background: var(--bp-card); }
 .master-services-page .master-entry-toolbar button,
-.master-services-page .master-data-table .master-item-actions button { width: 28px; min-width: 28px; height: 32px; min-height: 32px; padding: 4px; }
+.master-services-page .master-data-table .master-item-actions button { width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 4px; }
 .master-services-page .master-entry-toolbar button svg,
-.master-services-page .master-data-table .master-item-actions button svg { width: 12px; height: 12px; }
+.master-services-page .master-data-table .master-item-actions button svg { width: 14px; height: 14px; }
 
 @media (max-width: 767px) {
   .master-services-page .master-entry-card { padding-block: 10px; }
@@ -410,14 +410,18 @@
 .master-services-page > * { margin-block:0; }
 .master-services-page .bp-page-header { padding:16px; }
 .master-services-page .master-data-layout { grid-template-columns:minmax(0,1fr); gap:14px; }
-.master-services-page .master-sections-nav { position:static; padding:12px; border:1px solid var(--bp-line); border-radius:14px; background:var(--bp-card); box-shadow:var(--bp-reference-shadow,var(--bp-shadow)); }
-.master-services-page .master-section-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-.master-services-page .master-section-grid button { min-height:58px; padding:9px 10px; border-color:var(--bp-line); background:var(--bp-color-surface-muted); color:var(--bp-ink); gap:8px; }
-.master-services-page .master-section-grid button > span:first-of-type { font-size:12px; }
-.master-services-page .master-section-grid button > svg { color:var(--bp-brand); }
-.master-services-page .master-section-grid button[aria-current="true"] { border-color:var(--bp-brand); background:color-mix(in srgb,var(--bp-brand) 9%,var(--bp-card)); color:var(--bp-brand-dark); box-shadow:inset 0 -2px var(--bp-brand); }
-.master-services-page .master-section-grid button[aria-current="true"] > span:last-child { color:var(--bp-brand-dark); background:color-mix(in srgb,var(--bp-brand) 14%,var(--bp-card)); }
-.master-services-page .master-section-grid button:is(:hover,:focus-visible) { box-shadow:0 3px 10px color-mix(in srgb,var(--bp-brand) 13%,transparent); }
+.master-services-page .master-sections-nav { position:static; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.master-services-page .master-sections-nav > p { display:none; }
+.master-services-page .master-section-grid { display:flex; flex-wrap:wrap; gap:6px; }
+.master-services-page .master-section-grid button { width:auto; min-height:32px; height:32px; padding:0 10px; border:1px solid var(--bp-line); border-radius:7px; background:var(--bp-card); color:var(--bp-muted); gap:6px; box-shadow:none; }
+.master-services-page .master-section-grid button > span:first-of-type { flex:none; font-size:12.5px; font-weight:500; white-space:nowrap; }
+.master-services-page .master-section-grid button > span:last-child { padding:1px 6px; font-size:11px; }
+.master-services-page .master-section-grid button > svg { width:14px; height:14px; color:currentColor; opacity:.75; }
+.master-services-page .master-section-grid button[aria-current="true"] { border-color:var(--ui-accent,#0F2942); background:var(--ui-accent,#0F2942); color:var(--bp-on-brand,#fff); box-shadow:none; }
+.master-services-page .master-section-grid button[aria-current="true"] > svg { opacity:1; }
+.master-services-page .master-section-grid button[aria-current="true"] > span:last-child { color:inherit; background:rgb(255 255 255 / .2); }
+.master-services-page .master-section-grid button:is(:hover,:focus-visible) { border-color:var(--ui-line-strong,#CBD5E1); color:var(--bp-ink); box-shadow:none; }
+.master-services-page .master-section-grid button[aria-current="true"]:hover { color:var(--bp-on-brand,#fff); }
 .master-services-page .master-filter-summary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 12px; border-bottom:1px solid var(--bp-line); color:var(--bp-muted); font-size:12px; }
 .master-services-page .master-filter-summary button { min-height:44px; padding:6px 10px; border:1px solid var(--bp-line); border-radius:8px; color:var(--bp-brand-dark); background:var(--bp-card); font-weight:650; }
 @media(max-width:767px) {

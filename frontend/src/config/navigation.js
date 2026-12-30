@@ -89,8 +89,8 @@ export const NAVIGATION = [
   item("application-analytics", "Application Analytics", "/application-analytics", BarChart3, "Business Setup", A),
   item("colors", "Colors & Shades", "/colors-shades", Palette, "Settings", [...C, ...E, ...U]),
   item("activity", "Activity Log", "/activity-log", Activity, "Business Setup", [...C, ...E, ...U, ...A]),
-  item("appearance", "Appearance", "/appearance", Palette, "Settings", [...U, ...A, ...S]),
-  item("profile", "Digital Profile", "/profile", UserRound, "Account", [...C, ...E, ...A, ...S]),
+  item("appearance", "Appearance", "/appearance", Palette, "Settings", U),
+  item("profile", "Digital Profile", "/profile", UserRound, "Account", workers),
   item("customer-profile", "My Profile", "/customer/profile", UserRound, "Account", U),
   item("security", "Account Security", "/account-security", ShieldCheck, "Account", all),
 ].map((entry, order) => ({ ...entry, order }));

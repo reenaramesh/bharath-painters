@@ -229,13 +229,13 @@ export default function PdfPreviewHost() {
           title={`Preview ${preview.filename}`}
           className="hidden min-h-0 flex-1 bg-slate-100 md:block"
         />
-        <MobilePdfPreview blob={preview.blob} />
+        <MobilePdfPreview blob={preview.blob} onDownload={download} />
       </section>
     </PreviewFrame>
   );
 }
 
-function MobilePdfPreview({ blob }) {
+function MobilePdfPreview({ blob, onDownload }) {
   const containerRef = useRef(null);
   const [enabled, setEnabled] = useState(() =>
     window.matchMedia("(max-width: 767px)").matches,
@@ -305,9 +305,14 @@ function MobilePdfPreview({ blob }) {
         </div>
       )}
       {error && (
-        <div className="mx-auto mt-8 max-w-sm rounded-2xl bg-white p-5 text-center shadow">
-          <p className="font-bold text-slate-900">{error}</p>
-          
+        <div className="mx-auto mt-8 max-w-sm rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm">
+          <p className="text-sm font-semibold text-slate-900">{error}</p>
+          {onDownload && (
+            <button type="button" onClick={onDownload} className="bp-button bp-button-primary bp-button-sm mt-3">
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download PDF
+            </button>
+          )}
         </div>
       )}
       {documentProxy && width > 0 && (

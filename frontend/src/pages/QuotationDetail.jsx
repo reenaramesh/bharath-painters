@@ -560,30 +560,27 @@ export default function QuotationDetail() {
           />
         </div>
       </section>
-      <section className="quotation-pdf-options rounded-2xl border bg-white p-5 sm:p-6" aria-labelledby="quotation-pdf-options-title">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 id="quotation-pdf-options-title" className="font-bold bp-ui-section-heading">Include in downloaded PDF</h2>
-
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">{selectedPdfSections.length} of {pdfSectionOptions.length} selected</span>
-            <button type="button" onClick={() => setPdfSectionSelection(Object.fromEntries(pdfSectionOptions.map(({ key }) => [key, true])))} className="rounded-lg border px-3 py-1.5 text-xs font-semibold bp-ui-action">Select all</button>
-            <button type="button" onClick={() => setPdfSectionSelection(Object.fromEntries(pdfSectionOptions.map(({ key }) => [key, false])))} className="rounded-lg border px-3 py-1.5 text-xs font-semibold bp-ui-action">Clear all</button>
-          </div>
+      <details className="quotation-pdf-options rounded-xl border border-[var(--bp-line)] bg-[var(--bp-card)] p-4" aria-labelledby="quotation-pdf-options-title">
+        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 list-none">
+          <span id="quotation-pdf-options-title" className="text-sm font-semibold text-[var(--bp-ink)]">Customize PDF sections</span>
+          <span className="rounded-md bg-[var(--ui-surface-muted,#F1F5F9)] px-2.5 py-0.5 text-xs font-medium text-[var(--bp-muted)]">{selectedPdfSections.length} / {pdfSectionOptions.length} included</span>
+        </summary>
+        <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-[var(--bp-line)] pt-3">
+          <button type="button" onClick={() => setPdfSectionSelection(Object.fromEntries(pdfSectionOptions.map(({ key }) => [key, true])))} className="bp-button bp-button-secondary bp-button-sm">Select all</button>
+          <button type="button" onClick={() => setPdfSectionSelection(Object.fromEntries(pdfSectionOptions.map(({ key }) => [key, false])))} className="bp-button bp-button-secondary bp-button-sm">Clear all</button>
         </div>
-        <div className="mt-4 space-y-4">
+        <div className="mt-3 space-y-3">
           {["Contractor", "Parties", "Estimate", "Supporting details", "Signatures"].map((group) => (
             <div key={group}>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{group}</h3>
+              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--bp-muted)]">{group}</h3>
               <div className="quotation-pdf-checklist grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {pdfSectionOptions.filter((section) => section.group === group).map((section) => (
-              <label key={section.key} className="quotation-pdf-check flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/50">
+              <label key={section.key} className="quotation-pdf-check flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--bp-line)] px-3 py-1.5 text-xs text-[var(--bp-ink)] transition hover:bg-[var(--bp-canvas)]">
                 <input
                   type="checkbox"
                   checked={pdfSectionSelection[section.key] ?? section.defaultSelected !== false}
                   onChange={(event) => setPdfSectionSelection((current) => ({ ...current, [section.key]: event.target.checked }))}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-slate-300"
                 />
                 <span>{section.label}</span>
               </label>
@@ -592,7 +589,7 @@ export default function QuotationDetail() {
             </div>
           ))}
         </div>
-      </section>
+      </details>
       {(quotation.notes || quotation.terms_conditions) && (
         <section className="quotation-supporting-info grid gap-6 rounded-2xl border bg-white p-6 md:grid-cols-2">
           <div>
@@ -720,7 +717,7 @@ function QuotationShare({ quotation, customer, customerLogin, onClose }) {
   return (
     <dialog ref={dialogRef} aria-labelledby="quotation-share-title" onCancel={event => { event.preventDefault(); onClose(); }} className="bp-quotation-dialog fixed m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl border-0 bg-white p-6 shadow-xl backdrop:bg-slate-950/50">
       <div>
-        <h2 id="quotation-share-title" className="text-xl font-bold bp-ui-section-heading">Final quotation submitted</h2>
+        <h2 id="quotation-share-title" className="text-lg font-semibold bp-ui-section-heading">{customerLogin ? "Quotation submitted" : "Share quotation"}</h2>
 
 
         <div className="mt-4 break-all rounded-xl bg-slate-50 p-4 text-xs">

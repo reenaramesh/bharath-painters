@@ -684,3 +684,268 @@ class ClientHubTests(TestCase):
             g2 = ClientListing.objects.get(client=self.homerefix, external_id="bad-proj-2")
             self.assertEqual(g1.media_urls, ["/images/real-projects/p1.jpg"])
             self.assertEqual(g2.media_urls, ["https://cdn.example.com/ok.jpg"])
+
+    def test_contractor_connection_request_verification_approval_and_isolation(self):
+        painter = BharathUser.objects.create_user(
+            mobile="9000000099", email="painter@bharath.test", password="StrongPassword!1",
+            role=BharathUser.Roles.PAINTER, is_verified=True, verification_status="VERIFIED",
+        )
+        c_painter = APIClient()
+        c_painter.force_authenticate(user=painter)
+        self.assertEqual(
+            c_painter.post("/api/client-hub/requests/", {"name": "Bad Site", "public_domain": "bad.example.com"}, format="json").status_code,
+            403,
+        )
+
+        contractor = BharathUser.objects.create_user(
+            mobile="9000000055", email="owner@mysore.test", password="StrongPassword!1",
+            role=BharathUser.Roles.CONTRACTOR, is_verified=True, verification_status="VERIFIED",
+        )
+        c_owner = APIClient()
+        c_owner.force_authenticate(user=contractor)
+
+        # Reject invalid / internal domains
+        bad_ip = c_owner.post("/api/client-hub/requests/", {"name": "IP Site", "public_domain": "127.0.0.1"}, format="json")
+        self.assertEqual(bad_ip.status_code, 400)
+        bad_local = c_owner.post("/api/client-hub/requests/", {"name": "Local", "public_domain": "localhost"}, format="json")
+        self.assertEqual(bad_local.status_code, 400)
+
+        # Valid request creates PENDING_APPROVAL workspace owned by contractor
+        res = c_owner.post("/api/client-hub/requests/", {
+            "name": "Mysore Royal Painters",
+            "public_domain": "https://mysoreroyal.in/landing",
+            "contact_email": "hello@mysoreroyal.in",
+            "request_notes": "Next.js site with quote calculator",
+        }, format="json")
+        self.assertEqual(res.status_code, 201, res.data)
+        slug = res.data["slug"]
+        token = res.data["verification_token"]
+        self.assertEqual(res.data["status"], ClientWorkspace.Status.PENDING_APPROVAL)
+        self.assertEqual(res.data["public_domain"], "mysoreroyal.in")
+        self.assertTrue(token.startswith("bharath-verify="))
+
+        # Duplicate active/pending domain claim blocked across contractors
+        c_other = APIClient()
+        c_other.force_authenticate(user=self.tp_owner)
+        dup_claim = c_other.post("/api/client-hub/requests/", {
+            "name": "Hijack Attempt",
+            "public_domain": "mysoreroyal.in",
+        }, format="json")
+        self.assertEqual(dup_claim.status_code, 400)
+
+        # Contractor cannot self-approve, change domain via PATCH, or read another tenant
+        self.assertEqual(
+            c_owner.patch(f"/api/client-hub/workspaces/{slug}/", {"status": "ACTIVE"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(
+            c_owner.patch(f"/api/client-hub/workspaces/{slug}/", {"public_domain": "evil.in"}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(
+            c_owner.post(f"/api/client-hub/workspaces/{slug}/approve/", {}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(
+            c_other.get(f"/api/client-hub/workspaces/{slug}/").status_code,
+            403,
+        )
+
+        # Domain verification via well-known file (mocked network + DNS safety)
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.iter_content.return_value = [f"{token}\n".encode("utf-8")]
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+        with patch("client_hub.domain_verification.is_safe_webhook_target", return_value=True), \
+             patch("client_hub.domain_verification.requests.get", return_value=mock_resp):
+            v_res = c_owner.post(f"/api/client-hub/workspaces/{slug}/verify-domain/", {"method": "WELL_KNOWN"}, format="json")
+        self.assertEqual(v_res.status_code, 200, v_res.data)
+        self.assertTrue(v_res.data["verified"])
+        self.assertEqual(v_res.data["workspace"]["domain_verification_method"], "WELL_KNOWN")
+
+        # Admin rejects with reason, contractor resubmits changing domain -> token rotates
+        c_admin = APIClient()
+        c_admin.force_authenticate(user=self.admin)
+        rej = c_admin.post(f"/api/client-hub/workspaces/{slug}/reject/", {"reason": "Confirm GST name"}, format="json")
+        self.assertEqual(rej.status_code, 200)
+        self.assertEqual(rej.data["status"], ClientWorkspace.Status.REJECTED)
+
+        resub = c_owner.post(f"/api/client-hub/workspaces/{slug}/resubmit/", {
+            "public_domain": "mysorepaintings.in",
+            "request_notes": "Updated primary domain",
+        }, format="json")
+        self.assertEqual(resub.status_code, 200, resub.data)
+        self.assertEqual(resub.data["status"], ClientWorkspace.Status.PENDING_APPROVAL)
+        self.assertNotEqual(resub.data["verification_token"], token)
+        self.assertIsNone(resub.data["domain_verified_at"])
+
+        # Admin approves & issues key -> usable for intake strictly in this contractor's workspace
+        appr = c_admin.post(
+            f"/api/client-hub/workspaces/{slug}/approve/",
+            {"mark_domain_verified": True, "issue_key": True, "key_name": "Live site"},
+            format="json",
+        )
+        self.assertEqual(appr.status_code, 200, appr.data)
+        self.assertEqual(appr.data["status"], ClientWorkspace.Status.ACTIVE)
+        self.assertEqual(appr.data["domain_verification_method"], "ADMIN_MANUAL")
+        creds = appr.data["issued_credentials"]
+        self.assertTrue(creds["api_key"].startswith("bhc_"))
+
+        # Intake works with new key for this slug, NOT for homerefix
+        body = json.dumps({"id": "mr-1", "name": "Ravi", "phone": "9845099887", "source": "quote_modal"}).encode("utf-8")
+        ok_intake = APIClient().post(
+            f"/api/client-hub/intake/{slug}/leads/",
+            data=body,
+            content_type="application/json",
+            **self._signed_headers(creds["api_key"], creds["hmac_secret"], body),
+        )
+        self.assertEqual(ok_intake.status_code, 201, ok_intake.data)
+        wrong_tenant = APIClient().post(
+            "/api/client-hub/intake/homerefix/leads/",
+            data=body,
+            content_type="application/json",
+            **self._signed_headers(creds["api_key"], creds["hmac_secret"], body),
+        )
+        self.assertEqual(wrong_tenant.status_code, 401)
+        self.assertEqual(ClientInquiry.objects.filter(client__slug=slug).count(), 1)
+        self.assertEqual(ClientInquiry.objects.filter(client=self.homerefix, external_id="mr-1").count(), 0)
+
+        # Viewer member must not receive verification_token
+        ws = ClientWorkspace.objects.get(slug=slug)
+        viewer = BharathUser.objects.create_user(
+            mobile="9000000066", email="v@mysore.test", password="StrongPassword!1",
+            role=BharathUser.Roles.CONTRACTOR, is_verified=True, verification_status="VERIFIED",
+        )
+        ClientMembership.objects.create(client=ws, user=viewer, role=ClientMembership.Role.VIEWER)
+        c_viewer = APIClient()
+        c_viewer.force_authenticate(user=viewer)
+        v_detail = c_viewer.get(f"/api/client-hub/workspaces/{slug}/")
+        self.assertEqual(v_detail.status_code, 200)
+        self.assertEqual(v_detail.data["verification_token"], "")
+
+        # Pending cap (5) enforced per non-admin contractor
+        for i in range(5):
+            r = c_owner.post("/api/client-hub/requests/", {
+                "name": f"Cap Site {i}",
+                "public_domain": f"capsite{i}.example.in",
+            }, format="json")
+            self.assertEqual(r.status_code, 201)
+        over_cap = c_owner.post("/api/client-hub/requests/", {
+            "name": "Cap Site 6",
+            "public_domain": "capsite6.example.in",
+        }, format="json")
+        self.assertEqual(over_cap.status_code, 400)
+
+    def test_client_quotation_server_side_math_isolation_and_imports(self):
+        from .models import ClientQuotation
+        # Create via portal API with tampered total — server MUST recompute subtotal, GST, and total.
+        c_owner = APIClient()
+        c_owner.force_authenticate(user=self.hr_owner)
+        res = c_owner.post(
+            "/api/client-hub/workspaces/homerefix/quotations/",
+            {
+                "quote_number": "HR-EST-TEST-001",
+                "customer_name": "Arjun Nair",
+                "customer_phone": "9845011223",
+                "locality": "Whitefield",
+                "service": "Interior Painting",
+                "include_gst": True,
+                "promo_discount": "1000.00",
+                "total": "1.00",
+                "items": [
+                    {"description": "Walls Emulsion", "unit": "sq.ft", "quantity": 1000, "rate": 20},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(res.data["subtotal"], "20000.00")
+        self.assertEqual(res.data["discount_amount"], "1000.00")
+        self.assertEqual(res.data["gst_amount"], "3420.00")
+        self.assertEqual(res.data["total"], "22420.00")
+
+        # Negative rate or discount rejected
+        bad = c_owner.post(
+            "/api/client-hub/workspaces/homerefix/quotations/",
+            {"items": [{"description": "Bad", "unit": "sq.ft", "quantity": 10, "rate": -5}]},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        # Cross-workspace isolation (tp_owner cannot read homerefix quotations)
+        c_other = APIClient()
+        c_other.force_authenticate(user=self.tp_owner)
+        self.assertEqual(c_other.get("/api/client-hub/workspaces/homerefix/quotations/").status_code, 403)
+        self.assertEqual(
+            c_other.get(f"/api/client-hub/workspaces/homerefix/quotations/{res.data['id']}/").status_code,
+            403,
+        )
+
+        # Viewer cannot create or delete quotations
+        c_viewer = APIClient()
+        c_viewer.force_authenticate(user=self.hr_viewer)
+        self.assertEqual(c_viewer.get("/api/client-hub/workspaces/homerefix/quotations/").status_code, 200)
+        self.assertEqual(
+            c_viewer.delete(f"/api/client-hub/workspaces/homerefix/quotations/{res.data['id']}/").status_code,
+            403,
+        )
+
+        # Server-to-server intake idempotency
+        intake_payload = {
+            "id": "ext-q-1",
+            "quoteNumber": "HR-EST-EXT-001",
+            "clientName": "Meera",
+            "includeGst": False,
+            "items": [{"description": "Ceiling", "unit": "sq.ft", "quantity": 500, "rate": 10}],
+        }
+        r1 = self._post_signed("/api/client-hub/intake/homerefix/quotations/", intake_payload, self.hr_raw_key, self.hr_hmac)
+        self.assertEqual(r1.status_code, 201, r1.data)
+        self.assertEqual(r1.data["total"], "5000.00")
+        r2 = self._post_signed("/api/client-hub/intake/homerefix/quotations/", intake_payload, self.hr_raw_key, self.hr_hmac)
+        self.assertEqual(r2.status_code, 200)
+        self.assertFalse(r2.data["created"])
+
+        # import_client_data unpacks {src: "/media/..."} and imports quotations + community
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            tl = tp / "tolet.json"
+            tl.write_text(json.dumps([{
+                "id": "tl-media-1",
+                "title": "Media Listing",
+                "status": "published",
+                "images": [{"src": "/media/abc.webp", "alt": "Living room"}],
+            }]), encoding="utf-8")
+            call_command("import_client_data", "--client", "homerefix", "--kind", "tolet", "--file", str(tl), stdout=io.StringIO())
+            self.assertEqual(
+                ClientListing.objects.get(client=self.homerefix, external_id="tl-media-1").media_urls,
+                ["/images/uploads/abc.webp"],
+            )
+
+            cm = tp / "community.json"
+            cm.write_text(json.dumps([{
+                "id": "post-1",
+                "slug": "damp-wall-fix",
+                "title": "How to fix damp wall?",
+                "topic": "Dampness & Leaks",
+                "status": "published",
+                "comments": [{"id": "c-1", "body": "Apply barrier coat", "isOfficial": True}],
+            }]), encoding="utf-8")
+            call_command("import_client_data", "--client", "homerefix", "--kind", "community", "--file", str(cm), stdout=io.StringIO())
+            post = ClientListing.objects.get(client=self.homerefix, listing_type="COMMUNITY_POST", external_id="post-1")
+            self.assertEqual(post.category, "Dampness & Leaks")
+            self.assertEqual(len(post.attributes["comments"]), 1)
+
+            qt = tp / "quotes.json"
+            qt.write_text(json.dumps([{
+                "id": "imp-q-1",
+                "quoteNumber": "HR-EST-IMP-001",
+                "includeGst": False,
+                "discountAmount": 500,
+                "items": [{"description": "Living Room", "unit": "sq.ft", "quantity": 1000, "rate": 12}],
+            }]), encoding="utf-8")
+            call_command("import_client_data", "--client", "homerefix", "--kind", "quotations", "--file", str(qt), stdout=io.StringIO())
+            q_obj = ClientQuotation.objects.get(client=self.homerefix, external_id="imp-q-1")
+            self.assertEqual(str(q_obj.subtotal), "12000.00")
+            self.assertEqual(str(q_obj.discount_amount), "500.00")
+            self.assertEqual(str(q_obj.total), "11500.00")

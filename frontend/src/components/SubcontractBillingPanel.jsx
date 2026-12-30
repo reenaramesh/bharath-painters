@@ -151,7 +151,8 @@ export default function SubcontractBillingPanel({ workOrder, isMain, onChanged }
           </dl>
 
           {(invoice.payments || []).length > 0 && (
-            <table className="w-full text-left text-sm bp-ui-table">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-left text-sm bp-ui-table">
               <thead className="border-b text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="py-2 pr-3">Date</th>
@@ -173,6 +174,7 @@ export default function SubcontractBillingPanel({ workOrder, isMain, onChanged }
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           {isMain && Number(invoice.balance) > 0 && invoice.status !== "VOID" && (

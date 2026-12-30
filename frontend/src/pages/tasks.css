@@ -26,7 +26,7 @@
 .tasks-workspace .task-view-picker { display: flex; flex-wrap: wrap; gap: var(--task-space-2); border-bottom: 1px solid var(--task-line); padding-bottom: var(--task-space-3); }
 .tasks-workspace :is(.task-view-option,.task-choice) { position: relative; display: inline-flex; max-width: 100%; cursor: pointer; border: 1px solid var(--task-line); border-radius: var(--task-radius); background: var(--task-surface); color: var(--task-ink); }
 .tasks-workspace :is(.task-view-option,.task-choice) > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.tasks-workspace :is(.task-view-option,.task-choice) > span { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 44px; padding: var(--task-space-2) var(--task-space-4); gap: var(--task-space-2); font-size: var(--task-text-small); font-weight: 650; overflow-wrap: anywhere; }
+.tasks-workspace :is(.task-view-option,.task-choice) > span { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 32px; padding: 0 11px; gap: var(--task-space-1); font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
 .tasks-workspace :is(.task-view-option,.task-choice):has(input:focus-visible) { outline: 3px solid var(--task-focus); outline-offset: 3px; }
 .tasks-workspace :is(.task-view-option,.task-choice).is-selected { border-color: var(--task-brand); background: var(--task-brand); color: var(--task-on-brand); }
 .tasks-workspace :is(.task-view-option,.task-choice):hover:not(.is-selected) { background: var(--task-soft); border-color: var(--task-brand); }

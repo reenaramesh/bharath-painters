@@ -295,9 +295,11 @@ export default function PropertyManagementPromo() {
         <section className="rounded-3xl border border-orange-200 bg-gradient-to-br from-[#0F172A] via-slate-900 to-[#1E293B] p-6 text-white sm:p-10">
           <div className="grid items-center gap-6 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8">
-              <span className="inline-flex rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300 ring-1 ring-orange-400/30">
-                Featured Service Partner
-              </span>
+              <img
+                src="/images/branding/homerefix-logo-light.png"
+                alt="HomeRefix"
+                className="h-8 w-auto object-contain"
+              />
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                 HomeRefix — Home Painting, Repairs &amp; Rental Readiness
               </h2>

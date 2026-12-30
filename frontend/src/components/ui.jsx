@@ -98,7 +98,7 @@ export function FormField({
     className: `bp-control ${error ? "bp-control-invalid" : ""} ${controlClassName}`.trim(),
   };
   const control = Control === "input"
-    ? <input className="bp-ui-control" {...props} />
+    ? <input {...props} className={`bp-ui-control ${props.className}`.trim()} />
     : <Control {...props}>{children}</Control>;
 
   return (
